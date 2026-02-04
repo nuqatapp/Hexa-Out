@@ -9,6 +9,7 @@ import {
   canTileExit,
 } from "@/game/rules";
 import { getLevelById } from "@/game/levels";
+import { getHint as getSolverHint } from "@/game/solver";
 import * as Haptics from "expo-haptics";
 
 interface UseGameStateOptions {
@@ -115,8 +116,16 @@ export function useGameState({
   }, [level, hapticEnabled]);
 
   const handleHint = useCallback((): string | null => {
-    if (!gameState) return null;
+    if (!gameState || !level) return null;
 
+    const hintTileId = getSolverHint(gameState, level);
+    if (hintTileId) {
+      if (hapticEnabled) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      return hintTileId;
+    }
+    
     const validMoves = getValidMoves(gameState);
     if (validMoves.length > 0) {
       if (hapticEnabled) {
@@ -125,7 +134,7 @@ export function useGameState({
       return validMoves[0];
     }
     return null;
-  }, [gameState, hapticEnabled]);
+  }, [gameState, level, hapticEnabled]);
 
   if (!gameState) {
     return {

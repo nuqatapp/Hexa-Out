@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
-import { View, StyleSheet, Dimensions, Pressable } from "react-native";
-import Svg, { G } from "react-native-svg";
+import { View, StyleSheet, Dimensions } from "react-native";
+import Svg from "react-native-svg";
 import { GameState } from "@/game/types";
 import { axialToPixel, parseHexKey } from "@/game/hexMath";
 import { canTileExit } from "@/game/rules";
@@ -25,7 +25,7 @@ export function HexBoard({
   const boardSize = Math.min(screenWidth - 40, 400);
   const hexSize = GameSizes.hexSize;
 
-  const boardBounds = useMemo(() => {
+  const { boardBounds, scale, offsetX, offsetY } = useMemo(() => {
     let minX = Infinity,
       maxX = -Infinity;
     let minY = Infinity,
@@ -40,21 +40,21 @@ export function HexBoard({
       maxY = Math.max(maxY, y);
     }
 
-    return {
+    const bounds = {
       minX: minX - hexSize,
       maxX: maxX + hexSize,
       minY: minY - hexSize,
       maxY: maxY + hexSize,
     };
-  }, [gameState.boardCells, hexSize]);
 
-  const boardWidth = boardBounds.maxX - boardBounds.minX;
-  const boardHeight = boardBounds.maxY - boardBounds.minY;
-  const scale = Math.min(boardSize / boardWidth, boardSize / boardHeight) * 0.9;
-  const offsetX =
-    (boardSize - boardWidth * scale) / 2 - boardBounds.minX * scale;
-  const offsetY =
-    (boardSize - boardHeight * scale) / 2 - boardBounds.minY * scale;
+    const boardWidth = bounds.maxX - bounds.minX;
+    const boardHeight = bounds.maxY - bounds.minY;
+    const s = Math.min(boardSize / boardWidth, boardSize / boardHeight) * 0.9;
+    const ox = (boardSize - boardWidth * s) / 2 - bounds.minX * s;
+    const oy = (boardSize - boardHeight * s) / 2 - bounds.minY * s;
+
+    return { boardBounds: bounds, scale: s, offsetX: ox, offsetY: oy };
+  }, [gameState.boardCells, hexSize, boardSize]);
 
   const movableTiles = useMemo(() => {
     const movable = new Set<string>();
@@ -74,30 +74,40 @@ export function HexBoard({
   }, [gameState]);
 
   return (
-    <View style={styles.container}>
-      <Svg width={boardSize} height={boardSize}>
-        <G transform={`translate(${offsetX}, ${offsetY}) scale(${scale})`}>
-          {Array.from(gameState.boardCells).map((key) => {
-            const { q, r } = parseHexKey(key);
-            const { x, y } = axialToPixel(q, r, hexSize);
-            return <HexCell key={key} cx={x} cy={y} size={hexSize} />;
-          })}
-          {gameState.tiles.map((tile) => {
-            if (tile.removed && tile.id !== exitingTileId) return null;
-            return (
-              <TileView
-                key={tile.id}
-                tile={tile}
-                hexSize={hexSize}
-                canMove={movableTiles.has(tile.id)}
-                isExiting={tile.id === exitingTileId}
-                isHinted={tile.id === hintedTileId}
-                onPress={() => onTilePress(tile.id)}
-              />
-            );
-          })}
-        </G>
+    <View style={[styles.container, { width: boardSize, height: boardSize }]}>
+      <Svg width={boardSize} height={boardSize} style={StyleSheet.absoluteFill}>
+        {Array.from(gameState.boardCells).map((key) => {
+          const { q, r } = parseHexKey(key);
+          const { x, y } = axialToPixel(q, r, hexSize);
+          const screenX = x * scale + offsetX;
+          const screenY = y * scale + offsetY;
+          return (
+            <HexCell
+              key={key}
+              cx={screenX}
+              cy={screenY}
+              size={hexSize * scale}
+            />
+          );
+        })}
       </Svg>
+      {gameState.tiles.map((tile) => {
+        if (tile.removed && tile.id !== exitingTileId) return null;
+        return (
+          <TileView
+            key={tile.id}
+            tile={tile}
+            hexSize={hexSize}
+            canMove={movableTiles.has(tile.id)}
+            isExiting={tile.id === exitingTileId}
+            isHinted={tile.id === hintedTileId}
+            onPress={() => onTilePress(tile.id)}
+            boardScale={scale}
+            boardOffsetX={offsetX}
+            boardOffsetY={offsetY}
+          />
+        );
+      })}
     </View>
   );
 }
