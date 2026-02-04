@@ -35,7 +35,7 @@ export default function RootStackNavigator() {
       <Stack.Screen
         name="Game"
         component={GameScreen}
-        options={{ headerTitle: "Level" }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="Victory"

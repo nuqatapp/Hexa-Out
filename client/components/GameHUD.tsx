@@ -30,7 +30,6 @@ interface HUDButtonProps {
 }
 
 function HUDButton({ icon, onPress, disabled = false, accent = false }: HUDButtonProps) {
-  const { theme } = useTheme();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -55,7 +54,7 @@ function HUDButton({ icon, onPress, disabled = false, accent = false }: HUDButto
       style={[
         styles.hudButton,
         {
-          backgroundColor: accent ? theme.accent : theme.surface,
+          backgroundColor: accent ? "#FBBF24" : "rgba(255,255,255,0.2)",
           opacity: disabled ? 0.4 : 1,
         },
         animatedStyle,
@@ -64,7 +63,7 @@ function HUDButton({ icon, onPress, disabled = false, accent = false }: HUDButto
       <Feather
         name={icon}
         size={22}
-        color={accent ? "#FFFFFF" : theme.text}
+        color="#FFFFFF"
       />
     </AnimatedPressable>
   );
@@ -79,27 +78,12 @@ export function GameHUD({
   onHint,
   bottomInset,
 }: GameHUDProps) {
-  const { theme } = useTheme();
-
   return (
-    <View style={[styles.container, { bottom: bottomInset + Spacing.xl }]}>
-      <View style={[styles.hud, { backgroundColor: theme.surface }]}>
-        <View style={styles.movesContainer}>
-          <ThemedText style={styles.movesLabel}>Moves</ThemedText>
-          <ThemedText type="h3" style={styles.movesCount}>
-            {moveCount}
-          </ThemedText>
-          {optimalMoves ? (
-            <ThemedText style={[styles.optimalMoves, { color: theme.textSecondary }]}>
-              Best: {optimalMoves}
-            </ThemedText>
-          ) : null}
-        </View>
-        <View style={styles.buttonsContainer}>
-          <HUDButton icon="rotate-ccw" onPress={onUndo} disabled={!canUndo} />
-          <HUDButton icon="refresh-cw" onPress={onRestart} />
-          <HUDButton icon="zap" onPress={onHint} accent />
-        </View>
+    <View style={styles.container}>
+      <View style={styles.buttonsContainer}>
+        <HUDButton icon="rotate-ccw" onPress={onUndo} disabled={!canUndo} />
+        <HUDButton icon="refresh-cw" onPress={onRestart} />
+        <HUDButton icon="zap" onPress={onHint} accent />
       </View>
     </View>
   );
@@ -107,52 +91,17 @@ export function GameHUD({
 
 const styles = StyleSheet.create({
   container: {
-    position: "absolute",
-    left: Spacing.lg,
-    right: Spacing.lg,
-  },
-  hud: {
-    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: BorderRadius["2xl"],
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.xl,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  movesContainer: {
-    alignItems: "flex-start",
-  },
-  movesLabel: {
-    fontSize: 12,
-    opacity: 0.6,
-    marginBottom: 2,
-  },
-  movesCount: {
-    fontWeight: "700",
-  },
-  optimalMoves: {
-    fontSize: 11,
-    marginTop: 2,
   },
   buttonsContainer: {
     flexDirection: "row",
-    gap: Spacing.sm,
+    gap: Spacing.lg,
   },
   hudButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 2,
   },
 });

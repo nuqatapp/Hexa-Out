@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { LinearGradient } from "expo-linear-gradient";
+import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { HexBoard } from "@/components/HexBoard";
@@ -69,7 +71,7 @@ export default function GameScreen() {
   useEffect(() => {
     if (level) {
       navigation.setOptions({
-        headerTitle: level.name,
+        headerTitle: "",
       });
     }
   }, [level, navigation]);
@@ -84,13 +86,29 @@ export default function GameScreen() {
     );
   }
 
+  const levelNumber = levelId.split("_")[1] || "1";
+
   return (
     <ThemedView style={styles.container}>
+      <Pressable
+        style={[styles.settingsButton, { top: insets.top + Spacing.md }]}
+        onPress={() => navigation.navigate("Settings")}
+      >
+        <View style={[styles.settingsCircle, { backgroundColor: theme.primary }]}>
+          <Feather name="settings" size={20} color="#FFFFFF" />
+        </View>
+      </Pressable>
+
+      <View style={[styles.levelInfo, { top: insets.top + Spacing.md }]}>
+        <ThemedText style={styles.levelLabel}>LEVEL {levelNumber}</ThemedText>
+        <ThemedText style={styles.movesLabel}>Moves: {gameState.moveCount}</ThemedText>
+      </View>
+
       <View
         style={[
           styles.content,
           {
-            paddingTop: headerHeight + Spacing.lg,
+            paddingTop: insets.top + 60,
           },
         ]}
       >
@@ -110,15 +128,23 @@ export default function GameScreen() {
           />
         </View>
       </View>
-      <GameHUD
-        moveCount={gameState.moveCount}
-        optimalMoves={level.shortestMoves}
-        canUndo={canUndo}
-        onUndo={handleUndo}
-        onRestart={handleRestart}
-        onHint={onHint}
-        bottomInset={insets.bottom}
-      />
+
+      <LinearGradient
+        colors={[theme.footerGradientStart, theme.footerGradientEnd]}
+        style={[styles.footer, { paddingBottom: insets.bottom + Spacing.xl }]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      >
+        <GameHUD
+          moveCount={gameState.moveCount}
+          optimalMoves={level.shortestMoves}
+          canUndo={canUndo}
+          onUndo={handleUndo}
+          onRestart={handleRestart}
+          onHint={onHint}
+          bottomInset={0}
+        />
+      </LinearGradient>
     </ThemedView>
   );
 }
@@ -135,6 +161,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  settingsButton: {
+    position: "absolute",
+    left: Spacing.lg,
+    zIndex: 10,
+  },
+  settingsCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  levelInfo: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 5,
+  },
+  levelLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 1,
+    opacity: 0.7,
+  },
+  movesLabel: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
   stuckBanner: {
     alignItems: "center",
     paddingVertical: Spacing.sm,
@@ -147,5 +202,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  footer: {
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    paddingTop: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
   },
 });
