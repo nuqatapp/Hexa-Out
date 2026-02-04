@@ -1,0 +1,127 @@
+import { useState, useEffect, useCallback } from "react";
+import { PlayerProgress } from "@/game/types";
+import {
+  loadProgress,
+  saveProgress,
+  completeLevel as completeLevelStorage,
+  recordHintUsed as recordHintUsedStorage,
+  updateSettings as updateSettingsStorage,
+  resetProgress as resetProgressStorage,
+} from "@/storage/progress";
+import { allLevels } from "@/game/levels";
+
+interface UseProgressReturn {
+  progress: PlayerProgress | null;
+  loading: boolean;
+  completeLevel: (levelId: string, moveCount: number) => Promise<void>;
+  recordHintUsed: () => Promise<void>;
+  updateSettings: (
+    settings: Partial<Pick<PlayerProgress, "soundEnabled" | "hapticEnabled">>
+  ) => Promise<void>;
+  resetProgress: () => Promise<void>;
+  isLevelUnlocked: (levelId: string) => boolean;
+  isLevelCompleted: (levelId: string) => boolean;
+  getStars: (levelId: string) => number;
+  getCurrentLevelId: () => string;
+  refresh: () => Promise<void>;
+}
+
+export function useProgress(): UseProgressReturn {
+  const [progress, setProgress] = useState<PlayerProgress | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const data = await loadProgress();
+    setProgress(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const completeLevel = useCallback(
+    async (levelId: string, moveCount: number) => {
+      const updatedProgress = await completeLevelStorage(levelId, moveCount);
+      setProgress(updatedProgress);
+    },
+    []
+  );
+
+  const recordHintUsed = useCallback(async () => {
+    await recordHintUsedStorage();
+    await refresh();
+  }, [refresh]);
+
+  const updateSettings = useCallback(
+    async (
+      settings: Partial<Pick<PlayerProgress, "soundEnabled" | "hapticEnabled">>
+    ) => {
+      await updateSettingsStorage(settings);
+      await refresh();
+    },
+    [refresh]
+  );
+
+  const resetProgressHandler = useCallback(async () => {
+    await resetProgressStorage();
+    await refresh();
+  }, [refresh]);
+
+  const isLevelUnlocked = useCallback(
+    (levelId: string): boolean => {
+      if (!progress) return false;
+      const levelIndex = allLevels.findIndex((l) => l.id === levelId);
+      if (levelIndex === 0) return true;
+      if (levelIndex === -1) return false;
+      return levelIndex <= progress.completedLevelIds.length;
+    },
+    [progress]
+  );
+
+  const isLevelCompleted = useCallback(
+    (levelId: string): boolean => {
+      if (!progress) return false;
+      return progress.completedLevelIds.includes(levelId);
+    },
+    [progress]
+  );
+
+  const getStars = useCallback(
+    (levelId: string): number => {
+      if (!progress) return 0;
+      const level = allLevels.find((l) => l.id === levelId);
+      if (!level || !level.shortestMoves) return 0;
+
+      const bestMoves = progress.bestMovesByLevel[levelId];
+      if (!bestMoves) return 0;
+
+      const optimal = level.shortestMoves;
+      if (bestMoves <= optimal) return 3;
+      if (bestMoves <= optimal + 2) return 2;
+      return 1;
+    },
+    [progress]
+  );
+
+  const getCurrentLevelId = useCallback((): string => {
+    if (!progress) return allLevels[0]?.id || "";
+    const index = Math.min(progress.currentLevelIndex, allLevels.length - 1);
+    return allLevels[index]?.id || allLevels[0]?.id || "";
+  }, [progress]);
+
+  return {
+    progress,
+    loading,
+    completeLevel,
+    recordHintUsed,
+    updateSettings,
+    resetProgress: resetProgressHandler,
+    isLevelUnlocked,
+    isLevelCompleted,
+    getStars,
+    getCurrentLevelId,
+    refresh,
+  };
+}

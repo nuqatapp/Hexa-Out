@@ -1,12 +1,18 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import MainTabNavigator from "@/navigation/MainTabNavigator";
-import ModalScreen from "@/screens/ModalScreen";
+import HomeScreen from "@/screens/HomeScreen";
+import LevelSelectScreen from "@/screens/LevelSelectScreen";
+import GameScreen from "@/screens/GameScreen";
+import VictoryScreen from "@/screens/VictoryScreen";
+import SettingsScreen from "@/screens/SettingsScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
-  Main: undefined;
-  Modal: undefined;
+  Home: undefined;
+  LevelSelect: undefined;
+  Game: { levelId: string };
+  Victory: { levelId: string; moveCount: number };
+  Settings: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -17,16 +23,35 @@ export default function RootStackNavigator() {
   return (
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen
-        name="Main"
-        component={MainTabNavigator}
+        name="Home"
+        component={HomeScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Modal"
-        component={ModalScreen}
+        name="LevelSelect"
+        component={LevelSelectScreen}
+        options={{ headerTitle: "Select Level" }}
+      />
+      <Stack.Screen
+        name="Game"
+        component={GameScreen}
+        options={{ headerTitle: "Level" }}
+      />
+      <Stack.Screen
+        name="Victory"
+        component={VictoryScreen}
         options={{
+          headerShown: false,
           presentation: "modal",
-          headerTitle: "Modal",
+          gestureEnabled: false,
+        }}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          headerTitle: "Settings",
+          presentation: "modal",
         }}
       />
     </Stack.Navigator>
