@@ -47,7 +47,7 @@ export default function HomeScreen() {
       >
         <View style={styles.header}>
           <Image
-            source={require("../../assets/images/icon.png")}
+            source={require("../../assets/images/logo.png")}
             style={styles.logo}
             resizeMode="contain"
           />
@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing["3xl"],
   },
   logo: {
-    width: 80,
-    height: 80,
+    width: 120,
+    height: 120,
     marginBottom: Spacing.lg,
   },
   title: {

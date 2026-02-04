@@ -18,7 +18,7 @@ export function HexCell({ cx, cy, size }: HexCellProps) {
       d={pathData}
       fill={theme.hexCell}
       stroke={theme.hexCellStroke}
-      strokeWidth={2}
+      strokeWidth={1.5}
     />
   );
 }

@@ -195,8 +195,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   stuckText: {
-    fontSize: 14,
-    fontWeight: "500",
+    fontSize: 13,
+    fontWeight: "700",
   },
   boardContainer: {
     flex: 1,

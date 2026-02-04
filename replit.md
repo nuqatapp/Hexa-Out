@@ -10,6 +10,16 @@ The application uses a stack-based navigation architecture with screens for Home
 
 Preferred communication style: Simple, everyday language.
 
+### Design Theme
+The app uses a "Bright Casual Puzzle" theme with:
+- **Background**: #F7FAFF (very light blue)
+- **Cards/Surface**: #FFFFFF (white)
+- **Primary Color**: #2563EB (blue)
+- **Text**: #111827 (dark grey)
+- **Board Cells**: #EAF2FF fill with #BBD7FF stroke
+- **Tile Colors**: Blue, Purple, Pink, Orange, Green (joyful palette)
+- **Typography**: System font with friendly, rounded feel
+
 ## System Architecture
 
 ### Frontend Architecture
