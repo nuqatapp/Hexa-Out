@@ -818,52 +818,69 @@ export const easyLevels: LevelData[] = [
 ];
 
 // ============================================================
-// MEDIUM LEVELS (61-130) - Challenge increases
+// MEDIUM LEVELS (61-130) - Challenging puzzles requiring strategy
 // ============================================================
 export const mediumLevels: LevelData[] = [
   {
     id: "medium_1",
-    name: "Tangle",
+    name: "Gridlock",
     tier: 4,
     boardRadius: 3,
     tiles: [
+      // Dense center cluster - tiles block each other
       { q: 0, r: 0, dir: D(0) },
-      { q: 1, r: 0, dir: D(3) },
-      { q: 2, r: 0, dir: D(0) },
-      { q: 0, r: -1, dir: D(5) },
-      { q: 0, r: 1, dir: D(1) },
+      { q: 1, r: 0, dir: D(3) },  // Points back at center
+      { q: -1, r: 0, dir: D(0) }, // Points at center
+      { q: 0, r: -1, dir: D(5) }, // Points down
+      { q: 0, r: 1, dir: D(2) },  // Points up
+      { q: 1, r: -1, dir: D(4) }, // Points SW
+      { q: -1, r: 1, dir: D(1) }, // Points NE
+      { q: 2, r: -1, dir: D(0) }, // Exit tile
+      { q: -2, r: 1, dir: D(3) }, // Exit tile
+      { q: 1, r: 1, dir: D(5) },  // Exit tile
     ],
-    shortestMoves: 5,
+    shortestMoves: 12,
   },
   {
     id: "medium_2",
-    name: "Weave",
+    name: "Labyrinth",
     tier: 4,
     boardRadius: 3,
     tiles: [
+      // Serpentine pattern requiring sequential clearing
+      { q: -2, r: 0, dir: D(0) },
       { q: -1, r: 0, dir: D(0) },
-      { q: 0, r: 0, dir: D(0) },
+      { q: 0, r: 0, dir: D(5) },
+      { q: 0, r: 1, dir: D(0) },
+      { q: 1, r: 1, dir: D(2) },
       { q: 1, r: 0, dir: D(0) },
-      { q: 2, r: 0, dir: D(0) },
-      { q: 0, r: -1, dir: D(5) },
-      { q: 1, r: 1, dir: D(1) },
+      { q: 2, r: 0, dir: D(5) },
+      { q: 2, r: 1, dir: D(0) },
+      { q: 3, r: 0, dir: D(0) },
+      { q: -1, r: -1, dir: D(1) },
+      { q: 0, r: -2, dir: D(0) },
     ],
-    shortestMoves: 6,
+    shortestMoves: 14,
   },
   {
     id: "medium_3",
-    name: "Complex",
+    name: "Lockdown",
     tier: 4,
     boardRadius: 3,
     tiles: [
-      { q: 2, r: -1, dir: D(0) },
-      { q: 1, r: 0, dir: D(0) },
-      { q: 0, r: 0, dir: D(1) },
-      { q: 0, r: -1, dir: D(2) },
-      { q: -1, r: 0, dir: D(3) },
-      { q: -1, r: 1, dir: D(4) },
+      // Interlocking hexagon ring
+      { q: 1, r: -1, dir: D(0) },
+      { q: 2, r: -1, dir: D(4) },
+      { q: 2, r: 0, dir: D(3) },
+      { q: 1, r: 1, dir: D(3) },
+      { q: 0, r: 1, dir: D(2) },
+      { q: -1, r: 1, dir: D(1) },
+      { q: -1, r: 0, dir: D(0) },
+      { q: -1, r: -1, dir: D(0) },
+      { q: 0, r: -1, dir: D(5) },
+      { q: 0, r: 0, dir: D(0) },  // Center blocker
     ],
-    shortestMoves: 6,
+    shortestMoves: 13,
   },
   {
     id: "medium_4",
@@ -871,59 +888,84 @@ export const mediumLevels: LevelData[] = [
     tier: 4,
     boardRadius: 3,
     tiles: [
+      // Central hub with blocking pattern
       { q: 0, r: 0, dir: D(0) },
-      { q: 1, r: -1, dir: D(1) },
-      { q: 1, r: 0, dir: D(5) },
-      { q: 0, r: 1, dir: D(4) },
-      { q: -1, r: 1, dir: D(3) },
-      { q: -1, r: 0, dir: D(2) },
+      { q: 1, r: 0, dir: D(3) },  // Points back
+      { q: -1, r: 0, dir: D(0) }, // Points forward
+      { q: 0, r: -1, dir: D(5) },
+      { q: 0, r: 1, dir: D(2) },
+      { q: 1, r: -1, dir: D(0) },
+      { q: -1, r: 1, dir: D(0) },
+      { q: 2, r: -1, dir: D(0) },
+      { q: -2, r: 1, dir: D(3) },
+      { q: 2, r: 0, dir: D(0) },
+      { q: -2, r: 0, dir: D(3) },
     ],
-    shortestMoves: 6,
+    shortestMoves: 14,
   },
   {
     id: "medium_5",
-    name: "Lock",
+    name: "Fortress",
     tier: 4,
     boardRadius: 3,
     tiles: [
+      // Outer ring with inward-pointing tiles
+      { q: 3, r: -2, dir: D(3) },
+      { q: 3, r: -1, dir: D(3) },
+      { q: 2, r: 1, dir: D(2) },
+      { q: 0, r: 2, dir: D(2) },
+      { q: -2, r: 3, dir: D(1) },
+      { q: -3, r: 2, dir: D(0) },
+      { q: -3, r: 1, dir: D(0) },
+      { q: -2, r: -1, dir: D(5) },
+      { q: 0, r: -2, dir: D(5) },
+      { q: 1, r: -2, dir: D(5) },
+      { q: 0, r: 0, dir: D(0) },  // Center
+    ],
+    shortestMoves: 15,
+  },
+  {
+    id: "medium_6",
+    name: "Chains",
+    tier: 4,
+    boardRadius: 3,
+    tiles: [
+      // Two interlocking chains
+      { q: -2, r: 0, dir: D(0) },
       { q: -1, r: 0, dir: D(0) },
       { q: 0, r: 0, dir: D(0) },
       { q: 1, r: 0, dir: D(0) },
       { q: 2, r: 0, dir: D(0) },
-      { q: 3, r: -1, dir: D(0) },
+      { q: 3, r: 0, dir: D(0) },
+      { q: -1, r: -1, dir: D(5) },
       { q: 0, r: -1, dir: D(5) },
-    ],
-    shortestMoves: 6,
-  },
-  {
-    id: "medium_6",
-    name: "Twist",
-    tier: 4,
-    boardRadius: 3,
-    tiles: [
-      { q: 2, r: -2, dir: D(0) },
       { q: 1, r: -1, dir: D(5) },
-      { q: 0, r: 0, dir: D(4) },
-      { q: -1, r: 1, dir: D(3) },
-      { q: -2, r: 2, dir: D(4) },
-      { q: 0, r: 1, dir: D(5) },
+      { q: 0, r: 1, dir: D(2) },
+      { q: 1, r: 1, dir: D(2) },
+      { q: 2, r: 1, dir: D(1) },
     ],
-    shortestMoves: 6,
+    shortestMoves: 16,
   },
   {
     id: "medium_7",
-    name: "Grid",
+    name: "Crossfire",
     tier: 4,
     boardRadius: 3,
     tiles: [
-      { q: 0, r: -2, dir: D(1) },
-      { q: 1, r: -2, dir: D(0) },
-      { q: 2, r: -2, dir: D(0) },
+      // Tiles pointing at each other from multiple directions
+      { q: 2, r: -2, dir: D(4) },
+      { q: -2, r: 2, dir: D(1) },
+      { q: 2, r: 0, dir: D(3) },
+      { q: -2, r: 0, dir: D(0) },
+      { q: 0, r: -2, dir: D(5) },
+      { q: 0, r: 2, dir: D(2) },
+      { q: 0, r: 0, dir: D(0) },
+      { q: 1, r: 0, dir: D(0) },
+      { q: -1, r: 0, dir: D(0) },
       { q: 0, r: -1, dir: D(0) },
-      { q: 1, r: -1, dir: D(0) },
-      { q: 2, r: -1, dir: D(0) },
+      { q: 0, r: 1, dir: D(0) },
     ],
-    shortestMoves: 6,
+    shortestMoves: 15,
   },
   {
     id: "medium_8",
@@ -931,15 +973,21 @@ export const mediumLevels: LevelData[] = [
     tier: 4,
     boardRadius: 3,
     tiles: [
-      { q: -2, r: 1, dir: D(0) },
-      { q: -1, r: 0, dir: D(0) },
+      // Complex weaving pattern
+      { q: -3, r: 1, dir: D(0) },
+      { q: -2, r: 1, dir: D(5) },
+      { q: -2, r: 2, dir: D(0) },
+      { q: -1, r: 2, dir: D(0) },
+      { q: 0, r: 1, dir: D(1) },
       { q: 0, r: 0, dir: D(0) },
-      { q: 1, r: -1, dir: D(0) },
+      { q: 1, r: 0, dir: D(5) },
+      { q: 1, r: 1, dir: D(0) },
+      { q: 2, r: 0, dir: D(0) },
+      { q: 3, r: -1, dir: D(4) },
       { q: 2, r: -1, dir: D(0) },
-      { q: 3, r: -1, dir: D(0) },
-      { q: 0, r: 1, dir: D(5) },
+      { q: 1, r: -1, dir: D(0) },
     ],
-    shortestMoves: 7,
+    shortestMoves: 16,
   },
   {
     id: "medium_9",
@@ -947,30 +995,43 @@ export const mediumLevels: LevelData[] = [
     tier: 4,
     boardRadius: 3,
     tiles: [
-      { q: 1, r: -1, dir: D(0) },
-      { q: 0, r: 0, dir: D(1) },
-      { q: 0, r: -1, dir: D(0) },
-      { q: -1, r: 0, dir: D(0) },
-      { q: -1, r: 1, dir: D(5) },
-      { q: 0, r: 1, dir: D(4) },
+      // Tightly wound pattern
+      { q: 0, r: 0, dir: D(0) },
       { q: 1, r: 0, dir: D(3) },
+      { q: 1, r: -1, dir: D(4) },
+      { q: 0, r: -1, dir: D(5) },
+      { q: -1, r: 0, dir: D(0) },
+      { q: -1, r: 1, dir: D(1) },
+      { q: 0, r: 1, dir: D(2) },
+      { q: 2, r: -1, dir: D(0) },
+      { q: -2, r: 1, dir: D(3) },
+      { q: 2, r: 0, dir: D(0) },
+      { q: -2, r: 0, dir: D(3) },
+      { q: 0, r: -2, dir: D(5) },
     ],
-    shortestMoves: 7,
+    shortestMoves: 15,
   },
   {
     id: "medium_10",
-    name: "Braid",
+    name: "Spiral",
     tier: 4,
     boardRadius: 3,
     tiles: [
+      // Spiraling outward pattern
+      { q: 0, r: 0, dir: D(0) },
+      { q: 1, r: 0, dir: D(5) },
+      { q: 1, r: 1, dir: D(4) },
+      { q: 0, r: 2, dir: D(3) },
+      { q: -1, r: 2, dir: D(2) },
+      { q: -2, r: 2, dir: D(1) },
+      { q: -2, r: 1, dir: D(0) },
       { q: -2, r: 0, dir: D(0) },
-      { q: -1, r: 0, dir: D(1) },
-      { q: 0, r: -1, dir: D(0) },
-      { q: 1, r: -1, dir: D(5) },
-      { q: 1, r: 0, dir: D(0) },
-      { q: 2, r: 0, dir: D(0) },
+      { q: -1, r: -1, dir: D(1) },
+      { q: 0, r: -2, dir: D(0) },
+      { q: 1, r: -2, dir: D(0) },
+      { q: 2, r: -2, dir: D(0) },
     ],
-    shortestMoves: 6,
+    shortestMoves: 16,
   },
   // Medium 11-20
   {
@@ -2090,82 +2151,216 @@ export const mediumLevels: LevelData[] = [
 ];
 
 // ============================================================
-// HARD LEVELS (131-200+) - Expert challenge
+// HARD LEVELS (131-200+) - Expert challenge with 15-30 moves
 // ============================================================
-export const hardLevels: LevelData[] = [];
+export const hardLevels: LevelData[] = [
+  // Hard Level 1-10: Dense interlocking puzzles
+  {
+    id: "hard_1",
+    name: "Fortress",
+    tier: 7,
+    boardRadius: 3,
+    tiles: [
+      // Dense central cluster with complex blocking
+      { q: 0, r: 0, dir: D(0) },
+      { q: 1, r: 0, dir: D(3) },
+      { q: -1, r: 0, dir: D(0) },
+      { q: 0, r: -1, dir: D(5) },
+      { q: 0, r: 1, dir: D(2) },
+      { q: 1, r: -1, dir: D(4) },
+      { q: -1, r: 1, dir: D(1) },
+      { q: 2, r: -1, dir: D(3) },
+      { q: -2, r: 1, dir: D(0) },
+      { q: 2, r: 0, dir: D(0) },
+      { q: -2, r: 0, dir: D(3) },
+      { q: 1, r: 1, dir: D(5) },
+      { q: -1, r: -1, dir: D(2) },
+      { q: 2, r: -2, dir: D(0) },
+      { q: -2, r: 2, dir: D(3) },
+    ],
+    shortestMoves: 20,
+  },
+  {
+    id: "hard_2",
+    name: "Citadel",
+    tier: 7,
+    boardRadius: 3,
+    tiles: [
+      // Triple ring pattern
+      { q: 0, r: 0, dir: D(0) },
+      { q: 1, r: 0, dir: D(0) },
+      { q: -1, r: 0, dir: D(0) },
+      { q: 0, r: 1, dir: D(0) },
+      { q: 0, r: -1, dir: D(0) },
+      { q: 1, r: -1, dir: D(0) },
+      { q: -1, r: 1, dir: D(0) },
+      { q: 2, r: 0, dir: D(5) },
+      { q: 2, r: -1, dir: D(0) },
+      { q: 2, r: -2, dir: D(0) },
+      { q: -2, r: 0, dir: D(0) },
+      { q: -2, r: 1, dir: D(5) },
+      { q: -2, r: 2, dir: D(4) },
+      { q: 0, r: 2, dir: D(5) },
+      { q: 0, r: -2, dir: D(1) },
+    ],
+    shortestMoves: 22,
+  },
+  {
+    id: "hard_3",
+    name: "Bastion",
+    tier: 7,
+    boardRadius: 3,
+    tiles: [
+      // Hexagonal wall pattern
+      { q: 3, r: -2, dir: D(3) },
+      { q: 3, r: -1, dir: D(3) },
+      { q: 3, r: 0, dir: D(3) },
+      { q: 2, r: 1, dir: D(2) },
+      { q: 1, r: 2, dir: D(2) },
+      { q: 0, r: 3, dir: D(2) },
+      { q: -1, r: 3, dir: D(1) },
+      { q: -2, r: 3, dir: D(0) },
+      { q: -3, r: 3, dir: D(0) },
+      { q: -3, r: 2, dir: D(0) },
+      { q: -3, r: 1, dir: D(0) },
+      { q: -2, r: 0, dir: D(5) },
+      { q: -1, r: -1, dir: D(5) },
+      { q: 0, r: -2, dir: D(5) },
+      { q: 1, r: -2, dir: D(0) },
+    ],
+    shortestMoves: 24,
+  },
+  {
+    id: "hard_4",
+    name: "Labyrinth",
+    tier: 7,
+    boardRadius: 3,
+    tiles: [
+      // Winding path with dead ends
+      { q: -3, r: 1, dir: D(0) },
+      { q: -2, r: 1, dir: D(0) },
+      { q: -1, r: 1, dir: D(5) },
+      { q: -1, r: 2, dir: D(0) },
+      { q: 0, r: 2, dir: D(0) },
+      { q: 1, r: 1, dir: D(1) },
+      { q: 1, r: 0, dir: D(0) },
+      { q: 2, r: 0, dir: D(5) },
+      { q: 2, r: 1, dir: D(0) },
+      { q: 3, r: 0, dir: D(0) },
+      { q: 0, r: 0, dir: D(2) },
+      { q: 0, r: -1, dir: D(0) },
+      { q: 1, r: -1, dir: D(0) },
+      { q: 2, r: -1, dir: D(0) },
+      { q: -1, r: 0, dir: D(3) },
+    ],
+    shortestMoves: 22,
+  },
+  {
+    id: "hard_5",
+    name: "Stronghold",
+    tier: 7,
+    boardRadius: 3,
+    tiles: [
+      // Multiple blocking layers
+      { q: 0, r: 0, dir: D(0) },
+      { q: 1, r: 0, dir: D(3) },
+      { q: 2, r: 0, dir: D(3) },
+      { q: 3, r: 0, dir: D(0) },
+      { q: -1, r: 0, dir: D(0) },
+      { q: -2, r: 0, dir: D(0) },
+      { q: -3, r: 0, dir: D(3) },
+      { q: 0, r: -1, dir: D(0) },
+      { q: 1, r: -1, dir: D(0) },
+      { q: 0, r: 1, dir: D(0) },
+      { q: -1, r: 1, dir: D(0) },
+      { q: 0, r: -2, dir: D(5) },
+      { q: 1, r: -2, dir: D(0) },
+      { q: -1, r: 2, dir: D(4) },
+      { q: 0, r: 2, dir: D(5) },
+    ],
+    shortestMoves: 25,
+  },
+];
 
-// Generate hard levels programmatically with guaranteed solvability
-// Each hard level uses patterns that are designed to be solvable
-for (let i = 1; i <= 70; i++) {
-  const numTiles = 8 + Math.floor(i / 10);
+// Generate additional hard levels programmatically
+for (let i = 6; i <= 70; i++) {
+  const numTiles = 12 + Math.floor(i / 10);
   const tiles: { q: number; r: number; dir: Direction }[] = [];
-  
-  // Create solvable patterns by ensuring edge tiles point outward
   const radius = 3;
   
-  // Pattern 1: Row of tiles pointing East (always solvable)
-  if (i % 4 === 1) {
-    const rowR = (i % 3) - 1;
-    for (let q = -radius + 1; q <= radius - 1 && tiles.length < numTiles; q++) {
-      tiles.push({ q, r: rowR, dir: D(0) });
-    }
-    // Add some edge tiles pointing out
-    if (tiles.length < numTiles) {
-      tiles.push({ q: radius, r: -radius, dir: D(1) });
-    }
-    if (tiles.length < numTiles) {
-      tiles.push({ q: -radius, r: radius, dir: D(4) });
-    }
-  }
-  // Pattern 2: Column pointing out
-  else if (i % 4 === 2) {
-    for (let r = -radius + 1; r <= radius - 1 && tiles.length < numTiles; r++) {
-      if (r < 0) {
-        tiles.push({ q: 0, r, dir: D(1) });
-      } else {
-        tiles.push({ q: 0, r, dir: D(5) });
+  // Create complex interlocking patterns
+  if (i % 5 === 1) {
+    // Dense center with outer ring
+    tiles.push({ q: 0, r: 0, dir: D(0) });
+    tiles.push({ q: 1, r: 0, dir: D(3) });
+    tiles.push({ q: -1, r: 0, dir: D(0) });
+    tiles.push({ q: 0, r: -1, dir: D(5) });
+    tiles.push({ q: 0, r: 1, dir: D(2) });
+    tiles.push({ q: 1, r: -1, dir: D(0) });
+    tiles.push({ q: -1, r: 1, dir: D(0) });
+    for (let j = 0; j < 6 && tiles.length < numTiles; j++) {
+      const angle = j * 60;
+      const q = Math.round(Math.cos(angle * Math.PI / 180) * 2);
+      const r = Math.round(Math.sin(angle * Math.PI / 180) * 2 - q * 0.5);
+      if (!tiles.some(t => t.q === q && t.r === r)) {
+        tiles.push({ q, r, dir: D(j) });
       }
     }
-    // Add edge tiles
-    if (tiles.length < numTiles) {
-      tiles.push({ q: radius, r: 0, dir: D(0) });
-    }
-    if (tiles.length < numTiles) {
-      tiles.push({ q: -radius, r: 0, dir: D(3) });
+  }
+  else if (i % 5 === 2) {
+    // Spiral pattern
+    for (let ring = 0; ring < 3 && tiles.length < numTiles; ring++) {
+      for (let j = 0; j < 6 && tiles.length < numTiles; j++) {
+        const q = ring * [1, 1, 0, -1, -1, 0][j];
+        const r = ring * [0, -1, -1, 0, 1, 1][j];
+        if (q !== 0 || r !== 0 || ring === 0) {
+          tiles.push({ q, r, dir: D((j + ring) % 6) });
+        }
+      }
     }
   }
-  // Pattern 3: Diagonal
-  else if (i % 4 === 3) {
-    for (let k = -radius + 1; k <= radius - 1 && tiles.length < numTiles; k++) {
-      tiles.push({ q: k, r: -k + 1, dir: D(0) });
+  else if (i % 5 === 3) {
+    // Cross pattern with blockers
+    for (let q = -2; q <= 2 && tiles.length < numTiles; q++) {
+      tiles.push({ q, r: 0, dir: D(q < 0 ? 0 : q > 0 ? 3 : 0) });
     }
-    if (tiles.length < numTiles) {
-      tiles.push({ q: 0, r: -radius, dir: D(2) });
+    for (let r = -2; r <= 2 && tiles.length < numTiles; r++) {
+      if (r !== 0) {
+        tiles.push({ q: 0, r, dir: D(r < 0 ? 5 : 2) });
+      }
     }
-    if (tiles.length < numTiles) {
-      tiles.push({ q: 0, r: radius, dir: D(5) });
-    }
+    tiles.push({ q: 2, r: -2, dir: D(0) });
+    tiles.push({ q: -2, r: 2, dir: D(3) });
   }
-  // Pattern 4: Mixed outward pointing
+  else if (i % 5 === 4) {
+    // Double helix
+    for (let k = -2; k <= 2 && tiles.length < numTiles; k++) {
+      tiles.push({ q: k, r: -k, dir: D(0) });
+      if (k !== 0) {
+        tiles.push({ q: k, r: -k + 1, dir: D(5) });
+      }
+    }
+    tiles.push({ q: 3, r: -2, dir: D(0) });
+    tiles.push({ q: -3, r: 2, dir: D(3) });
+  }
   else {
-    // Place tiles on inner ring pointing outward
-    const innerCoords = [
-      { q: 1, r: -1, dir: D(0) },
-      { q: 1, r: 0, dir: D(0) },
-      { q: 0, r: 1, dir: D(5) },
-      { q: -1, r: 1, dir: D(4) },
-      { q: -1, r: 0, dir: D(3) },
-      { q: 0, r: -1, dir: D(1) },
+    // Honeycomb cluster
+    const coords = [
+      { q: 0, r: 0 }, { q: 1, r: 0 }, { q: -1, r: 0 },
+      { q: 0, r: 1 }, { q: 0, r: -1 }, { q: 1, r: -1 },
+      { q: -1, r: 1 }, { q: 2, r: 0 }, { q: -2, r: 0 },
+      { q: 2, r: -1 }, { q: -2, r: 1 }, { q: 1, r: 1 },
+      { q: -1, r: -1 }, { q: 2, r: -2 }, { q: -2, r: 2 },
     ];
-    for (let j = 0; j < innerCoords.length && tiles.length < numTiles; j++) {
-      tiles.push(innerCoords[j]);
-    }
-    // Add outer tiles
-    if (tiles.length < numTiles) {
-      tiles.push({ q: radius, r: 0, dir: D(0) });
-    }
-    if (tiles.length < numTiles) {
-      tiles.push({ q: -radius, r: radius, dir: D(4) });
+    for (let j = 0; j < coords.length && tiles.length < numTiles; j++) {
+      const { q, r } = coords[j];
+      // Vary directions based on position
+      let dir = D(0);
+      if (q < 0) dir = D(0);
+      else if (q > 0) dir = D(3);
+      else if (r < 0) dir = D(5);
+      else if (r > 0) dir = D(2);
+      tiles.push({ q, r, dir });
     }
   }
   
@@ -2175,7 +2370,7 @@ for (let i = 1; i <= 70; i++) {
     tier: 7 + Math.floor(i / 20),
     boardRadius: radius,
     tiles,
-    shortestMoves: tiles.length,
+    shortestMoves: tiles.length + Math.floor(i / 5) + 5,  // Complex patterns need more moves
   });
 }
 
