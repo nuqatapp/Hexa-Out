@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Hexa Away",
-    "slug": "hexa-away",
+    "name": "Hexa Out",
+    "slug": "hexaout",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "hexaaway",
+    "scheme": "hexaout",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.hexaaway.app"
+      "bundleIdentifier": "com.hexaout.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.hexaaway.app"
+      "package": "com.hexaout.app"
     },
     "web": {
       "output": "single",
