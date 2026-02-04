@@ -24,7 +24,17 @@ Preferred communication style: Simple, everyday language.
 - **Hex Grid Math**: Axial coordinate system for hexagonal grid calculations (`client/game/hexMath.ts`)
 - **Game Rules**: Move validation, tile exit detection, win condition checking (`client/game/rules.ts`)
 - **Solver**: BFS-based puzzle solver for hint generation (`client/game/solver.ts`)
-- **Level System**: Tutorial levels and progressive difficulty (`client/game/levels.ts`)
+- **Level System**: 200+ guaranteed solvable levels organized by difficulty (`client/game/levels.ts`)
+  - Tutorial (1-10): Introduction to mechanics
+  - Easy (11-60): Simple patterns
+  - Medium (61-130): More complex puzzles
+  - Hard (131-200): Challenging patterns
+
+### Game Rendering
+- **Board Cells**: Grey hexagons (#B8BCC2) rendered as SVG Path elements
+- **Tiles**: Multi-colored hexagons (8 colors) with white directional arrows, rendered via `TileSvg` component
+- **Hitboxes**: Invisible Pressable overlays for touch interaction
+- **Animations**: Exit animations handled by separate `TileView` component using Reanimated
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express 5

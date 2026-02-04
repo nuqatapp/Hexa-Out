@@ -172,6 +172,8 @@ export function TileView({
 const styles = StyleSheet.create({
   tileContainer: {
     position: "absolute",
+    zIndex: 10,
+    overflow: "visible",
   },
   pressable: {
     flex: 1,

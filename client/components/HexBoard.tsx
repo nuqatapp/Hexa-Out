@@ -1,10 +1,11 @@
 import React, { useMemo } from "react";
-import { View, StyleSheet, Dimensions } from "react-native";
+import { View, StyleSheet, Dimensions, Pressable } from "react-native";
 import Svg from "react-native-svg";
 import { GameState } from "@/game/types";
 import { axialToPixel, parseHexKey } from "@/game/hexMath";
 import { canTileExit } from "@/game/rules";
 import { HexCell } from "./HexCell";
+import { TileSvg } from "./TileSvg";
 import { TileView } from "./TileView";
 import { GameSizes } from "@/constants/theme";
 
@@ -75,7 +76,7 @@ export function HexBoard({
 
   return (
     <View style={[styles.container, { width: boardSize, height: boardSize }]}>
-      <Svg width={boardSize} height={boardSize} style={StyleSheet.absoluteFill}>
+      <Svg width={boardSize} height={boardSize}>
         {Array.from(gameState.boardCells).map((key) => {
           const { q, r } = parseHexKey(key);
           const { x, y } = axialToPixel(q, r, hexSize);
@@ -90,31 +91,79 @@ export function HexBoard({
             />
           );
         })}
+        {gameState.tiles.map((tile) => {
+          if (tile.removed) return null;
+          const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
+          const screenX = x * scale + offsetX;
+          const screenY = y * scale + offsetY;
+          return (
+            <TileSvg
+              key={tile.id}
+              tile={tile}
+              cx={screenX}
+              cy={screenY}
+              size={hexSize * scale}
+              isHinted={tile.id === hintedTileId}
+            />
+          );
+        })}
       </Svg>
-      {gameState.tiles.map((tile) => {
-        if (tile.removed && tile.id !== exitingTileId) return null;
-        return (
-          <TileView
-            key={tile.id}
-            tile={tile}
-            hexSize={hexSize}
-            canMove={movableTiles.has(tile.id)}
-            isExiting={tile.id === exitingTileId}
-            isHinted={tile.id === hintedTileId}
-            onPress={() => onTilePress(tile.id)}
-            boardScale={scale}
-            boardOffsetX={offsetX}
-            boardOffsetY={offsetY}
-          />
-        );
-      })}
+      <View style={styles.tilesLayer} pointerEvents="box-none">
+        {gameState.tiles.map((tile) => {
+          if (tile.removed) return null;
+          const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
+          const screenX = x * scale + offsetX;
+          const screenY = y * scale + offsetY;
+          const tileScreenSize = hexSize * scale * 2;
+          return (
+            <Pressable
+              key={tile.id}
+              testID={`tile-${tile.id}`}
+              onPress={() => onTilePress(tile.id)}
+              style={[
+                styles.tileHitbox,
+                {
+                  left: screenX - tileScreenSize / 2,
+                  top: screenY - tileScreenSize / 2,
+                  width: tileScreenSize,
+                  height: tileScreenSize,
+                },
+              ]}
+            />
+          );
+        })}
+      </View>
+      {exitingTileId ? (
+        <TileView
+          key={exitingTileId}
+          tile={gameState.tilesById.get(exitingTileId)!}
+          hexSize={hexSize}
+          canMove={true}
+          isExiting={true}
+          isHinted={false}
+          boardScale={scale}
+          boardOffsetX={offsetX}
+          boardOffsetY={offsetY}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: "center",
-    justifyContent: "center",
+    position: "relative",
+  },
+  tilesLayer: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1,
+  },
+  tileHitbox: {
+    position: "absolute",
+    borderRadius: 999,
   },
 });

@@ -1,0 +1,164 @@
+Change the theme from “dark arcade” to “bright casual puzzle.” Do it with a single design system, then map it into your components.
+
+## Theme spec
+
+### Background
+
+* App background: `#F7FAFF` (very light blue)
+* Panel/card: `#FFFFFF`
+* Subtle gradient (optional): top `#F7FAFF`, bottom `#FFF6FB`
+
+### Text
+
+* Primary: `#111827`
+* Secondary: `#475569`
+* Muted: `#94A3B8`
+* Error: `#EF4444` (keep readable)
+
+### Board tiles
+
+* Empty hex tile: fill `#EAF2FF`, stroke `#BBD7FF`
+* Empty tile shadow: very soft, not heavy
+
+### Arrow colors (joyful but readable)
+
+Use a pastel set with strong contrast against the tile:
+
+* Blue: `#3B82F6`
+* Purple: `#8B5CF6`
+* Pink: `#EC4899`
+* Orange: `#F59E0B`
+* Green: `#10B981`
+
+### Button and UI accents
+
+* Primary button: `#2563EB`
+* Primary button text: `#FFFFFF`
+* Secondary button: `#EAF2FF` with text `#1D4ED8`
+
+### Font
+
+* Use a friendly rounded font on iOS: `System` with weight changes, or if you add a font later use something like Nunito or Quicksand.
+* Headings: 700
+* Body: 500
+* Small labels: 600, letter spacing minimal
+
+## Implementation (React Native)
+
+Create one file: `client/theme/theme.ts`
+
+```ts
+export const theme = {
+  colors: {
+    bg: "#F7FAFF",
+    bg2: "#FFF6FB",
+    card: "#FFFFFF",
+
+    text: "#111827",
+    text2: "#475569",
+    muted: "#94A3B8",
+
+    danger: "#EF4444",
+
+    tileEmptyFill: "#EAF2FF",
+    tileEmptyStroke: "#BBD7FF",
+
+    primary: "#2563EB",
+
+    arrows: {
+      blue: "#3B82F6",
+      purple: "#8B5CF6",
+      pink: "#EC4899",
+      orange: "#F59E0B",
+      green: "#10B981",
+    },
+  },
+  radius: {
+    card: 20,
+    tile: 14,
+    button: 14,
+  },
+  shadow: {
+    card: {
+      shadowColor: "#0F172A",
+      shadowOpacity: 0.08,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 8 },
+      elevation: 3,
+    },
+    tile: {
+      shadowColor: "#0F172A",
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 2,
+    },
+  },
+  typography: {
+    h1: { fontSize: 24, fontWeight: "800" as const },
+    h2: { fontSize: 18, fontWeight: "800" as const },
+    body: { fontSize: 16, fontWeight: "600" as const },
+    small: { fontSize: 13, fontWeight: "700" as const },
+  },
+};
+```
+
+### Apply it to your screen wrapper
+
+In your main screen container (or `App.tsx` root), set background and safe area:
+
+```tsx
+import { theme } from "../theme/theme";
+
+<View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+  {/* optional gradient */}
+</View>
+```
+
+If you want gradient without native modules, use `expo-linear-gradient` later. For now keep solid bg.
+
+### Fix the board tiles
+
+Where you render empty hexes, swap the dark fills:
+
+```ts
+fill: theme.colors.tileEmptyFill,
+stroke: theme.colors.tileEmptyStroke,
+```
+
+Reduce stroke width slightly (1.5 to 2) and remove heavy inner shadows.
+
+### Fix arrow tiles
+
+Where you map arrow tile color, return the joyful palette above. Ensure the arrow icon itself is white for contrast:
+
+* Arrow icon: `#FFFFFF`
+* Tile fill: arrow color
+* Tile stroke: slightly darker version or same color with opacity 0.9
+
+### Fix top text “Moves: 0” and warning text
+
+* Moves label: `theme.colors.text`
+* Warning “No moves available”: keep red but make it smaller and not screaming:
+
+  * font size 13
+  * font weight 700
+  * color `#EF4444`
+
+### Add light card for HUD
+
+Wrap the HUD (level, moves, settings) in a white pill:
+
+* background `#FFFFFF`
+* border `#E2E8F0`
+* radius 18
+* shadow `theme.shadow.card`
+
+## Visual rules to keep it joyful
+
+* No pure black backgrounds.
+* No dark gray tiles.
+* Keep contrast high: dark text on light bg, white icons on colored tiles.
+* Use soft shadows only, no harsh outlines.
+
+If you paste the file names where board and tiles are styled, the exact edits can be written line by line.
