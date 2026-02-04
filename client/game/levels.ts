@@ -92,10 +92,10 @@ export const tutorialLevels: LevelData[] = [
     tier: 2,
     boardRadius: 2,
     tiles: [
-      { q: 1, r: -1, dir: D(1) },
-      { q: 1, r: 0, dir: D(0) },
-      { q: -1, r: 0, dir: D(3) },
-      { q: -1, r: 1, dir: D(4) },
+      { q: 2, r: -2, dir: D(1) },  // Edge NE corner, pointing NE - exits immediately
+      { q: 2, r: 0, dir: D(0) },   // Edge E, pointing E - exits immediately
+      { q: -2, r: 0, dir: D(3) },  // Edge W, pointing W - exits immediately
+      { q: -2, r: 2, dir: D(4) },  // Edge SW corner, pointing SW - exits immediately
     ],
     shortestMoves: 4,
   },
