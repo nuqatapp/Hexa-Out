@@ -1,0 +1,2408 @@
+# Hexa Away Mobile Game - Complete Replit Build Guide
+
+## Overview
+
+This document provides step-by-step instructions to build a **Hexa Away** style hex puzzle game as a mobile app using **React Native + Expo** in **Replit**.
+
+**Game Concept:** A board of hexagon cells with tiles. Each tile has an arrow showing its only allowed movement direction. Tap a tile to make it slide in that direction. If the path is clear to the edge, the tile exits and is removed. If blocked by another tile, it cannot move. Goal: remove all tiles.
+
+---
+
+## Table of Contents
+
+1. [Project Setup in Replit](#1-project-setup-in-replit)
+2. [Project Structure](#2-project-structure)
+3. [Phase 1: Core Game Logic](#3-phase-1-core-game-logic)
+4. [Phase 2: Basic Rendering](#4-phase-2-basic-rendering)
+5. [Phase 3: Interaction & State](#5-phase-3-interaction--state)
+6. [Phase 4: Animations](#6-phase-4-animations)
+7. [Phase 5: Level System](#7-phase-5-level-system)
+8. [Phase 6: Solver & Hints](#8-phase-6-solver--hints)
+9. [Phase 7: UI Screens](#9-phase-7-ui-screens)
+10. [Phase 8: Polish & Store Prep](#10-phase-8-polish--store-prep)
+11. [Complete Code Reference](#11-complete-code-reference)
+
+---
+
+## 1. Project Setup in Replit
+
+### Step 1: Create the Repl
+
+1. Go to [replit.com](https://replit.com)
+2. Click **Create Repl**
+3. Search for **React Native (Expo)** template
+4. Name it `hexa-away`
+5. Click **Create**
+
+### Step 2: Install Dependencies
+
+Open the Shell and run:
+
+```bash
+npm install react-native-svg
+npm install @react-native-async-storage/async-storage
+npm install react-native-reanimated
+npm install react-native-gesture-handler
+npm install expo-haptics
+```
+
+### Step 3: Update babel.config.js
+
+```javascript
+module.exports = function(api) {
+  api.cache(true);
+  return {
+    presets: ['babel-preset-expo'],
+    plugins: ['react-native-reanimated/plugin'],
+  };
+};
+```
+
+### Step 4: Run the Dev Server
+
+```bash
+npx expo start
+```
+
+Scan the QR code with Expo Go on your phone to test.
+
+---
+
+## 2. Project Structure
+
+Create this folder structure in your Replit project:
+
+```
+hexa-away/
+├── App.tsx
+├── babel.config.js
+├── package.json
+├── src/
+│   ├── game/
+│   │   ├── hexMath.ts          # Coordinate math
+│   │   ├── types.ts            # Type definitions
+│   │   ├── rules.ts            # Game rules & move validation
+│   │   ├── solver.ts           # BFS solver for hints
+│   │   └── levels/
+│   │       ├── index.ts        # Level loader
+│   │       ├── tutorial.ts     # Tutorial levels 1-10
+│   │       ├── easy.ts         # Easy levels 11-30
+│   │       ├── medium.ts       # Medium levels 31-60
+│   │       └── hard.ts         # Hard levels 61-100
+│   ├── ui/
+│   │   ├── components/
+│   │   │   ├── HexBoard.tsx    # Main board renderer
+│   │   │   ├── HexCell.tsx     # Single hex cell
+│   │   │   ├── Tile.tsx        # Tile with arrow
+│   │   │   └── GameHUD.tsx     # Moves, undo, restart, hint
+│   │   ├── screens/
+│   │   │   ├── HomeScreen.tsx
+│   │   │   ├── GameScreen.tsx
+│   │   │   ├── LevelSelectScreen.tsx
+│   │   │   └── SettingsScreen.tsx
+│   │   └── theme.ts            # Colors, sizes
+│   ├── storage/
+│   │   └── progress.ts         # AsyncStorage wrapper
+│   └── hooks/
+│       └── useGameState.ts     # Main game state hook
+```
+
+---
+
+## 3. Phase 1: Core Game Logic
+
+**Goal:** Implement pure game logic with no UI dependencies. This code should run in Node for testing.
+
+### File: `src/game/types.ts`
+
+```typescript
+// ============================================================
+// TYPES.TS - Core Type Definitions
+// ============================================================
+
+/** Axial hex coordinates */
+export interface HexCoord {
+  q: number;
+  r: number;
+}
+
+/** Direction index 0-5, clockwise from East */
+export type Direction = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** A tile on the board */
+export interface Tile {
+  id: string;
+  q: number;
+  r: number;
+  dir: Direction;
+  removed: boolean;
+}
+
+/** Level definition */
+export interface LevelData {
+  id: string;
+  name: string;
+  tier: number; // 1-10 difficulty
+  boardRadius: number; // For hexagonal boards
+  customCells?: HexCoord[]; // Override for custom shapes
+  tiles: Array<{
+    q: number;
+    r: number;
+    dir: Direction;
+  }>;
+  shortestMoves?: number; // Computed by solver
+  solution?: string[]; // Tile IDs in solve order
+}
+
+/** Runtime game state */
+export interface GameState {
+  levelId: string;
+  boardCells: Set<string>; // Valid cell keys
+  tiles: Tile[];
+  tilesById: Map<string, Tile>;
+  occupancy: Map<string, string>; // cell key -> tile id
+  history: GameState[]; // For undo
+  moveCount: number;
+  isWon: boolean;
+  animating: boolean;
+  animatingTileId: string | null;
+}
+
+/** Result of attempting a move */
+export interface MoveResult {
+  success: boolean;
+  exitPath?: HexCoord[]; // Path tile travels to exit
+}
+
+/** Player progress data */
+export interface PlayerProgress {
+  completedLevelIds: string[];
+  currentLevelIndex: number;
+  bestMovesByLevel: Record<string, number>;
+  hintsUsed: number;
+  soundEnabled: boolean;
+  hapticEnabled: boolean;
+}
+```
+
+### File: `src/game/hexMath.ts`
+
+```typescript
+// ============================================================
+// HEXMATH.TS - Hex Grid Mathematics
+// ============================================================
+
+import { HexCoord, Direction } from './types';
+
+/**
+ * Direction vectors for pointy-top hexagons in axial coordinates.
+ * Index 0 = East, then clockwise: NE, NW, W, SW, SE
+ * 
+ *       1 (NE)     0 (E)
+ *          \      /
+ *    2 (NW) \    / 
+ *            \  /
+ *     --------*--------
+ *            /  \
+ *    3 (W)  /    \
+ *          /      \
+ *       4 (SW)    5 (SE)
+ */
+export const DIRECTIONS: readonly HexCoord[] = [
+  { q: 1, r: 0 },   // 0: East
+  { q: 1, r: -1 },  // 1: Northeast
+  { q: 0, r: -1 },  // 2: Northwest
+  { q: -1, r: 0 },  // 3: West
+  { q: -1, r: 1 },  // 4: Southwest
+  { q: 0, r: 1 },   // 5: Southeast
+] as const;
+
+/** Direction names for display */
+export const DIRECTION_NAMES = ['E', 'NE', 'NW', 'W', 'SW', 'SE'] as const;
+
+/** Convert axial coords to unique string key */
+export function hexKey(q: number, r: number): string {
+  return `${q},${r}`;
+}
+
+/** Parse key back to coords */
+export function parseHexKey(key: string): HexCoord {
+  const [q, r] = key.split(',').map(Number);
+  return { q, r };
+}
+
+/** Get neighbor in a direction */
+export function hexNeighbor(q: number, r: number, dir: Direction): HexCoord {
+  const d = DIRECTIONS[dir];
+  return { q: q + d.q, r: r + d.r };
+}
+
+/** Calculate distance between two hex cells */
+export function hexDistance(a: HexCoord, b: HexCoord): number {
+  return (Math.abs(a.q - b.q) + Math.abs(a.q + a.r - b.q - b.r) + Math.abs(a.r - b.r)) / 2;
+}
+
+/**
+ * Convert axial coordinates to pixel position (pointy-top orientation).
+ * @param q - Axial q coordinate
+ * @param r - Axial r coordinate  
+ * @param size - Hex size (center to corner)
+ * @returns Pixel coordinates {x, y}
+ */
+export function axialToPixel(q: number, r: number, size: number): { x: number; y: number } {
+  const x = size * (Math.sqrt(3) * q + (Math.sqrt(3) / 2) * r);
+  const y = size * (3 / 2) * r;
+  return { x, y };
+}
+
+/**
+ * Convert pixel position to axial coordinates.
+ * Uses cube coordinate rounding for accuracy.
+ */
+export function pixelToAxial(px: number, py: number, size: number): HexCoord {
+  const q = ((Math.sqrt(3) / 3) * px - (1 / 3) * py) / size;
+  const r = ((2 / 3) * py) / size;
+  return hexRound(q, r);
+}
+
+/**
+ * Round fractional axial coordinates to nearest hex.
+ * Converts to cube coordinates, rounds, converts back.
+ */
+export function hexRound(q: number, r: number): HexCoord {
+  const s = -q - r;
+  
+  let rq = Math.round(q);
+  let rr = Math.round(r);
+  let rs = Math.round(s);
+  
+  const dq = Math.abs(rq - q);
+  const dr = Math.abs(rr - r);
+  const ds = Math.abs(rs - s);
+  
+  // Reset the component with largest rounding error
+  if (dq > dr && dq > ds) {
+    rq = -rr - rs;
+  } else if (dr > ds) {
+    rr = -rq - rs;
+  }
+  // else rs would be reset, but we don't need it
+  
+  return { q: rq, r: rr };
+}
+
+/**
+ * Generate all cells for a hexagonal board of given radius.
+ * Radius 0 = single cell, radius 1 = 7 cells, radius 2 = 19 cells, etc.
+ */
+export function generateHexBoard(radius: number): Set<string> {
+  const cells = new Set<string>();
+  
+  for (let q = -radius; q <= radius; q++) {
+    const r1 = Math.max(-radius, -q - radius);
+    const r2 = Math.min(radius, -q + radius);
+    for (let r = r1; r <= r2; r++) {
+      cells.add(hexKey(q, r));
+    }
+  }
+  
+  return cells;
+}
+
+/**
+ * Get the rotation angle for a direction arrow (degrees).
+ * 0 = East (pointing right), increases clockwise.
+ */
+export function directionAngle(dir: Direction): number {
+  // Each direction is 60 degrees apart
+  // Dir 0 (East) = 0°, Dir 1 (NE) = -60°, etc.
+  return dir * -60;
+}
+
+/**
+ * Get the opposite direction.
+ */
+export function oppositeDirection(dir: Direction): Direction {
+  return ((dir + 3) % 6) as Direction;
+}
+
+/**
+ * Generate points for a hexagon polygon (pointy-top).
+ * @param cx - Center x
+ * @param cy - Center y
+ * @param size - Distance from center to corner
+ * @returns SVG path string
+ */
+export function hexagonPath(cx: number, cy: number, size: number): string {
+  const points: string[] = [];
+  
+  for (let i = 0; i < 6; i++) {
+    // Pointy-top: start at 30 degrees
+    const angle = (Math.PI / 180) * (60 * i - 30);
+    const x = cx + size * Math.cos(angle);
+    const y = cy + size * Math.sin(angle);
+    points.push(`${x},${y}`);
+  }
+  
+  return `M ${points.join(' L ')} Z`;
+}
+```
+
+### File: `src/game/rules.ts`
+
+```typescript
+// ============================================================
+// RULES.TS - Game Rules & Move Logic
+// ============================================================
+
+import { GameState, Tile, LevelData, MoveResult, Direction, HexCoord } from './types';
+import { hexKey, parseHexKey, DIRECTIONS, generateHexBoard } from './hexMath';
+
+/**
+ * Initialize game state from a level definition.
+ */
+export function initializeLevel(level: LevelData): GameState {
+  // Create board cells
+  const boardCells = level.customCells
+    ? new Set(level.customCells.map(c => hexKey(c.q, c.r)))
+    : generateHexBoard(level.boardRadius);
+  
+  // Create tiles
+  const tiles: Tile[] = level.tiles.map((t, i) => ({
+    id: `tile_${i}`,
+    q: t.q,
+    r: t.r,
+    dir: t.dir,
+    removed: false,
+  }));
+  
+  // Build lookup maps
+  const tilesById = new Map<string, Tile>();
+  const occupancy = new Map<string, string>();
+  
+  for (const tile of tiles) {
+    tilesById.set(tile.id, tile);
+    occupancy.set(hexKey(tile.q, tile.r), tile.id);
+  }
+  
+  return {
+    levelId: level.id,
+    boardCells,
+    tiles,
+    tilesById,
+    occupancy,
+    history: [],
+    moveCount: 0,
+    isWon: false,
+    animating: false,
+    animatingTileId: null,
+  };
+}
+
+/**
+ * Check if a tile can exit the board in its direction.
+ * Returns the path it would travel if successful.
+ * 
+ * Rule: Tile moves in a straight line until:
+ * - It reaches a cell outside the board → SUCCESS (exits)
+ * - It hits another tile → FAILURE (blocked)
+ */
+export function canTileExit(
+  tile: Tile,
+  boardCells: Set<string>,
+  occupancy: Map<string, string>
+): MoveResult {
+  if (tile.removed) {
+    return { success: false };
+  }
+  
+  const dir = DIRECTIONS[tile.dir];
+  const path: HexCoord[] = [{ q: tile.q, r: tile.r }];
+  
+  let q = tile.q;
+  let r = tile.r;
+  
+  while (true) {
+    // Move one step in direction
+    q += dir.q;
+    r += dir.r;
+    const key = hexKey(q, r);
+    
+    // Check if we've left the board
+    if (!boardCells.has(key)) {
+      // Success! Tile exits here
+      path.push({ q, r });
+      return { success: true, exitPath: path };
+    }
+    
+    // Check if blocked by another tile
+    if (occupancy.has(key)) {
+      return { success: false };
+    }
+    
+    // Continue moving
+    path.push({ q, r });
+  }
+}
+
+/**
+ * Apply a move, returning a new immutable state.
+ * Returns null if move is invalid.
+ */
+export function applyMove(state: GameState, tileId: string): GameState | null {
+  const tile = state.tilesById.get(tileId);
+  if (!tile || tile.removed) {
+    return null;
+  }
+  
+  const result = canTileExit(tile, state.boardCells, state.occupancy);
+  if (!result.success) {
+    return null;
+  }
+  
+  // Create new state (immutable)
+  const newOccupancy = new Map(state.occupancy);
+  newOccupancy.delete(hexKey(tile.q, tile.r));
+  
+  const newTiles = state.tiles.map(t => 
+    t.id === tileId ? { ...t, removed: true } : t
+  );
+  
+  const newTilesById = new Map(state.tilesById);
+  newTilesById.set(tileId, { ...tile, removed: true });
+  
+  const remainingTiles = newTiles.filter(t => !t.removed);
+  const isWon = remainingTiles.length === 0;
+  
+  return {
+    ...state,
+    tiles: newTiles,
+    tilesById: newTilesById,
+    occupancy: newOccupancy,
+    history: [...state.history, state], // Save previous state for undo
+    moveCount: state.moveCount + 1,
+    isWon,
+  };
+}
+
+/**
+ * Undo the last move.
+ */
+export function undoMove(state: GameState): GameState | null {
+  if (state.history.length === 0) {
+    return null;
+  }
+  
+  return state.history[state.history.length - 1];
+}
+
+/**
+ * Reset level to initial state.
+ */
+export function resetLevel(state: GameState, level: LevelData): GameState {
+  return initializeLevel(level);
+}
+
+/**
+ * Get all currently valid moves (tiles that can exit).
+ */
+export function getValidMoves(state: GameState): string[] {
+  const validMoves: string[] = [];
+  
+  for (const tile of state.tiles) {
+    if (!tile.removed) {
+      const result = canTileExit(tile, state.boardCells, state.occupancy);
+      if (result.success) {
+        validMoves.push(tile.id);
+      }
+    }
+  }
+  
+  return validMoves;
+}
+
+/**
+ * Check if the current state is stuck (no valid moves but not won).
+ */
+export function isStuck(state: GameState): boolean {
+  if (state.isWon) return false;
+  return getValidMoves(state).length === 0;
+}
+
+/**
+ * Create a state hash for solver memoization.
+ */
+export function stateHash(state: GameState): string {
+  const activeTiles = state.tiles
+    .filter(t => !t.removed)
+    .map(t => `${t.q},${t.r},${t.dir}`)
+    .sort()
+    .join('|');
+  return activeTiles;
+}
+```
+
+---
+
+## 4. Phase 2: Basic Rendering
+
+**Goal:** Draw the hex board and tiles using SVG. No interaction yet.
+
+### File: `src/ui/theme.ts`
+
+```typescript
+// ============================================================
+// THEME.TS - Visual Constants
+// ============================================================
+
+export const COLORS = {
+  // Board
+  background: '#1a1a2e',
+  boardCell: '#16213e',
+  boardCellStroke: '#0f3460',
+  
+  // Tiles
+  tile: '#e94560',
+  tileStroke: '#ff6b6b',
+  tileHighlight: '#ff8a8a',
+  
+  // Arrows
+  arrow: '#ffffff',
+  arrowBlocked: '#666666',
+  
+  // UI
+  text: '#ffffff',
+  textSecondary: '#888888',
+  button: '#0f3460',
+  buttonHighlight: '#e94560',
+  success: '#4ecca3',
+  warning: '#ffc107',
+} as const;
+
+export const SIZES = {
+  // Hex dimensions
+  hexSize: 40, // Center to corner
+  hexSpacing: 2, // Gap between hexes
+  
+  // Tile
+  tileSize: 35, // Slightly smaller than hex
+  arrowSize: 20,
+  
+  // Animation
+  exitDuration: 250, // ms
+  shakeDuration: 150,
+  
+  // UI
+  buttonRadius: 25,
+  headerHeight: 60,
+} as const;
+
+export const FONTS = {
+  regular: 'System',
+  bold: 'System',
+  sizes: {
+    small: 12,
+    medium: 16,
+    large: 24,
+    xlarge: 32,
+  },
+} as const;
+```
+
+### File: `src/ui/components/HexCell.tsx`
+
+```typescript
+// ============================================================
+// HEXCELL.TSX - Single Hex Cell Renderer
+// ============================================================
+
+import React from 'react';
+import { Path } from 'react-native-svg';
+import { hexagonPath } from '../../game/hexMath';
+import { COLORS, SIZES } from '../theme';
+
+interface HexCellProps {
+  cx: number;
+  cy: number;
+  size?: number;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+}
+
+export const HexCell: React.FC<HexCellProps> = ({
+  cx,
+  cy,
+  size = SIZES.hexSize,
+  fill = COLORS.boardCell,
+  stroke = COLORS.boardCellStroke,
+  strokeWidth = 2,
+}) => {
+  const pathData = hexagonPath(cx, cy, size);
+  
+  return (
+    <Path
+      d={pathData}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+    />
+  );
+};
+```
+
+### File: `src/ui/components/Tile.tsx`
+
+```typescript
+// ============================================================
+// TILE.TSX - Game Tile with Direction Arrow
+// ============================================================
+
+import React from 'react';
+import { G, Path, Polygon } from 'react-native-svg';
+import { hexagonPath, directionAngle } from '../../game/hexMath';
+import { Tile as TileType } from '../../game/types';
+import { COLORS, SIZES } from '../theme';
+
+interface TileProps {
+  tile: TileType;
+  cx: number;
+  cy: number;
+  size?: number;
+  canMove: boolean;
+  onPress?: () => void;
+}
+
+export const TileView: React.FC<TileProps> = ({
+  tile,
+  cx,
+  cy,
+  size = SIZES.tileSize,
+  canMove,
+  onPress,
+}) => {
+  if (tile.removed) return null;
+  
+  const hexPath = hexagonPath(cx, cy, size);
+  const rotation = directionAngle(tile.dir);
+  const arrowColor = canMove ? COLORS.arrow : COLORS.arrowBlocked;
+  
+  // Arrow pointing right (will be rotated)
+  const arrowSize = SIZES.arrowSize;
+  const arrowPoints = `
+    ${arrowSize * 0.5},0
+    ${-arrowSize * 0.3},${arrowSize * 0.4}
+    ${-arrowSize * 0.3},${-arrowSize * 0.4}
+  `;
+  
+  return (
+    <G onPress={onPress}>
+      {/* Tile background */}
+      <Path
+        d={hexPath}
+        fill={COLORS.tile}
+        stroke={COLORS.tileStroke}
+        strokeWidth={3}
+      />
+      
+      {/* Direction arrow */}
+      <G
+        transform={`translate(${cx}, ${cy}) rotate(${rotation})`}
+        origin={`${cx}, ${cy}`}
+      >
+        <Polygon
+          points={arrowPoints}
+          fill={arrowColor}
+        />
+      </G>
+    </G>
+  );
+};
+```
+
+### File: `src/ui/components/HexBoard.tsx`
+
+```typescript
+// ============================================================
+// HEXBOARD.TSX - Main Board Renderer
+// ============================================================
+
+import React, { useMemo } from 'react';
+import { View, StyleSheet, Dimensions } from 'react-native';
+import Svg, { G } from 'react-native-svg';
+import { GameState } from '../../game/types';
+import { axialToPixel, parseHexKey } from '../../game/hexMath';
+import { canTileExit } from '../../game/rules';
+import { HexCell } from './HexCell';
+import { TileView } from './Tile';
+import { COLORS, SIZES } from '../theme';
+
+interface HexBoardProps {
+  gameState: GameState;
+  onTilePress: (tileId: string) => void;
+}
+
+export const HexBoard: React.FC<HexBoardProps> = ({
+  gameState,
+  onTilePress,
+}) => {
+  const { width: screenWidth } = Dimensions.get('window');
+  const boardSize = screenWidth - 40; // Padding
+  
+  // Calculate board bounds for centering
+  const boardBounds = useMemo(() => {
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    
+    for (const key of gameState.boardCells) {
+      const { q, r } = parseHexKey(key);
+      const { x, y } = axialToPixel(q, r, SIZES.hexSize);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+    
+    return {
+      minX: minX - SIZES.hexSize,
+      maxX: maxX + SIZES.hexSize,
+      minY: minY - SIZES.hexSize,
+      maxY: maxY + SIZES.hexSize,
+    };
+  }, [gameState.boardCells]);
+  
+  const boardWidth = boardBounds.maxX - boardBounds.minX;
+  const boardHeight = boardBounds.maxY - boardBounds.minY;
+  const scale = Math.min(boardSize / boardWidth, boardSize / boardHeight);
+  const offsetX = (boardSize - boardWidth * scale) / 2 - boardBounds.minX * scale;
+  const offsetY = (boardSize - boardHeight * scale) / 2 - boardBounds.minY * scale;
+  
+  // Pre-compute which tiles can move
+  const movableTiles = useMemo(() => {
+    const movable = new Set<string>();
+    for (const tile of gameState.tiles) {
+      if (!tile.removed) {
+        const result = canTileExit(tile, gameState.boardCells, gameState.occupancy);
+        if (result.success) {
+          movable.add(tile.id);
+        }
+      }
+    }
+    return movable;
+  }, [gameState]);
+  
+  return (
+    <View style={styles.container}>
+      <Svg width={boardSize} height={boardSize}>
+        <G transform={`translate(${offsetX}, ${offsetY}) scale(${scale})`}>
+          {/* Render board cells */}
+          {Array.from(gameState.boardCells).map(key => {
+            const { q, r } = parseHexKey(key);
+            const { x, y } = axialToPixel(q, r, SIZES.hexSize);
+            return (
+              <HexCell
+                key={key}
+                cx={x}
+                cy={y}
+              />
+            );
+          })}
+          
+          {/* Render tiles */}
+          {gameState.tiles.map(tile => {
+            if (tile.removed) return null;
+            const { x, y } = axialToPixel(tile.q, tile.r, SIZES.hexSize);
+            return (
+              <TileView
+                key={tile.id}
+                tile={tile}
+                cx={x}
+                cy={y}
+                canMove={movableTiles.has(tile.id)}
+                onPress={() => onTilePress(tile.id)}
+              />
+            );
+          })}
+        </G>
+      </Svg>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+```
+
+---
+
+## 5. Phase 3: Interaction & State
+
+**Goal:** Handle tap input, validate moves, update state.
+
+### File: `src/hooks/useGameState.ts`
+
+```typescript
+// ============================================================
+// USEGAMESTATE.TS - Main Game State Hook
+// ============================================================
+
+import { useState, useCallback, useEffect } from 'react';
+import { GameState, LevelData } from '../game/types';
+import { 
+  initializeLevel, 
+  applyMove, 
+  undoMove, 
+  resetLevel,
+  getValidMoves,
+  isStuck,
+  canTileExit,
+} from '../game/rules';
+import { getLevelById } from '../game/levels';
+import * as Haptics from 'expo-haptics';
+
+interface UseGameStateOptions {
+  levelId: string;
+  onWin?: (moveCount: number) => void;
+  hapticEnabled?: boolean;
+}
+
+interface UseGameStateReturn {
+  gameState: GameState;
+  handleTilePress: (tileId: string) => void;
+  handleUndo: () => void;
+  handleRestart: () => void;
+  handleHint: () => string | null;
+  isAnimating: boolean;
+  canUndo: boolean;
+  isStuck: boolean;
+}
+
+export function useGameState({
+  levelId,
+  onWin,
+  hapticEnabled = true,
+}: UseGameStateOptions): UseGameStateReturn {
+  const [level, setLevel] = useState<LevelData | null>(null);
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [isAnimating, setIsAnimating] = useState(false);
+  
+  // Load level
+  useEffect(() => {
+    const levelData = getLevelById(levelId);
+    if (levelData) {
+      setLevel(levelData);
+      setGameState(initializeLevel(levelData));
+    }
+  }, [levelId]);
+  
+  // Handle tile press
+  const handleTilePress = useCallback((tileId: string) => {
+    if (!gameState || isAnimating) return;
+    
+    const tile = gameState.tilesById.get(tileId);
+    if (!tile || tile.removed) return;
+    
+    // Check if tile can move
+    const result = canTileExit(tile, gameState.boardCells, gameState.occupancy);
+    
+    if (result.success) {
+      // Valid move - apply it
+      if (hapticEnabled) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      
+      setIsAnimating(true);
+      
+      // Apply move immediately to state
+      const newState = applyMove(gameState, tileId);
+      if (newState) {
+        // Brief delay for animation
+        setTimeout(() => {
+          setGameState(newState);
+          setIsAnimating(false);
+          
+          if (newState.isWon) {
+            if (hapticEnabled) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            }
+            onWin?.(newState.moveCount);
+          }
+        }, 250); // Match animation duration
+      }
+    } else {
+      // Invalid move - shake feedback
+      if (hapticEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      }
+    }
+  }, [gameState, isAnimating, hapticEnabled, onWin]);
+  
+  // Handle undo
+  const handleUndo = useCallback(() => {
+    if (!gameState || isAnimating) return;
+    
+    const previousState = undoMove(gameState);
+    if (previousState) {
+      if (hapticEnabled) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      setGameState(previousState);
+    }
+  }, [gameState, isAnimating, hapticEnabled]);
+  
+  // Handle restart
+  const handleRestart = useCallback(() => {
+    if (!level) return;
+    
+    if (hapticEnabled) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+    setGameState(initializeLevel(level));
+  }, [level, hapticEnabled]);
+  
+  // Handle hint (returns tile ID to move, or null if stuck)
+  const handleHint = useCallback((): string | null => {
+    if (!gameState) return null;
+    
+    // Simple hint: return first valid move
+    // In Phase 6, this will use the solver for optimal hint
+    const validMoves = getValidMoves(gameState);
+    return validMoves.length > 0 ? validMoves[0] : null;
+  }, [gameState]);
+  
+  // Return defaults if level not loaded
+  if (!gameState) {
+    return {
+      gameState: null as any, // Will be replaced when loaded
+      handleTilePress: () => {},
+      handleUndo: () => {},
+      handleRestart: () => {},
+      handleHint: () => null,
+      isAnimating: false,
+      canUndo: false,
+      isStuck: false,
+    };
+  }
+  
+  return {
+    gameState,
+    handleTilePress,
+    handleUndo,
+    handleRestart,
+    handleHint,
+    isAnimating,
+    canUndo: gameState.history.length > 0,
+    isStuck: isStuck(gameState),
+  };
+}
+```
+
+---
+
+## 6. Phase 4: Animations
+
+**Goal:** Add smooth exit animations and feedback effects.
+
+### File: `src/ui/components/AnimatedTile.tsx`
+
+```typescript
+// ============================================================
+// ANIMATEDTILE.TSX - Tile with Exit Animation
+// ============================================================
+
+import React, { useEffect } from 'react';
+import { G, Path, Polygon } from 'react-native-svg';
+import Animated, {
+  useSharedValue,
+  useAnimatedProps,
+  withTiming,
+  withSequence,
+  Easing,
+  runOnJS,
+} from 'react-native-reanimated';
+import { hexagonPath, directionAngle, axialToPixel, DIRECTIONS } from '../../game/hexMath';
+import { Tile as TileType, Direction } from '../../game/types';
+import { COLORS, SIZES } from '../theme';
+
+const AnimatedG = Animated.createAnimatedComponent(G);
+
+interface AnimatedTileProps {
+  tile: TileType;
+  hexSize: number;
+  canMove: boolean;
+  isExiting: boolean;
+  exitDistance?: number; // How far to travel off-screen
+  onExitComplete?: () => void;
+  onPress?: () => void;
+}
+
+export const AnimatedTile: React.FC<AnimatedTileProps> = ({
+  tile,
+  hexSize,
+  canMove,
+  isExiting,
+  exitDistance = 200,
+  onExitComplete,
+  onPress,
+}) => {
+  const { x: startX, y: startY } = axialToPixel(tile.q, tile.r, hexSize);
+  
+  // Animation values
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const opacity = useSharedValue(1);
+  const scale = useSharedValue(1);
+  
+  // Handle exit animation
+  useEffect(() => {
+    if (isExiting) {
+      const dir = DIRECTIONS[tile.dir];
+      const targetX = dir.q * exitDistance;
+      const targetY = dir.r * exitDistance * 0.866; // Adjust for hex grid aspect
+      
+      translateX.value = withTiming(targetX, {
+        duration: SIZES.exitDuration,
+        easing: Easing.out(Easing.cubic),
+      });
+      
+      translateY.value = withTiming(targetY, {
+        duration: SIZES.exitDuration,
+        easing: Easing.out(Easing.cubic),
+      });
+      
+      opacity.value = withTiming(0, {
+        duration: SIZES.exitDuration,
+        easing: Easing.out(Easing.quad),
+      }, () => {
+        if (onExitComplete) {
+          runOnJS(onExitComplete)();
+        }
+      });
+    }
+  }, [isExiting]);
+  
+  // Handle blocked shake animation
+  const shake = () => {
+    scale.value = withSequence(
+      withTiming(0.95, { duration: 50 }),
+      withTiming(1.05, { duration: 50 }),
+      withTiming(0.98, { duration: 50 }),
+      withTiming(1, { duration: 50 })
+    );
+  };
+  
+  const animatedProps = useAnimatedProps(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+      { scale: scale.value },
+    ],
+    opacity: opacity.value,
+  }));
+  
+  if (tile.removed && !isExiting) return null;
+  
+  const hexPath = hexagonPath(startX, startY, SIZES.tileSize);
+  const rotation = directionAngle(tile.dir);
+  const arrowColor = canMove ? COLORS.arrow : COLORS.arrowBlocked;
+  
+  const arrowSize = SIZES.arrowSize;
+  const arrowPoints = `
+    ${arrowSize * 0.5},0
+    ${-arrowSize * 0.3},${arrowSize * 0.4}
+    ${-arrowSize * 0.3},${-arrowSize * 0.4}
+  `;
+  
+  return (
+    <AnimatedG
+      animatedProps={animatedProps}
+      onPress={onPress}
+    >
+      <Path
+        d={hexPath}
+        fill={COLORS.tile}
+        stroke={canMove ? COLORS.tileHighlight : COLORS.tileStroke}
+        strokeWidth={canMove ? 4 : 3}
+      />
+      
+      <G transform={`translate(${startX}, ${startY}) rotate(${rotation})`}>
+        <Polygon
+          points={arrowPoints}
+          fill={arrowColor}
+        />
+      </G>
+    </AnimatedG>
+  );
+};
+```
+
+---
+
+## 7. Phase 5: Level System
+
+**Goal:** Define levels, store progress, implement progression.
+
+### File: `src/game/levels/tutorial.ts`
+
+```typescript
+// ============================================================
+// TUTORIAL.TS - Tutorial Levels 1-10
+// ============================================================
+
+import { LevelData, Direction } from '../types';
+
+/**
+ * Tutorial levels introduce concepts one at a time:
+ * 1. Single tile, clear path - learn to tap
+ * 2. Two tiles, no blocking - multiple tiles
+ * 3. Two tiles, one blocks - learn ordering
+ * 4. Three tiles, chain - planning ahead
+ * 5-10. Gradual complexity increase
+ */
+
+export const tutorialLevels: LevelData[] = [
+  // Level 1: Single tile pointing to edge
+  {
+    id: 'tutorial_1',
+    name: 'First Steps',
+    tier: 1,
+    boardRadius: 1,
+    tiles: [
+      { q: 0, r: 0, dir: 0 as Direction }, // Center, pointing East
+    ],
+    shortestMoves: 1,
+  },
+  
+  // Level 2: Two tiles, both can exit freely
+  {
+    id: 'tutorial_2',
+    name: 'Two to Go',
+    tier: 1,
+    boardRadius: 1,
+    tiles: [
+      { q: 0, r: -1, dir: 1 as Direction }, // Top, pointing NE
+      { q: 0, r: 1, dir: 5 as Direction },  // Bottom, pointing SE
+    ],
+    shortestMoves: 2,
+  },
+  
+  // Level 3: One blocks the other - must remove blocker first
+  {
+    id: 'tutorial_3',
+    name: 'Clear the Path',
+    tier: 1,
+    boardRadius: 2,
+    tiles: [
+      { q: -1, r: 0, dir: 0 as Direction }, // Left, pointing East (blocked)
+      { q: 1, r: 0, dir: 0 as Direction },  // Right, pointing East (blocker)
+    ],
+    shortestMoves: 2,
+  },
+  
+  // Level 4: Three tile chain
+  {
+    id: 'tutorial_4',
+    name: 'Chain Reaction',
+    tier: 2,
+    boardRadius: 2,
+    tiles: [
+      { q: -2, r: 0, dir: 0 as Direction }, // Blocked by middle
+      { q: 0, r: 0, dir: 0 as Direction },  // Blocked by right
+      { q: 2, r: 0, dir: 0 as Direction },  // Can exit
+    ],
+    shortestMoves: 3,
+  },
+  
+  // Level 5: Multiple directions
+  {
+    id: 'tutorial_5',
+    name: 'New Directions',
+    tier: 2,
+    boardRadius: 2,
+    tiles: [
+      { q: 0, r: 0, dir: 0 as Direction },  // Center, East
+      { q: 0, r: -1, dir: 2 as Direction }, // Top, NW
+      { q: 1, r: 0, dir: 5 as Direction },  // Right, SE
+    ],
+    shortestMoves: 3,
+  },
+  
+  // Level 6: First real puzzle
+  {
+    id: 'tutorial_6',
+    name: 'Think Ahead',
+    tier: 2,
+    boardRadius: 2,
+    tiles: [
+      { q: -1, r: 0, dir: 0 as Direction },
+      { q: 0, r: 0, dir: 1 as Direction },
+      { q: 1, r: -1, dir: 3 as Direction },
+      { q: 0, r: 1, dir: 2 as Direction },
+    ],
+    shortestMoves: 4,
+  },
+  
+  // Level 7: Larger board introduction
+  {
+    id: 'tutorial_7',
+    name: 'Bigger Board',
+    tier: 3,
+    boardRadius: 3,
+    tiles: [
+      { q: 0, r: 0, dir: 0 as Direction },
+      { q: 1, r: 0, dir: 0 as Direction },
+      { q: 2, r: 0, dir: 0 as Direction },
+      { q: -1, r: 1, dir: 1 as Direction },
+    ],
+    shortestMoves: 4,
+  },
+  
+  // Level 8: Cross pattern
+  {
+    id: 'tutorial_8',
+    name: 'Crossroads',
+    tier: 3,
+    boardRadius: 2,
+    tiles: [
+      { q: 0, r: 0, dir: 0 as Direction },
+      { q: 0, r: -1, dir: 4 as Direction },
+      { q: 1, r: -1, dir: 3 as Direction },
+      { q: -1, r: 1, dir: 1 as Direction },
+      { q: 0, r: 1, dir: 2 as Direction },
+    ],
+    shortestMoves: 5,
+  },
+  
+  // Level 9: Tight squeeze
+  {
+    id: 'tutorial_9',
+    name: 'Tight Fit',
+    tier: 3,
+    boardRadius: 2,
+    tiles: [
+      { q: -1, r: 0, dir: 0 as Direction },
+      { q: 0, r: 0, dir: 3 as Direction },
+      { q: 1, r: 0, dir: 3 as Direction },
+      { q: 0, r: -1, dir: 5 as Direction },
+      { q: 0, r: 1, dir: 1 as Direction },
+    ],
+    shortestMoves: 5,
+  },
+  
+  // Level 10: Tutorial finale
+  {
+    id: 'tutorial_10',
+    name: 'Graduate',
+    tier: 4,
+    boardRadius: 3,
+    tiles: [
+      { q: 0, r: 0, dir: 0 as Direction },
+      { q: 1, r: 0, dir: 2 as Direction },
+      { q: -1, r: 0, dir: 0 as Direction },
+      { q: 0, r: -1, dir: 4 as Direction },
+      { q: 0, r: 1, dir: 1 as Direction },
+      { q: -1, r: 1, dir: 0 as Direction },
+    ],
+    shortestMoves: 6,
+  },
+];
+```
+
+### File: `src/game/levels/index.ts`
+
+```typescript
+// ============================================================
+// INDEX.TS - Level Loader
+// ============================================================
+
+import { LevelData } from '../types';
+import { tutorialLevels } from './tutorial';
+// import { easyLevels } from './easy';
+// import { mediumLevels } from './medium';
+// import { hardLevels } from './hard';
+
+// Combine all levels in order
+export const allLevels: LevelData[] = [
+  ...tutorialLevels,
+  // ...easyLevels,
+  // ...mediumLevels,
+  // ...hardLevels,
+];
+
+// Create lookup map
+const levelMap = new Map<string, LevelData>();
+allLevels.forEach(level => levelMap.set(level.id, level));
+
+/**
+ * Get level by ID.
+ */
+export function getLevelById(id: string): LevelData | undefined {
+  return levelMap.get(id);
+}
+
+/**
+ * Get level by index (0-based).
+ */
+export function getLevelByIndex(index: number): LevelData | undefined {
+  return allLevels[index];
+}
+
+/**
+ * Get next level after given ID.
+ */
+export function getNextLevel(currentId: string): LevelData | undefined {
+  const currentIndex = allLevels.findIndex(l => l.id === currentId);
+  if (currentIndex === -1 || currentIndex >= allLevels.length - 1) {
+    return undefined;
+  }
+  return allLevels[currentIndex + 1];
+}
+
+/**
+ * Get total level count.
+ */
+export function getTotalLevels(): number {
+  return allLevels.length;
+}
+
+/**
+ * Get levels by tier.
+ */
+export function getLevelsByTier(tier: number): LevelData[] {
+  return allLevels.filter(l => l.tier === tier);
+}
+```
+
+### File: `src/storage/progress.ts`
+
+```typescript
+// ============================================================
+// PROGRESS.TS - Player Progress Storage
+// ============================================================
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PlayerProgress } from '../game/types';
+
+const STORAGE_KEY = 'hexa_away_progress';
+
+const defaultProgress: PlayerProgress = {
+  completedLevelIds: [],
+  currentLevelIndex: 0,
+  bestMovesByLevel: {},
+  hintsUsed: 0,
+  soundEnabled: true,
+  hapticEnabled: true,
+};
+
+/**
+ * Load player progress from storage.
+ */
+export async function loadProgress(): Promise<PlayerProgress> {
+  try {
+    const json = await AsyncStorage.getItem(STORAGE_KEY);
+    if (json) {
+      return { ...defaultProgress, ...JSON.parse(json) };
+    }
+  } catch (error) {
+    console.warn('Failed to load progress:', error);
+  }
+  return defaultProgress;
+}
+
+/**
+ * Save player progress to storage.
+ */
+export async function saveProgress(progress: PlayerProgress): Promise<void> {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch (error) {
+    console.warn('Failed to save progress:', error);
+  }
+}
+
+/**
+ * Mark a level as completed.
+ */
+export async function completeLevel(
+  levelId: string,
+  moveCount: number
+): Promise<PlayerProgress> {
+  const progress = await loadProgress();
+  
+  // Add to completed if not already
+  if (!progress.completedLevelIds.includes(levelId)) {
+    progress.completedLevelIds.push(levelId);
+  }
+  
+  // Update best moves
+  const currentBest = progress.bestMovesByLevel[levelId];
+  if (!currentBest || moveCount < currentBest) {
+    progress.bestMovesByLevel[levelId] = moveCount;
+  }
+  
+  // Advance current level index
+  const levelIndex = progress.completedLevelIds.length;
+  progress.currentLevelIndex = levelIndex;
+  
+  await saveProgress(progress);
+  return progress;
+}
+
+/**
+ * Record hint usage.
+ */
+export async function recordHintUsed(): Promise<void> {
+  const progress = await loadProgress();
+  progress.hintsUsed++;
+  await saveProgress(progress);
+}
+
+/**
+ * Update settings.
+ */
+export async function updateSettings(
+  settings: Partial<Pick<PlayerProgress, 'soundEnabled' | 'hapticEnabled'>>
+): Promise<void> {
+  const progress = await loadProgress();
+  Object.assign(progress, settings);
+  await saveProgress(progress);
+}
+
+/**
+ * Reset all progress.
+ */
+export async function resetProgress(): Promise<void> {
+  await AsyncStorage.removeItem(STORAGE_KEY);
+}
+```
+
+---
+
+## 8. Phase 6: Solver & Hints
+
+**Goal:** Implement BFS solver for solvability verification and optimal hints.
+
+### File: `src/game/solver.ts`
+
+```typescript
+// ============================================================
+// SOLVER.TS - BFS Solver for Hints & Validation
+// ============================================================
+
+import { GameState, LevelData } from './types';
+import { 
+  initializeLevel, 
+  applyMove, 
+  getValidMoves, 
+  stateHash 
+} from './rules';
+
+interface SolverResult {
+  solvable: boolean;
+  shortestPath: string[] | null; // Tile IDs in order
+  moveCount: number;
+  nodesExplored: number;
+}
+
+interface SolverNode {
+  state: GameState;
+  path: string[]; // Tile IDs moved so far
+}
+
+/**
+ * Solve a level using BFS to find shortest solution.
+ * Returns the optimal sequence of tile IDs to move.
+ * 
+ * @param level - Level to solve
+ * @param maxNodes - Maximum nodes to explore (prevents infinite loops)
+ */
+export function solveLevel(
+  level: LevelData,
+  maxNodes: number = 100000
+): SolverResult {
+  const initialState = initializeLevel(level);
+  
+  // Check if already solved
+  if (initialState.isWon) {
+    return {
+      solvable: true,
+      shortestPath: [],
+      moveCount: 0,
+      nodesExplored: 1,
+    };
+  }
+  
+  const visited = new Set<string>();
+  const queue: SolverNode[] = [{
+    state: initialState,
+    path: [],
+  }];
+  
+  let nodesExplored = 0;
+  
+  while (queue.length > 0 && nodesExplored < maxNodes) {
+    const { state, path } = queue.shift()!;
+    nodesExplored++;
+    
+    // Get state hash for deduplication
+    const hash = stateHash(state);
+    if (visited.has(hash)) {
+      continue;
+    }
+    visited.add(hash);
+    
+    // Try all valid moves
+    const validMoves = getValidMoves(state);
+    
+    for (const tileId of validMoves) {
+      const newState = applyMove(state, tileId);
+      if (!newState) continue;
+      
+      const newPath = [...path, tileId];
+      
+      // Check for win
+      if (newState.isWon) {
+        return {
+          solvable: true,
+          shortestPath: newPath,
+          moveCount: newPath.length,
+          nodesExplored,
+        };
+      }
+      
+      // Add to queue
+      queue.push({
+        state: newState,
+        path: newPath,
+      });
+    }
+  }
+  
+  // No solution found within limits
+  return {
+    solvable: false,
+    shortestPath: null,
+    moveCount: -1,
+    nodesExplored,
+  };
+}
+
+/**
+ * Get a hint for the current state.
+ * Returns the first move of an optimal solution from current position.
+ */
+export function getHint(state: GameState, level: LevelData): string | null {
+  // Create a temporary level with current state as starting point
+  const tempLevel: LevelData = {
+    ...level,
+    tiles: state.tiles
+      .filter(t => !t.removed)
+      .map(t => ({ q: t.q, r: t.r, dir: t.dir })),
+  };
+  
+  const result = solveLevel(tempLevel, 50000);
+  
+  if (result.solvable && result.shortestPath && result.shortestPath.length > 0) {
+    return result.shortestPath[0];
+  }
+  
+  return null;
+}
+
+/**
+ * Validate that a level is solvable.
+ * Use this when creating new levels.
+ */
+export function validateLevel(level: LevelData): {
+  valid: boolean;
+  shortestMoves?: number;
+  error?: string;
+} {
+  const result = solveLevel(level);
+  
+  if (!result.solvable) {
+    return {
+      valid: false,
+      error: `Level is not solvable (explored ${result.nodesExplored} nodes)`,
+    };
+  }
+  
+  return {
+    valid: true,
+    shortestMoves: result.moveCount,
+  };
+}
+
+/**
+ * Calculate difficulty metrics for a level.
+ */
+export function calculateDifficulty(level: LevelData): {
+  tier: number;
+  shortestMoves: number;
+  branchingFactor: number;
+} {
+  const result = solveLevel(level);
+  
+  if (!result.solvable) {
+    return { tier: 0, shortestMoves: -1, branchingFactor: 0 };
+  }
+  
+  const moves = result.moveCount;
+  
+  // Simple tier calculation based on move count
+  let tier: number;
+  if (moves <= 2) tier = 1;
+  else if (moves <= 4) tier = 2;
+  else if (moves <= 6) tier = 3;
+  else if (moves <= 8) tier = 4;
+  else if (moves <= 10) tier = 5;
+  else if (moves <= 12) tier = 6;
+  else if (moves <= 15) tier = 7;
+  else if (moves <= 18) tier = 8;
+  else if (moves <= 22) tier = 9;
+  else tier = 10;
+  
+  // Branching factor estimation
+  const branchingFactor = result.nodesExplored / Math.max(moves, 1);
+  
+  return {
+    tier,
+    shortestMoves: moves,
+    branchingFactor,
+  };
+}
+```
+
+---
+
+## 9. Phase 7: UI Screens
+
+**Goal:** Build complete screen flow with navigation.
+
+### File: `src/ui/components/GameHUD.tsx`
+
+```typescript
+// ============================================================
+// GAMEHUD.TSX - In-Game UI Overlay
+// ============================================================
+
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { COLORS, SIZES, FONTS } from '../theme';
+
+interface GameHUDProps {
+  levelName: string;
+  moveCount: number;
+  bestMoves?: number;
+  canUndo: boolean;
+  onUndo: () => void;
+  onRestart: () => void;
+  onHint: () => void;
+  onBack: () => void;
+}
+
+export const GameHUD: React.FC<GameHUDProps> = ({
+  levelName,
+  moveCount,
+  bestMoves,
+  canUndo,
+  onUndo,
+  onRestart,
+  onHint,
+  onBack,
+}) => {
+  return (
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={onBack}>
+          <Text style={styles.backText}>←</Text>
+        </TouchableOpacity>
+        
+        <Text style={styles.levelName}>{levelName}</Text>
+        
+        <View style={styles.moveCounter}>
+          <Text style={styles.moveCount}>{moveCount}</Text>
+          {bestMoves && (
+            <Text style={styles.bestMoves}>Best: {bestMoves}</Text>
+          )}
+        </View>
+      </View>
+      
+      {/* Bottom toolbar */}
+      <View style={styles.toolbar}>
+        <TouchableOpacity
+          style={[styles.toolButton, !canUndo && styles.toolButtonDisabled]}
+          onPress={onUndo}
+          disabled={!canUndo}
+        >
+          <Text style={styles.toolButtonText}>Undo</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.toolButton} onPress={onRestart}>
+          <Text style={styles.toolButtonText}>Restart</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.hintButton} onPress={onHint}>
+          <Text style={styles.hintButtonText}>Hint</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'space-between',
+    pointerEvents: 'box-none',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 50,
+    paddingBottom: 10,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backText: {
+    color: COLORS.text,
+    fontSize: 24,
+  },
+  levelName: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.large,
+    fontWeight: 'bold',
+  },
+  moveCounter: {
+    alignItems: 'flex-end',
+  },
+  moveCount: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.xlarge,
+    fontWeight: 'bold',
+  },
+  bestMoves: {
+    color: COLORS.textSecondary,
+    fontSize: FONTS.sizes.small,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingBottom: 40,
+    gap: 15,
+  },
+  toolButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: COLORS.button,
+    borderRadius: 25,
+  },
+  toolButtonDisabled: {
+    opacity: 0.5,
+  },
+  toolButtonText: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.medium,
+  },
+  hintButton: {
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    backgroundColor: COLORS.buttonHighlight,
+    borderRadius: 25,
+  },
+  hintButtonText: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.medium,
+    fontWeight: 'bold',
+  },
+});
+```
+
+### File: `src/ui/screens/GameScreen.tsx`
+
+```typescript
+// ============================================================
+// GAMESCREEN.TSX - Main Gameplay Screen
+// ============================================================
+
+import React, { useState, useCallback } from 'react';
+import { View, StyleSheet, Modal, Text, TouchableOpacity } from 'react-native';
+import { HexBoard } from '../components/HexBoard';
+import { GameHUD } from '../components/GameHUD';
+import { useGameState } from '../../hooks/useGameState';
+import { getLevelById, getNextLevel } from '../../game/levels';
+import { completeLevel, recordHintUsed } from '../../storage/progress';
+import { COLORS, FONTS } from '../theme';
+
+interface GameScreenProps {
+  levelId: string;
+  bestMoves?: number;
+  onBack: () => void;
+  onNextLevel: (levelId: string) => void;
+}
+
+export const GameScreen: React.FC<GameScreenProps> = ({
+  levelId,
+  bestMoves,
+  onBack,
+  onNextLevel,
+}) => {
+  const [showWinModal, setShowWinModal] = useState(false);
+  const [finalMoves, setFinalMoves] = useState(0);
+  
+  const level = getLevelById(levelId);
+  
+  const handleWin = useCallback(async (moveCount: number) => {
+    setFinalMoves(moveCount);
+    setShowWinModal(true);
+    await completeLevel(levelId, moveCount);
+  }, [levelId]);
+  
+  const {
+    gameState,
+    handleTilePress,
+    handleUndo,
+    handleRestart,
+    handleHint,
+    canUndo,
+  } = useGameState({
+    levelId,
+    onWin: handleWin,
+  });
+  
+  const onHintPress = useCallback(async () => {
+    const hintTileId = handleHint();
+    if (hintTileId) {
+      await recordHintUsed();
+      // Highlight the tile (implement visual feedback)
+      // For now, just auto-move
+      handleTilePress(hintTileId);
+    }
+  }, [handleHint, handleTilePress]);
+  
+  const handleNextLevel = useCallback(() => {
+    setShowWinModal(false);
+    const next = getNextLevel(levelId);
+    if (next) {
+      onNextLevel(next.id);
+    } else {
+      onBack(); // No more levels
+    }
+  }, [levelId, onNextLevel, onBack]);
+  
+  if (!gameState || !level) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
+  
+  return (
+    <View style={styles.container}>
+      <HexBoard
+        gameState={gameState}
+        onTilePress={handleTilePress}
+      />
+      
+      <GameHUD
+        levelName={level.name}
+        moveCount={gameState.moveCount}
+        bestMoves={bestMoves}
+        canUndo={canUndo}
+        onUndo={handleUndo}
+        onRestart={handleRestart}
+        onHint={onHintPress}
+        onBack={onBack}
+      />
+      
+      {/* Win Modal */}
+      <Modal
+        visible={showWinModal}
+        transparent
+        animationType="fade"
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.winTitle}>Level Complete!</Text>
+            <Text style={styles.winMoves}>{finalMoves} Moves</Text>
+            {level.shortestMoves && (
+              <Text style={styles.parText}>
+                Par: {level.shortestMoves}
+                {finalMoves <= level.shortestMoves && ' ⭐'}
+              </Text>
+            )}
+            
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={styles.modalButton}
+                onPress={handleRestart}
+              >
+                <Text style={styles.modalButtonText}>Replay</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.modalButton, styles.nextButton]}
+                onPress={handleNextLevel}
+              >
+                <Text style={styles.modalButtonText}>Next</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.large,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalContent: {
+    backgroundColor: COLORS.boardCell,
+    borderRadius: 20,
+    padding: 30,
+    alignItems: 'center',
+    minWidth: 280,
+  },
+  winTitle: {
+    color: COLORS.success,
+    fontSize: FONTS.sizes.xlarge,
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  winMoves: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.large,
+    marginBottom: 5,
+  },
+  parText: {
+    color: COLORS.textSecondary,
+    fontSize: FONTS.sizes.medium,
+    marginBottom: 20,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 15,
+  },
+  modalButton: {
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    backgroundColor: COLORS.button,
+    borderRadius: 25,
+  },
+  nextButton: {
+    backgroundColor: COLORS.buttonHighlight,
+  },
+  modalButtonText: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.medium,
+    fontWeight: 'bold',
+  },
+});
+```
+
+### File: `src/ui/screens/HomeScreen.tsx`
+
+```typescript
+// ============================================================
+// HOMESCREEN.TSX - Main Menu
+// ============================================================
+
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { COLORS, FONTS } from '../theme';
+
+interface HomeScreenProps {
+  currentLevel: number;
+  totalLevels: number;
+  onPlay: () => void;
+  onLevelSelect: () => void;
+  onSettings: () => void;
+}
+
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  currentLevel,
+  totalLevels,
+  onPlay,
+  onLevelSelect,
+  onSettings,
+}) => {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Hexa Away</Text>
+      <Text style={styles.subtitle}>Slide to Solve</Text>
+      
+      <View style={styles.progressContainer}>
+        <Text style={styles.progressText}>
+          Level {currentLevel + 1} / {totalLevels}
+        </Text>
+      </View>
+      
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity style={styles.playButton} onPress={onPlay}>
+          <Text style={styles.playButtonText}>Play</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.menuButton} onPress={onLevelSelect}>
+          <Text style={styles.menuButtonText}>Levels</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.menuButton} onPress={onSettings}>
+          <Text style={styles.menuButtonText}>Settings</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  title: {
+    color: COLORS.tile,
+    fontSize: 48,
+    fontWeight: 'bold',
+    marginBottom: 5,
+  },
+  subtitle: {
+    color: COLORS.textSecondary,
+    fontSize: FONTS.sizes.large,
+    marginBottom: 40,
+  },
+  progressContainer: {
+    marginBottom: 40,
+  },
+  progressText: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.medium,
+  },
+  buttonContainer: {
+    gap: 15,
+    width: '80%',
+    maxWidth: 300,
+  },
+  playButton: {
+    backgroundColor: COLORS.buttonHighlight,
+    paddingVertical: 18,
+    borderRadius: 30,
+    alignItems: 'center',
+  },
+  playButtonText: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.large,
+    fontWeight: 'bold',
+  },
+  menuButton: {
+    backgroundColor: COLORS.button,
+    paddingVertical: 15,
+    borderRadius: 25,
+    alignItems: 'center',
+  },
+  menuButtonText: {
+    color: COLORS.text,
+    fontSize: FONTS.sizes.medium,
+  },
+});
+```
+
+### File: `App.tsx`
+
+```typescript
+// ============================================================
+// APP.TSX - Main App Entry Point
+// ============================================================
+
+import React, { useState, useEffect } from 'react';
+import { StatusBar } from 'react-native';
+import { HomeScreen } from './src/ui/screens/HomeScreen';
+import { GameScreen } from './src/ui/screens/GameScreen';
+import { LevelSelectScreen } from './src/ui/screens/LevelSelectScreen';
+import { loadProgress, PlayerProgress } from './src/storage/progress';
+import { getTotalLevels, getLevelByIndex } from './src/game/levels';
+
+type Screen = 'home' | 'game' | 'levelSelect' | 'settings';
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>('home');
+  const [currentLevelId, setCurrentLevelId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<PlayerProgress | null>(null);
+  
+  // Load progress on mount
+  useEffect(() => {
+    loadProgress().then(setProgress);
+  }, []);
+  
+  // Reload progress when returning to home
+  useEffect(() => {
+    if (screen === 'home') {
+      loadProgress().then(setProgress);
+    }
+  }, [screen]);
+  
+  if (!progress) {
+    return null; // Loading
+  }
+  
+  const totalLevels = getTotalLevels();
+  const currentIndex = progress.currentLevelIndex;
+  
+  // Get current level ID
+  const getCurrentLevelId = () => {
+    const level = getLevelByIndex(currentIndex);
+    return level?.id || 'tutorial_1';
+  };
+  
+  switch (screen) {
+    case 'home':
+      return (
+        <>
+          <StatusBar barStyle="light-content" />
+          <HomeScreen
+            currentLevel={currentIndex}
+            totalLevels={totalLevels}
+            onPlay={() => {
+              setCurrentLevelId(getCurrentLevelId());
+              setScreen('game');
+            }}
+            onLevelSelect={() => setScreen('levelSelect')}
+            onSettings={() => setScreen('settings')}
+          />
+        </>
+      );
+      
+    case 'game':
+      return (
+        <>
+          <StatusBar barStyle="light-content" />
+          <GameScreen
+            levelId={currentLevelId || getCurrentLevelId()}
+            bestMoves={progress.bestMovesByLevel[currentLevelId || '']}
+            onBack={() => setScreen('home')}
+            onNextLevel={(nextId) => {
+              setCurrentLevelId(nextId);
+            }}
+          />
+        </>
+      );
+      
+    case 'levelSelect':
+      return (
+        <>
+          <StatusBar barStyle="light-content" />
+          <LevelSelectScreen
+            completedLevels={progress.completedLevelIds}
+            bestMoves={progress.bestMovesByLevel}
+            onSelectLevel={(id) => {
+              setCurrentLevelId(id);
+              setScreen('game');
+            }}
+            onBack={() => setScreen('home')}
+          />
+        </>
+      );
+      
+    default:
+      return null;
+  }
+}
+```
+
+---
+
+## 10. Phase 8: Polish & Store Prep
+
+### Pre-Launch Checklist
+
+```markdown
+## Visual Polish
+- [ ] 60 fps animations on all target devices
+- [ ] Smooth tile exit with easing
+- [ ] Blocked tile shake feedback
+- [ ] Win celebration effect (particles, glow)
+- [ ] Level unlock animation
+- [ ] Button press states
+
+## Audio (Optional)
+- [ ] Tile exit whoosh
+- [ ] Blocked tile thud
+- [ ] Win fanfare
+- [ ] Button tap
+- [ ] Background music toggle
+
+## UX
+- [ ] Tutorial overlay for first 3 levels
+- [ ] Hint highlight animation
+- [ ] Stuck detection with prompt
+- [ ] Rate app prompt after level 10
+- [ ] Share score option
+
+## Performance
+- [ ] Test on low-end devices
+- [ ] Reduce SVG complexity if needed
+- [ ] Optimize re-renders
+- [ ] Profile memory usage
+
+## Store Requirements
+- [ ] App icon (1024x1024)
+- [ ] Screenshots (6.5", 5.5" iPhone)
+- [ ] App description
+- [ ] Privacy policy URL
+- [ ] Age rating questionnaire
+- [ ] Configure EAS Build
+```
+
+### EAS Build Configuration
+
+Create `eas.json` in project root:
+
+```json
+{
+  "cli": {
+    "version": ">= 3.0.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {}
+  },
+  "submit": {
+    "production": {}
+  }
+}
+```
+
+### Build Commands
+
+```bash
+# Install EAS CLI
+npm install -g eas-cli
+
+# Login to Expo
+eas login
+
+# Configure project
+eas build:configure
+
+# Build for iOS
+eas build --platform ios
+
+# Build for Android
+eas build --platform android
+
+# Submit to stores
+eas submit --platform ios
+eas submit --platform android
+```
+
+---
+
+## 11. Complete Code Reference
+
+### File Tree Summary
+
+```
+src/
+├── game/
+│   ├── types.ts           [~80 lines]
+│   ├── hexMath.ts         [~130 lines]
+│   ├── rules.ts           [~180 lines]
+│   ├── solver.ts          [~150 lines]
+│   └── levels/
+│       ├── index.ts       [~50 lines]
+│       └── tutorial.ts    [~120 lines]
+├── ui/
+│   ├── theme.ts           [~50 lines]
+│   ├── components/
+│   │   ├── HexCell.tsx    [~35 lines]
+│   │   ├── Tile.tsx       [~70 lines]
+│   │   ├── AnimatedTile.tsx [~130 lines]
+│   │   ├── HexBoard.tsx   [~120 lines]
+│   │   └── GameHUD.tsx    [~140 lines]
+│   └── screens/
+│       ├── HomeScreen.tsx [~100 lines]
+│       ├── GameScreen.tsx [~180 lines]
+│       └── LevelSelectScreen.tsx [~150 lines]
+├── storage/
+│   └── progress.ts        [~100 lines]
+└── hooks/
+    └── useGameState.ts    [~120 lines]
+
+App.tsx                    [~120 lines]
+```
+
+**Total: ~1,800 lines of TypeScript/TSX**
+
+---
+
+## Build Order Summary
+
+| Phase | Goal | Time Estimate |
+|-------|------|---------------|
+| 1 | Core game logic (types, hexMath, rules) | 2-3 hours |
+| 2 | Basic SVG rendering (HexCell, Tile, HexBoard) | 2-3 hours |
+| 3 | Interaction & state (useGameState, tap handling) | 2-3 hours |
+| 4 | Animations (AnimatedTile, feedback) | 3-4 hours |
+| 5 | Level system (JSON levels, storage, progression) | 2-3 hours |
+| 6 | Solver & hints (BFS solver, validation) | 3-4 hours |
+| 7 | UI screens (Home, Game, LevelSelect) | 3-4 hours |
+| 8 | Polish & store prep (effects, icons, submission) | 4-6 hours |
+
+**Total: 20-30 hours for MVP**
+
+---
+
+## Next Steps After MVP
+
+1. **Level Editor**: In-app tool to create and test levels
+2. **Level Generator**: Procedural level creation with solver validation
+3. **Daily Challenge**: New puzzle each day with leaderboard
+4. **Themes**: Unlockable color schemes
+5. **Achievements**: Completion milestones
+6. **Analytics**: Track player behavior (optional, privacy-conscious)
+
+---
+
+*This guide is complete and self-contained. Copy the code files in order, following the phase structure. Test each phase before moving to the next.*
