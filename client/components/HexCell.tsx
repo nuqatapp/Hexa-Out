@@ -2,17 +2,16 @@ import React from "react";
 import { Path } from "react-native-svg";
 import { hexagonPath } from "@/game/hexMath";
 import { useTheme } from "@/hooks/useTheme";
-import { GameSizes } from "@/constants/theme";
 
 interface HexCellProps {
   cx: number;
   cy: number;
-  size?: number;
+  size: number;
 }
 
-export function HexCell({ cx, cy, size = GameSizes.hexSize }: HexCellProps) {
+export function HexCell({ cx, cy, size }: HexCellProps) {
   const { theme } = useTheme();
-  const pathData = hexagonPath(cx, cy, size);
+  const pathData = hexagonPath(cx, cy, size * 0.92);
 
   return (
     <Path

@@ -20,13 +20,15 @@ export const Colors = {
     backgroundTertiary: "#D1D5DB",
     surface: "#FFFFFF",
     surfaceSecondary: "#E8EDF2",
-    hexCell: "#E8EDF2",
-    hexCellStroke: "#D1D5DB",
+    hexCell: "#B8BCC2",
+    hexCellStroke: "#9CA3AF",
     tile: "#4A90E2",
     tileStroke: "#2E5C8A",
     tileHighlight: "#6BA8F0",
     arrow: "#FFFFFF",
-    arrowBlocked: "#94A3B8",
+    arrowBlocked: "rgba(255,255,255,0.7)",
+    footerGradientStart: "#6366F1",
+    footerGradientEnd: "#8B5CF6",
   },
   dark: {
     text: "#ECEDEE",
@@ -47,13 +49,15 @@ export const Colors = {
     backgroundTertiary: "#404244",
     surface: "#2A2C2E",
     surfaceSecondary: "#353739",
-    hexCell: "#2A2C2E",
-    hexCellStroke: "#404244",
+    hexCell: "#4B5563",
+    hexCellStroke: "#374151",
     tile: "#4A90E2",
     tileStroke: "#2E5C8A",
     tileHighlight: "#6BA8F0",
     arrow: "#FFFFFF",
-    arrowBlocked: "#6B7280",
+    arrowBlocked: "rgba(255,255,255,0.7)",
+    footerGradientStart: "#4F46E5",
+    footerGradientEnd: "#7C3AED",
   },
 };
 
@@ -182,7 +186,18 @@ export const Fonts = Platform.select({
 export const GameSizes = {
   hexSize: 40,
   tileSize: 35,
-  arrowSize: 20,
+  arrowSize: 18,
   exitDuration: 250,
   shakeDuration: 150,
 };
+
+export const TileColors = [
+  { fill: "#4A90E2", shadow: "#2E5C8A" },  // Blue
+  { fill: "#EF4444", shadow: "#B91C1C" },  // Red
+  { fill: "#10B981", shadow: "#059669" },  // Green
+  { fill: "#F59E0B", shadow: "#D97706" },  // Orange
+  { fill: "#FBBF24", shadow: "#D97706" },  // Yellow
+  { fill: "#8B5CF6", shadow: "#6D28D9" },  // Purple
+  { fill: "#06B6D4", shadow: "#0891B2" },  // Cyan
+  { fill: "#EC4899", shadow: "#BE185D" },  // Pink
+] as const;

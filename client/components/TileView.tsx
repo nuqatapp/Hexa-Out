@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
-import { Platform, Pressable, View, StyleSheet } from "react-native";
-import Svg, { G, Path, Polygon } from "react-native-svg";
+import React, { useEffect, useMemo } from "react";
+import { Pressable, StyleSheet } from "react-native";
+import Svg, { G, Path, Polygon, Defs, LinearGradient, Stop } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,9 +9,9 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 import { hexagonPath, directionAngle, axialToPixel, DIRECTIONS } from "@/game/hexMath";
-import { Tile } from "@/game/types";
+import { Tile, Direction } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
-import { GameSizes } from "@/constants/theme";
+import { GameSizes, TileColors } from "@/constants/theme";
 
 interface TileViewProps {
   tile: Tile;
@@ -23,6 +23,12 @@ interface TileViewProps {
   boardScale: number;
   boardOffsetX: number;
   boardOffsetY: number;
+}
+
+function getTileColor(tileId: string, direction: Direction) {
+  const hash = tileId.split('_').pop() || '0';
+  const index = (parseInt(hash, 10) + direction) % TileColors.length;
+  return TileColors[index];
 }
 
 export function TileView({
@@ -43,6 +49,8 @@ export function TileView({
   const translateY = useSharedValue(0);
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
+
+  const tileColor = useMemo(() => getTileColor(tile.id, tile.dir), [tile.id, tile.dir]);
 
   useEffect(() => {
     if (isExiting) {
@@ -100,20 +108,20 @@ export function TileView({
 
   if (tile.removed && !isExiting) return null;
 
-  const hexPath = hexagonPath(0, 0, GameSizes.tileSize);
+  const tileSize = GameSizes.tileSize;
+  const hexPath = hexagonPath(0, 0, tileSize);
+  const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
   const rotation = directionAngle(tile.dir);
-  const arrowColor = canMove ? theme.arrow : theme.arrowBlocked;
 
   const arrowSize = GameSizes.arrowSize;
-  const arrowPoints = `${arrowSize * 0.5},0 ${-arrowSize * 0.3},${arrowSize * 0.4} ${-arrowSize * 0.3},${-arrowSize * 0.4}`;
-
-  const tileColor = isHinted ? theme.accent : theme.tile;
-  const strokeColor = isHinted ? theme.accent : (canMove ? theme.tileHighlight : theme.tileStroke);
-  const strokeWidth = canMove || isHinted ? 3 : 2;
+  const arrowPoints = `${arrowSize * 0.6},0 ${-arrowSize * 0.35},${arrowSize * 0.45} ${-arrowSize * 0.35},${-arrowSize * 0.45}`;
 
   const screenX = pixelX * boardScale + boardOffsetX;
   const screenY = pixelY * boardScale + boardOffsetY;
-  const tileScreenSize = GameSizes.tileSize * boardScale * 2;
+  const tileScreenSize = tileSize * boardScale * 2.2;
+
+  const fillColor = isHinted ? "#FBBF24" : tileColor.fill;
+  const shadowColor = isHinted ? "#D97706" : tileColor.shadow;
 
   return (
     <Animated.View
@@ -136,16 +144,24 @@ export function TileView({
         <Svg
           width={tileScreenSize}
           height={tileScreenSize}
-          viewBox={`${-GameSizes.tileSize} ${-GameSizes.tileSize} ${GameSizes.tileSize * 2} ${GameSizes.tileSize * 2}`}
+          viewBox={`${-tileSize * 1.1} ${-tileSize * 1.1} ${tileSize * 2.2} ${tileSize * 2.2}`}
         >
           <Path
+            d={shadowHexPath}
+            fill={shadowColor}
+          />
+          <Path
             d={hexPath}
-            fill={tileColor}
-            stroke={strokeColor}
-            strokeWidth={strokeWidth}
+            fill={fillColor}
           />
           <G transform={`rotate(${rotation})`}>
-            <Polygon points={arrowPoints} fill={arrowColor} />
+            <Polygon 
+              points={arrowPoints} 
+              fill="#FFFFFF"
+              stroke="#FFFFFF"
+              strokeWidth={1}
+              strokeLinejoin="round"
+            />
           </G>
         </Svg>
       </Pressable>
