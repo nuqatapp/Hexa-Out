@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path, Polygon, Defs, LinearGradient, Stop } from "react-native-svg";
+import Svg, { G, Path } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -12,6 +12,28 @@ import { hexagonPath, directionAngle, axialToPixel, DIRECTIONS } from "@/game/he
 import { Tile, Direction } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
+
+function getArrowPath(size: number): string {
+  const s = size * 0.5;
+  const headWidth = s * 0.55;
+  const headLength = s * 0.5;
+  const tailWidth = s * 0.22;
+  const tailLength = s * 0.45;
+  
+  const tipX = headLength;
+  const baseX = -tailLength;
+  
+  return `
+    M ${tipX} 0
+    L 0 ${-headWidth}
+    L 0 ${-tailWidth}
+    L ${baseX} ${-tailWidth}
+    L ${baseX} ${tailWidth}
+    L 0 ${tailWidth}
+    L 0 ${headWidth}
+    Z
+  `;
+}
 
 interface TileViewProps {
   tile: Tile;
@@ -112,9 +134,7 @@ export function TileView({
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
   const rotation = directionAngle(tile.dir);
-
-  const arrowSize = GameSizes.arrowSize;
-  const arrowPoints = `${arrowSize * 0.6},0 ${-arrowSize * 0.35},${arrowSize * 0.45} ${-arrowSize * 0.35},${-arrowSize * 0.45}`;
+  const arrowPath = getArrowPath(tileSize);
 
   const screenX = pixelX * boardScale + boardOffsetX;
   const screenY = pixelY * boardScale + boardOffsetY;
@@ -155,13 +175,7 @@ export function TileView({
             fill={fillColor}
           />
           <G transform={`rotate(${rotation})`}>
-            <Polygon 
-              points={arrowPoints} 
-              fill="#FFFFFF"
-              stroke="#FFFFFF"
-              strokeWidth={1}
-              strokeLinejoin="round"
-            />
+            <Path d={arrowPath} fill="#FFFFFF" />
           </G>
         </Svg>
       </Pressable>

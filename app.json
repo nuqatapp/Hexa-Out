@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Hexa Away",
-    "slug": "hexaaway",
+    "name": "Hexa Out",
+    "slug": "hexaout",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
-    "scheme": "hexaaway",
+    "scheme": "hexaout",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {

@@ -52,7 +52,7 @@ export default function HomeScreen() {
             resizeMode="contain"
           />
           <ThemedText type="h1" style={styles.title}>
-            Hexa Away
+            Hexa Out
           </ThemedText>
           <ThemedText
             style={[styles.progressText, { color: theme.textSecondary }]}

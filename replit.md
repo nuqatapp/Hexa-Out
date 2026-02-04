@@ -1,8 +1,8 @@
-# Hexa Away
+# Hexa Out
 
 ## Overview
 
-Hexa Away is a meditative hex puzzle mobile game built with React Native and Expo. Players slide hexagonal tiles off a board by tapping them to move in their arrow direction. The game features a "Geometric Zen" aesthetic with clean geometric patterns, soft gradient backgrounds, and generous whitespace. Success requires spatial thinking and planning.
+Hexa Out is a meditative hex puzzle mobile game built with React Native and Expo. Players slide hexagonal tiles off a board by tapping them to move in their arrow direction. The game features a "Geometric Zen" aesthetic with clean geometric patterns, soft gradient backgrounds, and generous whitespace. Success requires spatial thinking and planning.
 
 The application uses a stack-based navigation architecture with screens for Home, Level Select, Game, Victory, and Settings. It includes a complete game engine with hex grid mathematics, level progression system, move validation, and an automated puzzle solver for hints.
 
