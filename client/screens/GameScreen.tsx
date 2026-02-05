@@ -19,8 +19,10 @@ import { useInventory } from "@/hooks/useInventory";
 import { Spacing } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { recordHintUsed } from "@/storage/progress";
-import { getNextLevel } from "@/game/levels";
+import { getNextLevel, logLevelMetrics } from "@/game/levels";
 import { BoosterType } from "@/constants/shop";
+
+const DEV_MODE = __DEV__;
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, "Game">;
@@ -78,6 +80,12 @@ export default function GameScreen() {
     },
     hapticEnabled: progress?.hapticEnabled ?? true,
   });
+
+  useEffect(() => {
+    if (DEV_MODE && levelId) {
+      logLevelMetrics(levelId);
+    }
+  }, [levelId]);
 
   const onHint = useCallback(async () => {
     const tileId = handleHint();

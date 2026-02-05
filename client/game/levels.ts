@@ -1,12 +1,26 @@
 import { LevelData, Direction } from "./types";
-import generatedLevels from "./generated_levels.json";
+import rankedLevels from "./levels_300_ranked.json";
 
 const D = (n: number): Direction => n as Direction;
 
-// ============================================================
-// TUTORIAL LEVELS (1-10) - Hand-crafted introduction levels
-// ============================================================
-export const tutorialLevels: LevelData[] = [
+export interface LevelMetrics {
+  tileCount: number;
+  startLegalMoves: number;
+  avgBranch: number;
+  forcedFraction: number;
+}
+
+interface RankedLevel {
+  id: string;
+  name: string;
+  tier: number;
+  boardRadius: number;
+  tiles: { q: number; r: number; dir: number }[];
+  shortestMoves: number;
+  metrics: LevelMetrics;
+}
+
+const tutorialLevels: LevelData[] = [
   {
     id: "tutorial_1",
     name: "First Steps",
@@ -128,65 +142,28 @@ export const tutorialLevels: LevelData[] = [
   },
 ];
 
-// ============================================================
-// CONVERT GENERATED LEVELS TO APP FORMAT
-// ============================================================
-
-interface GeneratedTile {
-  id: string;
-  q: number;
-  r: number;
-  dir: number;
-}
-
-interface GeneratedLevel {
-  id: number;
-  radius: number;
-  tiles: GeneratedTile[];
-  shortestMoves: number;
-}
-
-function convertGeneratedLevel(
-  level: GeneratedLevel,
-  prefix: string,
-  tier: number
-): LevelData {
+function convertRankedLevel(ranked: RankedLevel): LevelData {
   return {
-    id: `${prefix}_${level.id}`,
-    name: `Level ${level.id}`,
-    tier,
-    boardRadius: level.radius,
-    tiles: level.tiles.map((t) => ({
+    id: ranked.id,
+    name: ranked.name,
+    tier: ranked.tier,
+    boardRadius: ranked.boardRadius,
+    tiles: ranked.tiles.map((t) => ({
       q: t.q,
       r: t.r,
       dir: t.dir as Direction,
     })),
-    shortestMoves: level.shortestMoves,
+    shortestMoves: ranked.shortestMoves,
   };
 }
 
-// Convert all generated levels
-export const easyLevels: LevelData[] = (
-  generatedLevels.easy as GeneratedLevel[]
-).map((l, i) => convertGeneratedLevel(l, "easy", 3 + Math.floor(i / 25)));
+const mainLevels: LevelData[] = (rankedLevels as RankedLevel[]).map(convertRankedLevel);
+const metricsMap = new Map<string, LevelMetrics>();
+(rankedLevels as RankedLevel[]).forEach((l) => {
+  metricsMap.set(l.id, l.metrics);
+});
 
-export const mediumLevels: LevelData[] = (
-  generatedLevels.medium as GeneratedLevel[]
-).map((l, i) => convertGeneratedLevel(l, "medium", 5 + Math.floor(i / 25)));
-
-export const hardLevels: LevelData[] = (
-  generatedLevels.hard as GeneratedLevel[]
-).map((l, i) => convertGeneratedLevel(l, "hard", 7 + Math.floor(i / 25)));
-
-// ============================================================
-// COMBINE ALL LEVELS (310 total: 10 tutorial + 100 easy + 100 medium + 100 hard)
-// ============================================================
-export const allLevels: LevelData[] = [
-  ...tutorialLevels,
-  ...easyLevels,
-  ...mediumLevels,
-  ...hardLevels,
-];
+export const allLevels: LevelData[] = [...tutorialLevels, ...mainLevels];
 
 const levelMap = new Map<string, LevelData>();
 allLevels.forEach((level) => levelMap.set(level.id, level));
@@ -219,12 +196,38 @@ export function getLevelCategory(
   levelId: string
 ): "Tutorial" | "Easy" | "Medium" | "Hard" {
   if (levelId.startsWith("tutorial")) return "Tutorial";
-  if (levelId.startsWith("easy")) return "Easy";
-  if (levelId.startsWith("medium")) return "Medium";
+  const idx = getLevelIndex(levelId);
+  if (idx < 110) return "Easy";
+  if (idx < 210) return "Medium";
   return "Hard";
 }
 
-// Calculate star rating based on player moves vs shortest solution
+export function getLevelMetrics(levelId: string): LevelMetrics | undefined {
+  return metricsMap.get(levelId);
+}
+
+export function logLevelMetrics(levelId: string): void {
+  const level = getLevelById(levelId);
+  const metrics = getLevelMetrics(levelId);
+  const idx = getLevelIndex(levelId);
+  
+  if (!level) {
+    console.log(`[DEV] Level ${levelId} not found`);
+    return;
+  }
+  
+  console.log(`[DEV] Level ${idx + 1}: ${level.name}`);
+  console.log(`  Board: r=${level.boardRadius}, tiles=${level.tiles.length}`);
+  console.log(`  Optimal: ${level.shortestMoves} moves`);
+  
+  if (metrics) {
+    console.log(`  Metrics:`);
+    console.log(`    startLegalMoves: ${metrics.startLegalMoves}`);
+    console.log(`    avgBranch: ${metrics.avgBranch}`);
+    console.log(`    forcedFraction: ${(metrics.forcedFraction * 100).toFixed(0)}%`);
+  }
+}
+
 export function calculateStars(playerMoves: number, shortestMoves: number): 1 | 2 | 3 {
   if (playerMoves <= shortestMoves + 1) return 3;
   if (playerMoves <= shortestMoves + 3) return 2;
