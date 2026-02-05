@@ -2,7 +2,7 @@
 
 ## Overview
 
-Hexa Out is a meditative hex puzzle mobile game built with React Native and Expo. Players slide hexagonal tiles off a board by tapping them to move in their arrow direction. The game features a "Geometric Zen" aesthetic with clean geometric patterns, soft gradient backgrounds, and generous whitespace. Success requires spatial thinking and planning.
+Hexa Out is a meditative hex puzzle mobile game built with React Native and Expo. Players slide hexagonal tiles off a board by tapping them to move in their arrow direction. The game features a "Cyberpunk/Sci-Fi" aesthetic with dark cosmic backgrounds, neon glow effects, and glassmorphism UI elements. Success requires spatial thinking and planning.
 
 The application uses a stack-based navigation architecture with screens for Home, Level Select, Game, Victory, and Settings. It includes a complete game engine with hex grid mathematics, level progression system, move validation, and an automated puzzle solver for hints.
 
@@ -11,14 +11,24 @@ The application uses a stack-based navigation architecture with screens for Home
 Preferred communication style: Simple, everyday language.
 
 ### Design Theme
-The app uses a "Bright Casual Puzzle" theme with:
-- **Background**: #F7FAFF (very light blue)
-- **Cards/Surface**: #FFFFFF (white)
-- **Primary Color**: #2563EB (blue)
-- **Text**: #111827 (dark grey)
-- **Board Cells**: #EAF2FF fill with #BBD7FF stroke
-- **Tile Colors**: Blue, Purple, Pink, Orange, Green (joyful palette)
-- **Typography**: System font with friendly, rounded feel
+The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
+- **Background**: Deep Navy to Purple gradient (#0F172A to #1E1B4B) with starfield effect
+- **Primary Color**: Electric Cyan (#22D3EE) with neon glow
+- **Accent Color**: Vibrant Orange (#FB923C) for highlights and stars
+- **Text**: White (#FFFFFF) on dark backgrounds
+- **Cards/Surface**: Glassmorphism with semi-transparent backgrounds and blur effects
+- **Board Cells**: Semi-transparent cyan with subtle glow
+- **Tile Colors**: Cyan, Purple, Orange, Pink, Green (neon palette)
+- **Typography**: Poppins font family for modern tech feel
+- **Shape Language**: Hexagonal shapes throughout (120-degree angles, no rounded corners)
+- **Effects**: Neon glow on interactive elements, backdrop blur for glass cards
+
+### Key UI Components
+- **StarfieldBackground**: Animated twinkling stars on dark cosmic gradient
+- **GlassCard**: Semi-transparent cards with cyan border glow
+- **CircularProgress**: Dual-color gradient ring (orange-to-cyan) for level progress
+- **HexButton**: Hexagonal buttons with gradient fill and neon glow shadow
+- **Logo**: Custom hex-shaped logo with drop-shadow glow effect
 
 ## System Architecture
 
@@ -57,10 +67,11 @@ The app uses a "Bright Casual Puzzle" theme with:
   - Game Over overlay appears when lives reach 0
 
 ### Game Rendering
-- **Board Cells**: Grey hexagons (#B8BCC2) rendered as SVG Path elements
-- **Tiles**: Multi-colored hexagons (8 colors) with white directional arrows, rendered via `TileSvg` component
+- **Board Cells**: Semi-transparent cyan hexagons with subtle glow, rendered as SVG Path elements
+- **Tiles**: Multi-colored neon hexagons (5 colors: Cyan, Purple, Orange, Pink, Green) with white directional arrows
 - **Hitboxes**: Invisible Pressable overlays for touch interaction
 - **Animations**: Exit animations handled by separate `TileView` component using Reanimated
+- **Lives Display**: 5 heart icons with orange fill when active
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express 5
