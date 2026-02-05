@@ -112,7 +112,7 @@ export function HexBoard({
           );
         })}
       </Svg>
-      <View style={styles.tilesLayer} pointerEvents="box-none">
+      <View style={styles.tilesLayer}>
         {gameState.tiles.map((tile) => {
           if (tile.removed) return null;
           if (tile.id === exitingTileId) return null;
@@ -181,6 +181,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 1,
+    pointerEvents: "box-none",
   },
   tileHitbox: {
     position: "absolute",
