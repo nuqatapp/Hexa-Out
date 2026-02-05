@@ -1,8 +1,10 @@
 import React from "react";
-import { View, StyleSheet, Pressable, Platform } from "react-native";
+import { View, StyleSheet, Pressable, Platform, Image } from "react-native";
 import { ThemedText } from "@/components/ThemedText";
 import { Spacing } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
+
+import gameOverImage from "../../assets/images/game-over.jpg";
 
 interface GameOverOverlayProps {
   onRestart: () => void;
@@ -12,25 +14,26 @@ export function GameOverOverlay({ onRestart }: GameOverOverlayProps) {
   return (
     <View style={styles.overlay}>
       <View style={styles.modal}>
-        <View style={styles.iconContainer}>
-          <View style={styles.iconCircle}>
-            <Feather name="heart" size={40} color="#FB923C" />
-          </View>
-        </View>
-        
-        <ThemedText style={styles.title}>Out of Lives!</ThemedText>
-        <ThemedText style={styles.subtitle}>
-          You've run out of lives. Try again?
-        </ThemedText>
+        <Image
+          source={gameOverImage}
+          style={styles.backgroundImage}
+          resizeMode="cover"
+        />
+        <View style={styles.contentOverlay}>
+          <ThemedText style={styles.title}>OUT OF LIVES!</ThemedText>
+          <ThemedText style={styles.subtitle}>
+            You've run out of lives. Try again?
+          </ThemedText>
 
-        <Pressable
-          style={styles.restartButton}
-          onPress={onRestart}
-          testID="restart-button"
-        >
-          <Feather name="rotate-ccw" size={20} color="#0F172A" />
-          <ThemedText style={styles.buttonText}>Try Again</ThemedText>
-        </Pressable>
+          <Pressable
+            style={styles.restartButton}
+            onPress={onRestart}
+            testID="restart-button"
+          >
+            <Feather name="rotate-ccw" size={20} color="#0F172A" />
+            <ThemedText style={styles.buttonText}>Try Again</ThemedText>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -45,52 +48,57 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   modal: {
-    width: 280,
+    width: 320,
+    height: 380,
     borderRadius: 24,
-    padding: Spacing.xl,
-    alignItems: "center",
+    overflow: "hidden",
     backgroundColor: "rgba(30, 41, 59, 0.95)",
     borderWidth: 1,
-    borderColor: "rgba(34, 211, 238, 0.3)",
+    borderColor: "rgba(251, 146, 60, 0.3)",
     ...Platform.select({
       web: {
-        backdropFilter: "blur(20px)",
-        boxShadow: "0 0 30px 5px rgba(34, 211, 238, 0.2)",
+        boxShadow: "0 0 40px 10px rgba(251, 146, 60, 0.2)",
       },
       default: {
-        shadowColor: "#22D3EE",
+        shadowColor: "#FB923C",
         shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-        elevation: 8,
+        shadowOpacity: 0.4,
+        shadowRadius: 25,
+        elevation: 10,
       },
     }),
   },
-  iconContainer: {
-    marginBottom: Spacing.lg,
+  backgroundImage: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
   },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  contentOverlay: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(251, 146, 60, 0.15)",
-    borderWidth: 1,
-    borderColor: "rgba(251, 146, 60, 0.3)",
+    backgroundColor: "rgba(15, 23, 42, 0.5)",
+    padding: Spacing["2xl"],
   },
   title: {
-    fontSize: 24,
-    fontWeight: "700",
-    marginBottom: Spacing.sm,
+    fontSize: 28,
+    fontWeight: "800",
+    marginBottom: Spacing.md,
     textAlign: "center",
-    color: "#FFFFFF",
+    color: "#FB923C",
+    letterSpacing: 2,
+    textShadowColor: "rgba(0, 0, 0, 0.8)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
   },
   subtitle: {
     fontSize: 14,
     textAlign: "center",
-    marginBottom: Spacing.xl,
-    color: "rgba(255, 255, 255, 0.6)",
+    marginBottom: Spacing["2xl"],
+    color: "rgba(255, 255, 255, 0.8)",
+    textShadowColor: "rgba(0, 0, 0, 0.6)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   restartButton: {
     flexDirection: "row",
@@ -102,19 +110,19 @@ const styles = StyleSheet.create({
     backgroundColor: "#22D3EE",
     ...Platform.select({
       web: {
-        boxShadow: "0 0 15px 3px rgba(34, 211, 238, 0.4)",
+        boxShadow: "0 0 20px 5px rgba(34, 211, 238, 0.4)",
       },
       default: {
         shadowColor: "#22D3EE",
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.5,
-        shadowRadius: 10,
+        shadowRadius: 15,
       },
     }),
   },
   buttonText: {
     color: "#0F172A",
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 });
