@@ -6,7 +6,9 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { ThemedText } from "@/components/ThemedText";
 import { Spacing } from "@/constants/theme";
+import { BoosterInventory } from "@/constants/shop";
 
 interface GameHUDProps {
   moveCount: number;
@@ -15,7 +17,9 @@ interface GameHUDProps {
   onUndo: () => void;
   onRestart: () => void;
   onHint: () => void;
+  onShopOpen: () => void;
   bottomInset: number;
+  inventory?: BoosterInventory;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -25,9 +29,18 @@ interface HUDButtonProps {
   onPress: () => void;
   disabled?: boolean;
   accent?: boolean;
+  locked?: boolean;
+  count?: number;
 }
 
-function HUDButton({ icon, onPress, disabled = false, accent = false }: HUDButtonProps) {
+function HUDButton({
+  icon,
+  onPress,
+  disabled = false,
+  accent = false,
+  locked = false,
+  count,
+}: HUDButtonProps) {
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -46,13 +59,13 @@ function HUDButton({ icon, onPress, disabled = false, accent = false }: HUDButto
 
   return (
     <AnimatedPressable
-      onPress={disabled ? undefined : onPress}
+      onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={[
         styles.hudButton,
         accent ? styles.accentButton : styles.defaultButton,
-        { opacity: disabled ? 0.4 : 1 },
+        { opacity: disabled && !locked ? 0.4 : 1 },
         animatedStyle,
       ]}
     >
@@ -60,7 +73,20 @@ function HUDButton({ icon, onPress, disabled = false, accent = false }: HUDButto
         name={icon}
         size={22}
         color={accent ? "#0F172A" : "#FFFFFF"}
+        style={locked ? { opacity: 0.4 } : undefined}
       />
+      {locked ? (
+        <View style={styles.lockOverlay}>
+          <View style={styles.plusBadge}>
+            <Feather name="plus" size={12} color="#FFFFFF" />
+          </View>
+        </View>
+      ) : null}
+      {count !== undefined && count > 0 ? (
+        <View style={styles.countBadge}>
+          <ThemedText style={styles.countText}>{count}</ThemedText>
+        </View>
+      ) : null}
     </AnimatedPressable>
   );
 }
@@ -70,6 +96,8 @@ export function GameHUD({
   onUndo,
   onRestart,
   onHint,
+  onShopOpen,
+  inventory,
 }: GameHUDProps) {
   return (
     <View style={styles.container}>
@@ -77,6 +105,10 @@ export function GameHUD({
         <HUDButton icon="rotate-ccw" onPress={onUndo} disabled={!canUndo} />
         <HUDButton icon="refresh-cw" onPress={onRestart} />
         <HUDButton icon="zap" onPress={onHint} accent />
+        <HUDButton
+          icon="shopping-bag"
+          onPress={onShopOpen}
+        />
       </View>
     </View>
   );
@@ -96,6 +128,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
+    position: "relative",
   },
   defaultButton: {
     backgroundColor: "rgba(255,255,255,0.15)",
@@ -115,5 +148,46 @@ const styles = StyleSheet.create({
         shadowRadius: 10,
       },
     }),
+  },
+  lockOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  plusBadge: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#22C55E",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#1E293B",
+  },
+  countBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "#22D3EE",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    borderWidth: 2,
+    borderColor: "#1E293B",
+  },
+  countText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#0F172A",
   },
 });
