@@ -1,6 +1,6 @@
 /* tools/generateLevels.ts
-   Generates 300 solvable levels (100 easy, 100 medium, 100 hard) for Hexa Out.
-   All levels have 10+ tiles with increasing density per difficulty tier.
+   Generates 300 solvable fully-filled hexagonal levels for Hexa Out.
+   Each level fills every cell with a tile - no empty cells.
    Run with: npx tsx tools/generateLevels.ts
 */
 
@@ -199,51 +199,54 @@ function parseStateKey(k: string, n: number): State {
   return { pos };
 }
 
-function generateCandidate(seed: number, radius: number, tileCount: number): Omit<Level, 'shortestMoves'> {
+function generateFullyFilledCandidate(seed: number, radius: number): Omit<Level, 'shortestMoves'> {
   const rnd = mulberry32(seed);
   const { cells } = hexBoard(radius);
 
-  const shuffled = shuffle(cells.slice(), rnd);
-  const chosen = shuffled.slice(0, tileCount);
-
-  const tiles: TileDef[] = chosen.map((c, i) => {
+  const tiles: TileDef[] = cells.map((c, i) => {
     const dir = Math.floor(rnd() * 6) as Dir;
-    return { id: String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""), q: c.q, r: c.r, dir };
+    return { 
+      id: String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""), 
+      q: c.q, 
+      r: c.r, 
+      dir 
+    };
   });
 
   return { id: 0, radius, tiles };
 }
 
-// Accept levels based on target tier and score gates (relaxed for faster generation)
-function acceptForTarget(target: Tier, score: { shortest: number; avgBranch: number; forcedFraction: number }): boolean {
-  if (target === "easy") {
-    // 6-12 moves, reasonable branching
-    return score.shortest >= 6 && score.shortest <= 12 && score.avgBranch <= 3.0 && score.forcedFraction >= 0.15;
-  }
-  if (target === "medium") {
-    // 10-18 moves, moderate complexity  
-    return score.shortest >= 10 && score.shortest <= 18 && score.avgBranch <= 4.0 && score.forcedFraction >= 0.08;
-  }
-  // hard: 14+ moves, complex
-  return score.shortest >= 14 && score.shortest <= 30 && score.avgBranch <= 5.0 && score.forcedFraction >= 0.03;
+function getMinSolutionLength(radius: number): number {
+  if (radius === 3) return 10;
+  if (radius === 4) return 18;
+  if (radius === 5) return 28;
+  return 5;
 }
 
-// Configurations with tile count ramp per tier
-// Easy: 8-12 tiles on radius 3 board (37 cells)
-// Medium: 12-16 tiles on radius 4 board (61 cells)
-// Hard: 16-22 tiles on radius 4-5 board
-const configs: Array<{ radius: number; tileMin: number; tileMax: number; target: Tier }> = [
-  // Easy: 8+ tiles, manageable complexity
-  { radius: 3, tileMin: 8, tileMax: 10, target: "easy" },
-  { radius: 3, tileMin: 10, tileMax: 12, target: "easy" },
+function getMaxImmediateExitFraction(radius: number): number {
+  if (radius === 4) return 0.08;
+  if (radius === 5) return 0.06;
+  return 0.15;
+}
 
-  // Medium: denser
-  { radius: 4, tileMin: 12, tileMax: 14, target: "medium" },
-  { radius: 4, tileMin: 14, tileMax: 16, target: "medium" },
+interface TierConfig {
+  radius: number;
+  target: Tier;
+  minSolution: number;
+  maxSolution: number;
+}
 
-  // Hard: dense and longer solutions
-  { radius: 4, tileMin: 16, tileMax: 18, target: "hard" },
-  { radius: 5, tileMin: 18, tileMax: 22, target: "hard" },
+const configs: TierConfig[] = [
+  { radius: 3, target: "easy", minSolution: 10, maxSolution: 20 },
+  { radius: 3, target: "easy", minSolution: 12, maxSolution: 25 },
+  { radius: 4, target: "easy", minSolution: 10, maxSolution: 22 },
+  
+  { radius: 4, target: "medium", minSolution: 18, maxSolution: 35 },
+  { radius: 4, target: "medium", minSolution: 20, maxSolution: 40 },
+  { radius: 5, target: "medium", minSolution: 18, maxSolution: 35 },
+  
+  { radius: 5, target: "hard", minSolution: 28, maxSolution: 60 },
+  { radius: 5, target: "hard", minSolution: 30, maxSolution: 70 },
 ];
 
 function main() {
@@ -253,23 +256,22 @@ function main() {
 
   let idCounter = 1;
 
-  // Moderate node caps (higher = slower but more puzzles pass)
-  const nodeCapEasy = 50000;
-  const nodeCapMed = 100000;
-  const nodeCapHard = 200000;
+  const nodeCapEasy = 200000;
+  const nodeCapMed = 500000;
+  const nodeCapHard = 1000000;
 
   let seed = 12345;
   let attempts = 0;
-  const maxAttempts = 100000;
+  const maxAttempts = 500000;
 
-  console.log("Generating 300 solver-verified dense levels (10+ tiles each)...");
+  console.log("Generating 300 solver-verified fully-filled hexagonal levels...");
+  console.log("Tile counts: R3=37, R4=61, R5=91 (every cell filled)\n");
 
   while ((easy.length < 100 || medium.length < 100 || hard.length < 100) && attempts < maxAttempts) {
     seed += 1;
     attempts++;
     const rnd = mulberry32(seed);
 
-    // Pick a config based on what we still need
     let availableConfigs = configs.filter(c => {
       if (c.target === "easy" && easy.length >= 100) return false;
       if (c.target === "medium" && medium.length >= 100) return false;
@@ -280,48 +282,49 @@ function main() {
     if (availableConfigs.length === 0) break;
 
     const cfg = availableConfigs[Math.floor(rnd() * availableConfigs.length)];
-    const tileCount = cfg.tileMin + Math.floor(rnd() * (cfg.tileMax - cfg.tileMin + 1));
+    const cand = generateFullyFilledCandidate(seed, cfg.radius);
+    const { set: board, cells } = hexBoard(cand.radius);
 
-    const cand = generateCandidate(seed, cfg.radius, tileCount);
-    const { set: board } = hexBoard(cand.radius);
+    if (cand.tiles.length !== cells.length) continue;
 
-    // Reject levels that are too open (>40% of tiles can move immediately)
     const startState: State = { pos: cand.tiles.map(t => ({ q: t.q, r: t.r })) };
     const startMoves = legalMoves(startState, cand.tiles, board).length;
-    if (startMoves > Math.floor(cand.tiles.length * 0.4)) continue;
+    const maxImmediate = getMaxImmediateExitFraction(cfg.radius);
+    if (startMoves > Math.floor(cand.tiles.length * maxImmediate)) continue;
 
-    // Solve with appropriate node cap
     const cap = cfg.target === "easy" ? nodeCapEasy : cfg.target === "medium" ? nodeCapMed : nodeCapHard;
     const score = solveBFS(cand.tiles, board, cap);
     if (!score) continue;
 
-    // Only accept if it matches target tier requirements
-    if (!acceptForTarget(cfg.target, score)) continue;
+    if (score.shortest < cfg.minSolution || score.shortest > cfg.maxSolution) continue;
 
-    const lvl: Level = { id: idCounter++, radius: cand.radius, tiles: cand.tiles, shortestMoves: score.shortest };
+    const lvl: Level = { 
+      id: idCounter++, 
+      radius: cand.radius, 
+      tiles: cand.tiles, 
+      shortestMoves: score.shortest 
+    };
 
     if (cfg.target === "easy" && easy.length < 100) {
       easy.push(lvl);
-      if (easy.length % 20 === 0) console.log(`  Easy: ${easy.length}/100 (${tileCount} tiles)`);
+      if (easy.length % 20 === 0) console.log(`  Easy: ${easy.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${score.shortest} moves)`);
     }
     if (cfg.target === "medium" && medium.length < 100) {
       medium.push(lvl);
-      if (medium.length % 20 === 0) console.log(`  Medium: ${medium.length}/100 (${tileCount} tiles)`);
+      if (medium.length % 20 === 0) console.log(`  Medium: ${medium.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${score.shortest} moves)`);
     }
     if (cfg.target === "hard" && hard.length < 100) {
       hard.push(lvl);
-      if (hard.length % 20 === 0) console.log(`  Hard: ${hard.length}/100 (${tileCount} tiles)`);
+      if (hard.length % 20 === 0) console.log(`  Hard: ${hard.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${score.shortest} moves)`);
     }
   }
 
   console.log(`\nGenerated after ${attempts} attempts: Easy=${easy.length}, Medium=${medium.length}, Hard=${hard.length}`);
 
-  // Sort levels within each tier by shortest solution then tile count for difficulty ramp
-  easy.sort((a, b) => a.shortestMoves - b.shortestMoves || a.tiles.length - b.tiles.length);
-  medium.sort((a, b) => a.shortestMoves - b.shortestMoves || a.tiles.length - b.tiles.length);
-  hard.sort((a, b) => a.shortestMoves - b.shortestMoves || a.tiles.length - b.tiles.length);
+  easy.sort((a, b) => a.shortestMoves - b.shortestMoves || a.radius - b.radius);
+  medium.sort((a, b) => a.shortestMoves - b.shortestMoves || a.radius - b.radius);
+  hard.sort((a, b) => a.shortestMoves - b.shortestMoves || a.radius - b.radius);
 
-  // Reassign IDs after sorting
   let finalId = 1;
   easy.forEach(l => l.id = finalId++);
   medium.forEach(l => l.id = finalId++);
@@ -329,15 +332,16 @@ function main() {
 
   const out = {
     meta: {
-      format: "hexa-out-levels",
+      format: "hexa-out-levels-v2",
       directions: ["E", "NE", "NW", "W", "SW", "SE"],
       counts: { easy: easy.length, medium: medium.length, hard: hard.length },
-      tileRanges: {
-        easy: "10-14 tiles, radius 3",
-        medium: "15-20 tiles, radius 4", 
-        hard: "22-30 tiles, radius 5"
+      fullyFilled: true,
+      tileCounts: {
+        R3: 37,
+        R4: 61,
+        R5: 91
       },
-      note: "All levels solver-verified solvable with BFS, sorted by difficulty within tier",
+      note: "All levels fully filled (every cell has a tile), solver-verified solvable with BFS",
     },
     easy,
     medium,
