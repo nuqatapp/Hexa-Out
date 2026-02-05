@@ -9,6 +9,8 @@ export const DIRECTIONS: readonly HexCoord[] = [
   { q: 0, r: 1 },
 ] as const;
 
+export const NEIGHBORS = DIRECTIONS;
+
 export const DIRECTION_NAMES = ["E", "NE", "NW", "W", "SW", "SE"] as const;
 
 export function hexKey(q: number, r: number): string {

@@ -8,7 +8,7 @@ import { StarfieldBackground } from "@/components/StarfieldBackground";
 import { GlassCard } from "@/components/GlassCard";
 import { useProgress } from "@/hooks/useProgress";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { getTotalLevels } from "@/game/levels";
+import { getTotalLevelCount } from "@/game/levels";
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -48,7 +48,7 @@ export default function SettingsScreen() {
   };
 
   const completedCount = progress?.completedLevelIds.length || 0;
-  const totalLevels = getTotalLevels();
+  const totalLevels = getTotalLevelCount();
   const hintsUsed = progress?.hintsUsed || 0;
 
   return (

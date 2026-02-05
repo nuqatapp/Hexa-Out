@@ -11,7 +11,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { CircularProgress } from "@/components/CircularProgress";
 import { useProgress } from "@/hooks/useProgress";
 import { Spacing } from "@/constants/theme";
-import { getTotalLevels } from "@/game/levels";
+import { getTotalLevelCount } from "@/game/levels";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -22,7 +22,7 @@ export default function HomeScreen() {
   const { progress, loading } = useProgress();
 
   const completedCount = progress?.completedLevelIds.length || 0;
-  const totalLevels = getTotalLevels();
+  const totalLevels = getTotalLevelCount();
 
   const handlePlay = () => {
     navigation.navigate("LevelSelect");

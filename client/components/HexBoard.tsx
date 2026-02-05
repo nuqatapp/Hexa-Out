@@ -2,9 +2,7 @@ import React, { useMemo } from "react";
 import { View, StyleSheet, Dimensions, Pressable } from "react-native";
 import Svg from "react-native-svg";
 import { GameState } from "@/game/types";
-import { axialToPixel, parseHexKey } from "@/game/hexMath";
-import { canTileExit } from "@/game/rules";
-import { HexCell } from "./HexCell";
+import { axialToPixel, hexKey } from "@/game/hexMath";
 import { TileSvg } from "./TileSvg";
 import { TileView } from "./TileView";
 import { GameSizes } from "@/constants/theme";
@@ -12,8 +10,7 @@ import { GameSizes } from "@/constants/theme";
 interface HexBoardProps {
   gameState: GameState;
   onTilePress: (tileId: string) => void;
-  exitingTileId: string | null;
-  bumpingTileId?: string | null;
+  rotatingTileId?: string | null;
   crackingTileId?: string | null;
   hintedTileId?: string | null;
 }
@@ -21,86 +18,53 @@ interface HexBoardProps {
 export function HexBoard({
   gameState,
   onTilePress,
-  exitingTileId,
-  bumpingTileId,
+  rotatingTileId,
   crackingTileId,
   hintedTileId,
 }: HexBoardProps) {
   const { width: screenWidth } = Dimensions.get("window");
   const boardSize = Math.min(screenWidth - 40, 400);
-  const hexSize = GameSizes.hexSize;
+  const baseHexSize = GameSizes.hexSize;
 
-  const { boardBounds, scale, offsetX, offsetY } = useMemo(() => {
-    let minX = Infinity,
-      maxX = -Infinity;
-    let minY = Infinity,
-      maxY = -Infinity;
+  const { scale, offsetX, offsetY, hexSize } = useMemo(() => {
+    if (gameState.tiles.length === 0) {
+      return { scale: 1, offsetX: boardSize / 2, offsetY: boardSize / 2, hexSize: baseHexSize };
+    }
 
-    for (const key of gameState.boardCells) {
-      const { q, r } = parseHexKey(key);
-      const { x, y } = axialToPixel(q, r, hexSize);
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+
+    for (const tile of gameState.tiles) {
+      const { x, y } = axialToPixel(tile.q, tile.r, baseHexSize);
       minX = Math.min(minX, x);
       maxX = Math.max(maxX, x);
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y);
     }
 
-    const bounds = {
-      minX: minX - hexSize,
-      maxX: maxX + hexSize,
-      minY: minY - hexSize,
-      maxY: maxY + hexSize,
-    };
+    const padding = baseHexSize * 1.5;
+    const boardWidth = maxX - minX + padding * 2;
+    const boardHeight = maxY - minY + padding * 2;
+    
+    const s = Math.min(boardSize / boardWidth, boardSize / boardHeight) * 0.85;
+    const scaledHexSize = baseHexSize * s;
+    
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const ox = boardSize / 2 - centerX * s;
+    const oy = boardSize / 2 - centerY * s;
 
-    const boardWidth = bounds.maxX - bounds.minX;
-    const boardHeight = bounds.maxY - bounds.minY;
-    const s = Math.min(boardSize / boardWidth, boardSize / boardHeight) * 0.9;
-    const ox = (boardSize - boardWidth * s) / 2 - bounds.minX * s;
-    const oy = (boardSize - boardHeight * s) / 2 - bounds.minY * s;
+    return { scale: s, offsetX: ox, offsetY: oy, hexSize: scaledHexSize };
+  }, [gameState.tiles, baseHexSize, boardSize]);
 
-    return { boardBounds: bounds, scale: s, offsetX: ox, offsetY: oy };
-  }, [gameState.boardCells, hexSize, boardSize]);
-
-  const movableTiles = useMemo(() => {
-    const movable = new Set<string>();
-    for (const tile of gameState.tiles) {
-      if (!tile.removed) {
-        const result = canTileExit(
-          tile,
-          gameState.boardCells,
-          gameState.occupancy
-        );
-        if (result.success) {
-          movable.add(tile.id);
-        }
-      }
-    }
-    return movable;
-  }, [gameState]);
-
-  const animatingTileIds = new Set([exitingTileId, bumpingTileId, crackingTileId].filter(Boolean));
+  const animatingTileIds = new Set([rotatingTileId, crackingTileId].filter(Boolean));
 
   return (
     <View style={[styles.container, { width: boardSize, height: boardSize }]}>
       <Svg width={boardSize} height={boardSize}>
-        {Array.from(gameState.boardCells).map((key) => {
-          const { q, r } = parseHexKey(key);
-          const { x, y } = axialToPixel(q, r, hexSize);
-          const screenX = x * scale + offsetX;
-          const screenY = y * scale + offsetY;
-          return (
-            <HexCell
-              key={key}
-              cx={screenX}
-              cy={screenY}
-              size={hexSize * scale}
-            />
-          );
-        })}
         {gameState.tiles.map((tile) => {
-          if (tile.removed) return null;
           if (animatingTileIds.has(tile.id)) return null;
-          const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
+          const { x, y } = axialToPixel(tile.q, tile.r, baseHexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
           return (
@@ -109,7 +73,7 @@ export function HexBoard({
               tile={tile}
               cx={screenX}
               cy={screenY}
-              size={hexSize * scale}
+              size={hexSize}
               isHinted={tile.id === hintedTileId}
             />
           );
@@ -117,12 +81,11 @@ export function HexBoard({
       </Svg>
       <View style={styles.tilesLayer}>
         {gameState.tiles.map((tile) => {
-          if (tile.removed) return null;
           if (animatingTileIds.has(tile.id)) return null;
-          const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
+          const { x, y } = axialToPixel(tile.q, tile.r, baseHexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
-          const tileScreenSize = hexSize * scale * 2;
+          const tileScreenSize = hexSize * 2;
           return (
             <Pressable
               key={tile.id}
@@ -141,27 +104,14 @@ export function HexBoard({
           );
         })}
       </View>
-      {exitingTileId && gameState.tilesById.get(exitingTileId) ? (
+      {rotatingTileId && gameState.tilesById.get(rotatingTileId) ? (
         <TileView
-          key={`exit-${exitingTileId}`}
-          tile={gameState.tilesById.get(exitingTileId)!}
-          hexSize={hexSize}
+          key={`rotate-${rotatingTileId}`}
+          tile={gameState.tilesById.get(rotatingTileId)!}
+          hexSize={baseHexSize}
           canMove={true}
-          isExiting={true}
-          isHinted={false}
-          boardScale={scale}
-          boardOffsetX={offsetX}
-          boardOffsetY={offsetY}
-        />
-      ) : null}
-      {bumpingTileId && gameState.tilesById.get(bumpingTileId) ? (
-        <TileView
-          key={`bump-${bumpingTileId}`}
-          tile={gameState.tilesById.get(bumpingTileId)!}
-          hexSize={hexSize}
-          canMove={false}
           isExiting={false}
-          isBumping={true}
+          isRotating={true}
           isHinted={false}
           boardScale={scale}
           boardOffsetX={offsetX}
@@ -172,7 +122,7 @@ export function HexBoard({
         <TileView
           key={`crack-${crackingTileId}`}
           tile={gameState.tilesById.get(crackingTileId)!}
-          hexSize={hexSize}
+          hexSize={baseHexSize}
           canMove={true}
           isExiting={false}
           isCracking={true}

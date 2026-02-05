@@ -6,16 +6,14 @@ import {
   undoMove,
   getValidMoves,
   isStuck as checkIsStuck,
-  canTileExit,
+  getAlignedCount,
 } from "@/game/rules";
 import { getLevelById } from "@/game/levels";
-import { getHint as getSolverHint } from "@/game/solver";
 import * as Haptics from "expo-haptics";
 
 const START_LIVES = 3;
 const MAX_LIVES = 5;
-const BUMP_FORWARD_DURATION = 140;
-const BUMP_BACK_DURATION = 180;
+const ROTATE_DURATION = 200;
 const CRACK_DURATION = 400;
 
 interface UseGameStateOptions {
@@ -24,7 +22,7 @@ interface UseGameStateOptions {
   hapticEnabled?: boolean;
 }
 
-type AnimMode = "none" | "exit" | "bump" | "crack";
+type AnimMode = "none" | "rotate" | "crack";
 
 interface UseGameStateReturn {
   gameState: GameState | null;
@@ -36,13 +34,14 @@ interface UseGameStateReturn {
   isAnimating: boolean;
   canUndo: boolean;
   isStuck: boolean;
-  exitingTileId: string | null;
+  rotatingTileId: string | null;
   lives: number;
   animMode: AnimMode;
-  bumpingTileId: string | null;
   crackingTileId: string | null;
   isGameOver: boolean;
   livesLostThisLevel: number;
+  alignedCount: number;
+  totalCount: number;
 }
 
 export function useGameState({
@@ -53,10 +52,9 @@ export function useGameState({
   const [level, setLevel] = useState<LevelData | null>(null);
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [exitingTileId, setExitingTileId] = useState<string | null>(null);
+  const [rotatingTileId, setRotatingTileId] = useState<string | null>(null);
   const [lives, setLives] = useState(START_LIVES);
   const [animMode, setAnimMode] = useState<AnimMode>("none");
-  const [bumpingTileId, setBumpingTileId] = useState<string | null>(null);
   const [crackingTileId, setCrackingTileId] = useState<string | null>(null);
   const [isGameOver, setIsGameOver] = useState(false);
   const [livesLostThisLevel, setLivesLostThisLevel] = useState(0);
@@ -66,10 +64,9 @@ export function useGameState({
     if (levelData) {
       setLevel(levelData);
       setGameState(initializeLevel(levelData));
-      setExitingTileId(null);
+      setRotatingTileId(null);
       setLives(START_LIVES);
       setAnimMode("none");
-      setBumpingTileId(null);
       setCrackingTileId(null);
       setIsGameOver(false);
       setLivesLostThisLevel(0);
@@ -81,167 +78,86 @@ export function useGameState({
       if (!gameState || animMode !== "none" || isGameOver) return;
 
       const tile = gameState.tilesById.get(tileId);
-      if (!tile || tile.removed || tile.isLocked) return;
+      if (!tile || tile.isLocked) return;
 
-      const result = canTileExit(tile, gameState.boardCells, gameState.occupancy);
-      
-      // For portal tiles, also check if all twins can exit
-      let portalBlocked = false;
-      if (result.success && tile.portalId) {
-        for (const t of gameState.tiles) {
-          if (t.portalId === tile.portalId && !t.removed && t.id !== tileId) {
-            const twinResult = canTileExit(t, gameState.boardCells, gameState.occupancy);
-            if (!twinResult.success) {
-              portalBlocked = true;
-              break;
-            }
-          }
-        }
-      }
-      
-      // If portal twin is blocked, treat as no-op (like locked tile) - no life loss
-      if (portalBlocked) {
-        return;
+      if (hapticEnabled) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
 
-      if (result.success) {
-        if (hapticEnabled) {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        }
-
-        if (tile.hits > 1) {
-          setIsAnimating(true);
-          setAnimMode("crack");
-          setCrackingTileId(tileId);
-
-          setTimeout(() => {
-            const newState = applyMove(gameState, tileId);
-            if (newState) {
-              setGameState(newState);
-            }
-            setCrackingTileId(null);
-            setAnimMode("none");
-            setIsAnimating(false);
-          }, CRACK_DURATION);
-        } else {
-          setIsAnimating(true);
-          setAnimMode("exit");
-          setExitingTileId(tileId);
-
-          setTimeout(() => {
-            const newState = applyMove(gameState, tileId);
-            if (newState) {
-              setGameState(newState);
-              setExitingTileId(null);
-              setAnimMode("none");
-              setIsAnimating(false);
-
-              if (newState.isWon) {
-                if (hapticEnabled) {
-                  Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success
-                  );
-                }
-                onWin?.(newState.moveCount);
-              }
-            }
-          }, 300);
-        }
-      } else {
-        if (hapticEnabled) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        }
-
-        const newLives = lives - 1;
-        setLives(newLives);
-        setLivesLostThisLevel((prev) => prev + 1);
-        setAnimMode("bump");
-        setBumpingTileId(tileId);
+      if (tile.hits > 1) {
         setIsAnimating(true);
+        setAnimMode("crack");
+        setCrackingTileId(tileId);
 
         setTimeout(() => {
-          setBumpingTileId(null);
+          const newState = applyMove(gameState, tileId);
+          if (newState) {
+            setGameState(newState);
+          }
+          setCrackingTileId(null);
           setAnimMode("none");
           setIsAnimating(false);
+        }, CRACK_DURATION);
+      } else {
+        setIsAnimating(true);
+        setAnimMode("rotate");
+        setRotatingTileId(tileId);
 
-          if (newLives <= 0) {
-            setIsGameOver(true);
+        setTimeout(() => {
+          const newState = applyMove(gameState, tileId);
+          if (newState) {
+            setGameState(newState);
+            setRotatingTileId(null);
+            setAnimMode("none");
+            setIsAnimating(false);
+
+            if (newState.isWon) {
+              if (hapticEnabled) {
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success
+                );
+              }
+              onWin?.(newState.moveCount);
+            }
           }
-        }, BUMP_FORWARD_DURATION + BUMP_BACK_DURATION);
+        }, ROTATE_DURATION);
       }
     },
-    [gameState, animMode, isGameOver, hapticEnabled, onWin, lives]
+    [gameState, animMode, isGameOver, hapticEnabled, onWin]
   );
 
   const handleUndo = useCallback(() => {
     if (!gameState || isAnimating) return;
 
-    const previousState = undoMove(gameState);
-    if (previousState) {
-      if (hapticEnabled) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }
-      setGameState(previousState);
+    const prevState = undoMove(gameState);
+    if (prevState) {
+      setGameState(prevState);
     }
-  }, [gameState, isAnimating, hapticEnabled]);
+  }, [gameState, isAnimating]);
 
   const handleRestart = useCallback(() => {
     if (!level) return;
 
-    if (hapticEnabled) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    }
     setGameState(initializeLevel(level));
-    setExitingTileId(null);
+    setRotatingTileId(null);
     setLives(START_LIVES);
     setAnimMode("none");
-    setBumpingTileId(null);
     setCrackingTileId(null);
     setIsGameOver(false);
     setLivesLostThisLevel(0);
-  }, [level, hapticEnabled]);
+    setIsAnimating(false);
+  }, [level]);
 
   const handleHint = useCallback((): string | null => {
-    if (!gameState || !level) return null;
-
-    const hintTileId = getSolverHint(gameState, level);
-    if (hintTileId) {
-      if (hapticEnabled) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }
-      return hintTileId;
-    }
-    
-    const validMoves = getValidMoves(gameState);
-    if (validMoves.length > 0) {
-      if (hapticEnabled) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }
-      return validMoves[0];
-    }
     return null;
-  }, [gameState, level, hapticEnabled]);
+  }, []);
 
-  if (!gameState) {
-    return {
-      gameState: null,
-      level: null,
-      handleTilePress: () => {},
-      handleUndo: () => {},
-      handleRestart: () => {},
-      handleHint: () => null,
-      isAnimating: false,
-      canUndo: false,
-      isStuck: false,
-      exitingTileId: null,
-      lives: START_LIVES,
-      animMode: "none" as AnimMode,
-      bumpingTileId: null,
-      crackingTileId: null,
-      isGameOver: false,
-      livesLostThisLevel: 0,
-    };
-  }
+  const canUndo = gameState ? gameState.history.length > 0 : false;
+  const isStuck = false;
+  
+  const { aligned: alignedCount, total: totalCount } = gameState 
+    ? getAlignedCount(gameState) 
+    : { aligned: 0, total: 0 };
 
   return {
     gameState,
@@ -251,14 +167,15 @@ export function useGameState({
     handleRestart,
     handleHint,
     isAnimating,
-    canUndo: gameState.history.length > 0,
-    isStuck: checkIsStuck(gameState),
-    exitingTileId,
+    canUndo,
+    isStuck,
+    rotatingTileId,
     lives,
     animMode,
-    bumpingTileId,
     crackingTileId,
     isGameOver,
     livesLostThisLevel,
+    alignedCount,
+    totalCount,
   };
 }

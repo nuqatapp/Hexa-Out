@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path, Circle, Defs, RadialGradient, Stop } from "react-native-svg";
+import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Line } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -8,31 +8,17 @@ import Animated, {
   withSequence,
   Easing,
 } from "react-native-reanimated";
-import { hexagonPath, directionAngle, axialToPixel, DIRECTIONS } from "@/game/hexMath";
-import { Tile, Direction } from "@/game/types";
+import { hexagonPath, axialToPixel } from "@/game/hexMath";
+import { Tile } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
 
-function getArrowPath(size: number): string {
-  const s = size * 0.5;
-  const headWidth = s * 0.55;
-  const headLength = s * 0.5;
-  const tailWidth = s * 0.22;
-  const tailLength = s * 0.45;
-  
-  const tipX = headLength;
-  const baseX = -tailLength;
-  
-  return `
-    M ${tipX} 0
-    L 0 ${-headWidth}
-    L 0 ${-tailWidth}
-    L ${baseX} ${-tailWidth}
-    L ${baseX} ${tailWidth}
-    L 0 ${tailWidth}
-    L 0 ${headWidth}
-    Z
-  `;
+function getRotationIndicatorPath(size: number): { line: { x1: number; y1: number; x2: number; y2: number }; arrow: string } {
+  const s = size * 0.4;
+  return {
+    line: { x1: 0, y1: s * 0.4, x2: 0, y2: -s * 0.9 },
+    arrow: `M 0 ${-s * 0.9} L ${-s * 0.25} ${-s * 0.55} L ${s * 0.25} ${-s * 0.55} Z`,
+  };
 }
 
 function getIceCrackPath(size: number): string {
@@ -57,7 +43,7 @@ interface TileViewProps {
   hexSize: number;
   canMove: boolean;
   isExiting: boolean;
-  isBumping?: boolean;
+  isRotating?: boolean;
   isCracking?: boolean;
   isHinted?: boolean;
   onPress?: () => void;
@@ -66,21 +52,22 @@ interface TileViewProps {
   boardOffsetY: number;
 }
 
-function getTileColor(tileId: string, direction: Direction, isIce: boolean) {
+function getTileColor(tileId: string, rotation: number, isIce: boolean, isLocked: boolean, isPortal: boolean) {
+  if (isLocked) {
+    return { fill: "#4B5563", shadow: "#1F2937" };
+  }
+  if (isPortal) {
+    return { fill: "#A855F7", shadow: "#7C3AED" };
+  }
   if (isIce) {
-    return {
-      fill: "#67E8F9",
-      shadow: "#0891B2",
-    };
+    return { fill: "#67E8F9", shadow: "#0891B2" };
   }
   const hash = tileId.split('_').pop() || '0';
-  const index = (parseInt(hash, 10) + direction) % TileColors.length;
+  const index = (parseInt(hash, 10) + Math.floor(rotation / 60)) % TileColors.length;
   return TileColors[index];
 }
 
-const BUMP_FORWARD_DURATION = 140;
-const BUMP_BACK_DURATION = 180;
-const BUMP_DISTANCE = 14;
+const ROTATE_DURATION = 200;
 const CRACK_DURATION = 400;
 
 export function TileView({
@@ -88,7 +75,7 @@ export function TileView({
   hexSize,
   canMove,
   isExiting,
-  isBumping = false,
+  isRotating = false,
   isCracking = false,
   isHinted = false,
   onPress,
@@ -99,41 +86,25 @@ export function TileView({
   const { theme } = useTheme();
   const { x: pixelX, y: pixelY } = axialToPixel(tile.q, tile.r, hexSize);
 
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
-  const opacity = useSharedValue(1);
+  const rotationAnim = useSharedValue(tile.rotation);
   const scale = useSharedValue(1);
   const crackOpacity = useSharedValue(0);
 
   const isIce = tile.hits > 1;
-  const tileColor = useMemo(() => getTileColor(tile.id, tile.dir, isIce), [tile.id, tile.dir, isIce]);
+  const isLocked = tile.isLocked;
+  const isPortal = !!tile.portalId;
+  const tileColor = useMemo(() => getTileColor(tile.id, tile.rotation, isIce, isLocked, isPortal), [tile.id, tile.rotation, isIce, isLocked, isPortal]);
 
   useEffect(() => {
-    if (isExiting) {
-      const dir = DIRECTIONS[tile.dir];
-      const exitDistance = 200;
-      const targetX = dir.q * exitDistance;
-      const targetY = dir.r * exitDistance * 0.866;
-
-      translateX.value = withTiming(targetX, {
-        duration: GameSizes.exitDuration,
+    if (isRotating) {
+      rotationAnim.value = withTiming(tile.rotation + 60, {
+        duration: ROTATE_DURATION,
         easing: Easing.out(Easing.cubic),
       });
-
-      translateY.value = withTiming(targetY, {
-        duration: GameSizes.exitDuration,
-        easing: Easing.out(Easing.cubic),
-      });
-
-      opacity.value = withTiming(0, {
-        duration: GameSizes.exitDuration,
-        easing: Easing.out(Easing.quad),
-      });
-
-      scale.value = withTiming(0.8, {
-        duration: GameSizes.exitDuration,
-        easing: Easing.out(Easing.quad),
-      });
+      scale.value = withSequence(
+        withTiming(1.1, { duration: 100 }),
+        withTiming(1, { duration: 100 })
+      );
     } else if (isCracking) {
       crackOpacity.value = withSequence(
         withTiming(1, { duration: 100 }),
@@ -145,40 +116,12 @@ export function TileView({
         withTiming(0.95, { duration: 150 }),
         withTiming(1, { duration: 150 })
       );
-    } else if (isBumping) {
-      const dir = DIRECTIONS[tile.dir];
-      const bumpX = dir.q * BUMP_DISTANCE;
-      const bumpY = dir.r * BUMP_DISTANCE * 0.866;
-
-      translateX.value = withSequence(
-        withTiming(bumpX, {
-          duration: BUMP_FORWARD_DURATION,
-          easing: Easing.out(Easing.quad),
-        }),
-        withTiming(0, {
-          duration: BUMP_BACK_DURATION,
-          easing: Easing.in(Easing.quad),
-        })
-      );
-
-      translateY.value = withSequence(
-        withTiming(bumpY, {
-          duration: BUMP_FORWARD_DURATION,
-          easing: Easing.out(Easing.quad),
-        }),
-        withTiming(0, {
-          duration: BUMP_BACK_DURATION,
-          easing: Easing.in(Easing.quad),
-        })
-      );
     } else {
-      translateX.value = 0;
-      translateY.value = 0;
-      opacity.value = 1;
+      rotationAnim.value = tile.rotation;
       scale.value = 1;
       crackOpacity.value = 0;
     }
-  }, [isExiting, isBumping, isCracking, tile.dir, translateX, translateY, opacity, scale, crackOpacity]);
+  }, [isRotating, isCracking, tile.rotation, rotationAnim, scale, crackOpacity]);
 
   useEffect(() => {
     if (isHinted) {
@@ -193,20 +136,14 @@ export function TileView({
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: translateX.value * boardScale },
-      { translateY: translateY.value * boardScale },
       { scale: scale.value },
     ],
-    opacity: opacity.value,
   }));
-
-  if (tile.removed && !isExiting) return null;
 
   const tileSize = GameSizes.tileSize;
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
-  const rotation = directionAngle(tile.dir);
-  const arrowPath = getArrowPath(tileSize);
+  const indicator = getRotationIndicatorPath(tileSize);
   const crackPath = getIceCrackPath(tileSize);
 
   const screenX = pixelX * boardScale + boardOffsetX;
@@ -215,6 +152,9 @@ export function TileView({
 
   const fillColor = isHinted ? "#FBBF24" : tileColor.fill;
   const shadowColor = isHinted ? "#D97706" : tileColor.shadow;
+  
+  const isAligned = (tile.rotation % 360) === (tile.targetRotation % 360);
+  const indicatorColor = isAligned ? "#4ADE80" : "#FFFFFF";
 
   return (
     <Animated.View
@@ -245,16 +185,27 @@ export function TileView({
               <Stop offset="70%" stopColor="#67E8F9" />
               <Stop offset="100%" stopColor="#22D3EE" />
             </RadialGradient>
+            <RadialGradient id="portalGradient" cx="30%" cy="30%">
+              <Stop offset="0%" stopColor="#C084FC" />
+              <Stop offset="50%" stopColor="#A855F7" />
+              <Stop offset="100%" stopColor="#7C3AED" />
+            </RadialGradient>
+            <RadialGradient id="lockedGradient" cx="50%" cy="50%">
+              <Stop offset="0%" stopColor="#6B7280" />
+              <Stop offset="100%" stopColor="#374151" />
+            </RadialGradient>
           </Defs>
-          <Path
-            d={shadowHexPath}
-            fill={shadowColor}
-          />
+          {isAligned && !isLocked && (
+            <Circle cx={0} cy={0} r={tileSize * 1.1} fill="rgba(74, 222, 128, 0.2)" />
+          )}
+          <Path d={shadowHexPath} fill={shadowColor} />
           <Path
             d={hexPath}
-            fill={isIce ? "url(#iceGradient)" : fillColor}
+            fill={isLocked ? "url(#lockedGradient)" : isPortal ? "url(#portalGradient)" : isIce ? "url(#iceGradient)" : fillColor}
+            stroke={isAligned && !isLocked ? "#4ADE80" : "none"}
+            strokeWidth={isAligned ? 2 : 0}
           />
-          {isIce && (
+          {isIce && !isLocked && (
             <>
               <Circle cx={-tileSize * 0.3} cy={-tileSize * 0.2} r={tileSize * 0.08} fill="rgba(255,255,255,0.6)" />
               <Circle cx={tileSize * 0.25} cy={tileSize * 0.15} r={tileSize * 0.05} fill="rgba(255,255,255,0.4)" />
@@ -266,9 +217,56 @@ export function TileView({
               />
             </>
           )}
-          <G transform={`rotate(${rotation})`}>
-            <Path d={arrowPath} fill="#FFFFFF" />
-          </G>
+          {!isLocked && (
+            <>
+              <Circle
+                cx={Math.cos((tile.targetRotation - 90) * Math.PI / 180) * tileSize * 0.65}
+                cy={Math.sin((tile.targetRotation - 90) * Math.PI / 180) * tileSize * 0.65}
+                r={tileSize * 0.1}
+                fill="rgba(255,255,255,0.3)"
+              />
+              <G transform={`rotate(${tile.rotation})`}>
+                <Line
+                  x1={indicator.line.x1}
+                  y1={indicator.line.y1}
+                  x2={indicator.line.x2}
+                  y2={indicator.line.y2}
+                  stroke={indicatorColor}
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                />
+                <Path d={indicator.arrow} fill={indicatorColor} />
+              </G>
+            </>
+          )}
+          {isLocked && (
+            <G>
+              <Path
+                d={`M ${-tileSize * 0.15} ${-tileSize * 0.05} 
+                    L ${-tileSize * 0.15} ${tileSize * 0.15} 
+                    L ${tileSize * 0.15} ${tileSize * 0.15} 
+                    L ${tileSize * 0.15} ${-tileSize * 0.05} Z`}
+                fill="#9CA3AF"
+                stroke="#6B7280"
+                strokeWidth={1}
+              />
+              <Path
+                d={`M ${-tileSize * 0.09} ${-tileSize * 0.05}
+                    L ${-tileSize * 0.09} ${-tileSize * 0.12}
+                    A ${tileSize * 0.09} ${tileSize * 0.09} 0 0 1 ${tileSize * 0.09} ${-tileSize * 0.12}
+                    L ${tileSize * 0.09} ${-tileSize * 0.05}`}
+                fill="none"
+                stroke="#6B7280"
+                strokeWidth={2}
+              />
+            </G>
+          )}
+          {isPortal && (
+            <G>
+              <Circle cx={0} cy={0} r={tileSize * 0.18} fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth={2} />
+              <Circle cx={0} cy={0} r={tileSize * 0.09} fill="rgba(255,255,255,0.6)" />
+            </G>
+          )}
         </Svg>
       </Pressable>
     </Animated.View>

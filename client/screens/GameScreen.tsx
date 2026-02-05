@@ -67,12 +67,13 @@ export default function GameScreen() {
     handleHint,
     canUndo,
     isStuck,
-    exitingTileId,
+    rotatingTileId,
     lives,
-    bumpingTileId,
     crackingTileId,
     isGameOver,
     livesLostThisLevel,
+    alignedCount,
+    totalCount,
   } = useGameState({
     levelId,
     onWin: (moveCount: number) => {
@@ -180,11 +181,15 @@ export default function GameScreen() {
           </View>
         ) : null}
         <View style={styles.boardContainer}>
+          <View style={styles.progressInfo}>
+            <ThemedText style={styles.progressText}>
+              Aligned: {alignedCount}/{totalCount}
+            </ThemedText>
+          </View>
           <HexBoard
             gameState={gameState}
             onTilePress={handleTilePress}
-            exitingTileId={exitingTileId}
-            bumpingTileId={bumpingTileId}
+            rotatingTileId={rotatingTileId}
             crackingTileId={crackingTileId}
             hintedTileId={hintedTileId}
           />
@@ -300,6 +305,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  progressInfo: {
+    alignItems: "center",
+    marginBottom: Spacing.sm,
+  },
+  progressText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#22D3EE",
   },
   footer: {
     borderTopLeftRadius: 32,
