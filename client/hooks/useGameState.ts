@@ -12,7 +12,7 @@ import { getLevelById } from "@/game/levels";
 import { getHint as getSolverHint } from "@/game/solver";
 import * as Haptics from "expo-haptics";
 
-const MAX_LIVES = 3;
+const MAX_LIVES = 5;
 const BUMP_FORWARD_DURATION = 140;
 const BUMP_BACK_DURATION = 180;
 
