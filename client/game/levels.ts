@@ -140,24 +140,67 @@ interface RankedLevelData {
   id: number | string;
   radius?: number;
   boardRadius?: number;
-  tiles: Array<{ q: number; r: number; dir: number; hits?: number }>;
+  tiles: Array<{ q: number; r: number; dir: number; hits?: number; isLocked?: boolean }>;
   shortestMoves: number;
   metrics?: LevelMetrics;
 }
 
+// Difficulty scaling based on level number
+// Level 1-20: No obstacles
+// Level 21-70: 5% locked tiles
+// Level 71-150: 15% locked tiles  
+// Level 151-300: 25% locked tiles
+function getDifficultyParams(levelNum: number) {
+  if (levelNum <= 20) {
+    return { lockChance: 0, iceChance: levelNum >= 15 ? 0.1 : 0 };
+  } else if (levelNum <= 70) {
+    return { lockChance: 0.05, iceChance: 0.15 };
+  } else if (levelNum <= 150) {
+    return { lockChance: 0.15, iceChance: 0.2 };
+  } else {
+    return { lockChance: Math.min(0.25, levelNum / 1000), iceChance: 0.25 };
+  }
+}
+
+// Seeded random for consistent level generation
+function seededRandom(seed: number) {
+  const x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+}
+
 function convertRankedLevel(ranked: RankedLevelData, index: number): LevelData {
+  const levelNum = index + 1;
   const radius = ranked.radius ?? ranked.boardRadius ?? 1;
-  return {
-    id: `level_${index + 1}`,
-    name: `Level ${index + 1}`,
-    tier: Math.ceil((index + 1) / 50),
-    boardRadius: radius,
-    tiles: ranked.tiles.map((t) => ({
+  const params = getDifficultyParams(levelNum);
+  
+  // Apply difficulty scaling to tiles
+  const tiles = ranked.tiles.map((t, tileIndex) => {
+    const seed = levelNum * 1000 + tileIndex;
+    const rand1 = seededRandom(seed);
+    const rand2 = seededRandom(seed + 500);
+    
+    // Skip the first 2 tiles from being locked to ensure solvability
+    const canBeLocked = tileIndex >= 2 && ranked.tiles.length > 4;
+    const isLocked = t.isLocked ?? (canBeLocked && rand1 < params.lockChance);
+    
+    // Ice tiles only on non-locked tiles
+    const hasIce = !isLocked && (t.hits === 2 || rand2 < params.iceChance);
+    
+    return {
       q: t.q,
       r: t.r,
       dir: t.dir as Direction,
-      hits: t.hits,
-    })),
+      hits: hasIce ? 2 : 1,
+      isLocked,
+    };
+  });
+  
+  return {
+    id: `level_${levelNum}`,
+    name: `Level ${levelNum}`,
+    tier: Math.ceil(levelNum / 50),
+    boardRadius: radius,
+    tiles,
     shortestMoves: ranked.shortestMoves,
   };
 }
@@ -226,9 +269,10 @@ export function logLevelMetrics(levelId: string): void {
   
   const validation = validateFullBoard(level);
   const iceTileCount = level.tiles.filter(t => (t.hits ?? 1) > 1).length;
+  const lockedTileCount = level.tiles.filter(t => t.isLocked).length;
   
   console.log(`[DEV] Level ${idx + 1}: ${level.name}`);
-  console.log(`  Board: r=${level.boardRadius}, tiles=${level.tiles.length}, ice=${iceTileCount}`);
+  console.log(`  Board: r=${level.boardRadius}, tiles=${level.tiles.length}, ice=${iceTileCount}, locked=${lockedTileCount}`);
   console.log(`  Optimal: ${level.shortestMoves} moves`);
   console.log(`  Full board: ${validation.valid ? "YES" : "NO"}`);
   
@@ -246,7 +290,6 @@ export function logLevelMetrics(levelId: string): void {
     console.log(`    startLegalMoves: ${metrics.startLegalMoves}`);
     console.log(`    avgBranch: ${metrics.avgBranch}`);
     console.log(`    forcedFraction: ${(metrics.forcedFraction * 100).toFixed(0)}%`);
-    console.log(`    iceTileCount: ${metrics.iceTileCount}`);
   }
 }
 

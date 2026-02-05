@@ -12,6 +12,7 @@ export function initializeLevel(level: LevelData): GameState {
     r: t.r,
     dir: t.dir,
     hits: t.hits ?? 1,
+    isLocked: t.isLocked ?? false,
     removed: false,
   }));
 
@@ -42,7 +43,7 @@ export function canTileExit(
   boardCells: Set<string>,
   occupancy: Map<string, string>
 ): MoveResult {
-  if (tile.removed) {
+  if (tile.removed || tile.isLocked) {
     return { success: false };
   }
 
@@ -109,7 +110,7 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
   const newTilesById = new Map(state.tilesById);
   newTilesById.set(tileId, { ...tile, removed: true });
 
-  const remainingTiles = newTiles.filter((t) => !t.removed);
+  const remainingTiles = newTiles.filter((t) => !t.removed && !t.isLocked);
   const isWon = remainingTiles.length === 0;
 
   return {
@@ -157,7 +158,7 @@ export function isStuck(state: GameState): boolean {
 
 export function stateHash(state: GameState): string {
   const activeTiles = state.tiles
-    .filter((t) => !t.removed)
+    .filter((t) => !t.removed && !t.isLocked)
     .map((t) => `${t.q},${t.r},${t.dir},${t.hits}`)
     .sort()
     .join("|");
