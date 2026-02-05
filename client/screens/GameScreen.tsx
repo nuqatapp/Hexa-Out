@@ -11,13 +11,16 @@ import { GameHUD } from "@/components/GameHUD";
 import { TopHUD } from "@/components/TopHUD";
 import { GameOverOverlay } from "@/components/GameOverOverlay";
 import { WinModal } from "@/components/WinModal";
+import { ShopModal } from "@/components/ShopModal";
 import { StarfieldBackground } from "@/components/StarfieldBackground";
 import { useGameState } from "@/hooks/useGameState";
 import { useProgress } from "@/hooks/useProgress";
+import { useInventory } from "@/hooks/useInventory";
 import { Spacing } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { recordHintUsed } from "@/storage/progress";
 import { getNextLevel } from "@/game/levels";
+import { BoosterType } from "@/constants/shop";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, "Game">;
@@ -26,9 +29,11 @@ export default function GameScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteType>();
-  const { completeLevel, progress, addCoins, refresh } = useProgress();
+  const { completeLevel, progress, addCoins, refresh: refreshProgress } = useProgress();
+  const { inventory, coins, buyBooster, refresh: refreshInventory } = useInventory();
   const [hintedTileId, setHintedTileId] = useState<string | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
+  const [showShopModal, setShowShopModal] = useState(false);
   const [pendingReward, setPendingReward] = useState(0);
   const [winMoveCount, setWinMoveCount] = useState(0);
 
@@ -85,13 +90,33 @@ export default function GameScreen() {
 
   const handleNextLevel = useCallback(async () => {
     setShowWinModal(false);
+    await refreshProgress();
+    await refreshInventory();
     const nextLevel = getNextLevel(levelId);
     if (nextLevel) {
       navigation.replace("Game", { levelId: nextLevel.id });
     } else {
       navigation.navigate("LevelSelect");
     }
-  }, [levelId, navigation]);
+  }, [levelId, navigation, refreshProgress, refreshInventory]);
+
+  const handleBuyBooster = useCallback(
+    async (type: BoosterType) => {
+      const success = await buyBooster(type);
+      if (success) {
+        await refreshProgress();
+      }
+    },
+    [buyBooster, refreshProgress]
+  );
+
+  const handleOpenShop = useCallback(() => {
+    setShowShopModal(true);
+  }, []);
+
+  const handleCloseShop = useCallback(() => {
+    setShowShopModal(false);
+  }, []);
 
   useEffect(() => {
     if (level) {
@@ -113,7 +138,6 @@ export default function GameScreen() {
   }
 
   const levelNumber = levelId.split("_")[1] || "1";
-  const coins = progress?.coins ?? 0;
 
   return (
     <View style={styles.container}>
@@ -164,6 +188,14 @@ export default function GameScreen() {
         onNext={handleNextLevel}
       />
 
+      <ShopModal
+        visible={showShopModal}
+        coins={coins}
+        inventory={inventory}
+        onBuy={handleBuyBooster}
+        onClose={handleCloseShop}
+      />
+
       <LinearGradient
         colors={["rgba(8, 145, 178, 0.9)", "rgba(34, 211, 238, 0.9)"]}
         style={[styles.footer, { paddingBottom: insets.bottom + Spacing.xl }]}
@@ -177,7 +209,9 @@ export default function GameScreen() {
           onUndo={handleUndo}
           onRestart={handleRestart}
           onHint={onHint}
+          onShopOpen={handleOpenShop}
           bottomInset={0}
+          inventory={inventory}
         />
       </LinearGradient>
     </View>
