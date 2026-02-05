@@ -180,3 +180,15 @@ export function getNextLevel(currentLevelId: string): LevelData | undefined {
   }
   return undefined;
 }
+
+export function getLevelCategory(levelId: string): string {
+  const index = getLevelIndex(levelId);
+  const levelNum = index + 1;
+  
+  if (levelNum <= 10) return "Tutorial";
+  if (levelNum <= 50) return "Easy";
+  if (levelNum <= 100) return "Medium";
+  if (levelNum <= 150) return "Hard";
+  if (levelNum <= 200) return "Expert";
+  return "Master";
+}
