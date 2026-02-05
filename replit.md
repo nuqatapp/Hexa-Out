@@ -35,15 +35,15 @@ The app uses a "Bright Casual Puzzle" theme with:
 - **Game Rules**: Move validation, tile exit detection, win condition checking (`client/game/rules.ts`)
 - **Solver**: BFS-based puzzle solver for hint generation (`client/game/solver.ts`)
 - **Level System**: 310 BFS-solver-verified levels organized by difficulty (`client/game/levels.ts`)
-  - Tutorial (1-10): Hand-crafted introduction to mechanics
-  - Easy (11-110): 8-12 tiles on radius 3 board (6-12 moves to solve)
-  - Medium (111-210): 12-16 tiles on radius 4 board (10-18 moves to solve)
-  - Hard (211-310): 16-22 tiles on radius 4-5 board (14-30 moves to solve)
-- **Level Generator**: `tools/generateLevels.ts` creates solver-verified puzzles using BFS
-  - Generates candidate puzzles with random tile placement
-  - Rejects puzzles where >40% of tiles can move immediately (ensures interlocking)
+  - Tutorial (1-10): Hand-crafted introduction to mechanics (various board sizes)
+  - Easy (11-110): R1 fully-filled boards with 7 tiles each (4-7 moves to solve)
+  - Medium (111-210): R1-R2 fully-filled boards with 7-19 tiles (5-14 moves to solve)
+  - Hard (211-310): R2 fully-filled boards with 19 tiles each (10-19 moves to solve)
+- **Level Generator**: `tools/generateLevels.ts` creates solver-verified fully-filled puzzles using BFS
+  - Generates fully-filled hexagonal boards (every cell has a tile)
+  - Board sizes: R1=7 tiles, R2=19 tiles
+  - Limits immediate exits to enforce interlocking (R1: max 2 exits, R2: max 3 exits)
   - Verifies solvability and calculates optimal solution length
-  - Grades difficulty by move count, branching factor, and tile density
   - Sorts levels within each tier by difficulty for smooth progression
   - Outputs to `generated/levels_300.json` which feeds the app
 - **Star Rating**: Based on player performance vs optimal solution
