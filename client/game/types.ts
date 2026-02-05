@@ -11,6 +11,7 @@ export interface Tile {
   r: number;
   dir: Direction;
   hits: number;
+  isLocked: boolean;
   removed: boolean;
 }
 
@@ -19,6 +20,7 @@ export interface TileData {
   r: number;
   dir: Direction;
   hits?: number;
+  isLocked?: boolean;
 }
 
 export interface LevelData {
@@ -35,6 +37,7 @@ export interface LevelData {
 export interface LevelMetrics {
   tileCount: number;
   iceTileCount: number;
+  lockedTileCount: number;
   startLegalMoves: number;
   shortestSolutionLength: number;
   avgBranch: number;
@@ -68,4 +71,15 @@ export interface PlayerProgress {
   soundEnabled: boolean;
   hapticEnabled: boolean;
   coins: number;
+}
+
+// Difficulty tier configuration
+export interface DifficultyConfig {
+  levelRange: [number, number];
+  numIslands: number;
+  tilesPerIslandBase: number;
+  tilesPerIslandScale: number;
+  lockChance: number;
+  hasVoids: boolean;
+  bridgeWidth: number;
 }

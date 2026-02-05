@@ -1,0 +1,164 @@
+To make Level 300 truly legendary, we will introduce Portal Hexes. This creates "non-local" difficulty—rotating a hex on one side of the screen triggers a rotation on a completely different island.
+This is the ultimate "gap-closer" for your Replit project. I have integrated the Scaling Logic, Chain Reactions, and Portals into one final, polished App.js structure.
+The Final "Pro" Level Logic
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, Dimensions } from 'react-native';
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const HEX_SIZE = 42;
+
+// --- 1. THE PHYSICS ENGINE ---
+const GameLogic = {
+  // Finds neighbors + handles Portals
+  getAffectedTiles: (target, allTiles) => {
+    return allTiles.filter(tile => {
+      // Standard Neighbor Check (Distance = 1)
+      const dq = Math.abs(target.q - tile.q);
+      const dr = Math.abs(target.r - tile.r);
+      const ds = Math.abs((target.q + target.r) - (tile.q + tile.r));
+      const isNeighbor = (dq <= 1 && dr <= 1 && ds <= 1 && tile !== target);
+
+      // Portal Check (Level 200+)
+      // If target is a Portal, it also affects its "Twin" Portal elsewhere
+      const isPortalTwin = (target.type === 'portal' && tile.type === 'portal' && tile !== target);
+
+      return isNeighbor || isPortalTwin;
+    });
+  },
+
+  applyMove: (target, allTiles, isShuffling = false) => {
+    if (target.isLocked && !isShuffling) return allTiles;
+
+    const affected = GameLogic.getAffectedTiles(target, allTiles);
+    
+    return allTiles.map(tile => {
+      if (tile.id === target.id) {
+        return { ...tile, rotation: (tile.rotation + 60) % 360 };
+      }
+      if (affected.find(a => a.id === tile.id) && !tile.isLocked) {
+        // Neighbors/Twins rotate counter-clockwise (-60)
+        return { ...tile, rotation: (tile.rotation - 60 + 360) % 360 };
+      }
+      return tile;
+    });
+  }
+};
+
+// --- 2. THE PROGRESSIVE GENERATOR ---
+const generateLevelData = (level) => {
+  const grid = new Map();
+  
+  // Difficulty parameters
+  const islandCount = level < 100 ? 2 : 3;
+  const tilesPerIsland = 6 + Math.floor(level / 12);
+  const lockChance = Math.min(0.2, level / 500);
+
+  const createIsland = (startQ, startR, type = 'standard') => {
+    let q = startQ, r = startR;
+    for (let i = 0; i < tilesPerIsland; i++) {
+      const id = `${q},${r}`;
+      if (!grid.has(id)) {
+        grid.set(id, { 
+          id, q, r, rotation: 0, targetRotation: 0, 
+          type, isLocked: Math.random() < lockChance 
+        });
+      }
+      const dir = [{q:1,r:0},{q:-1,r:0},{q:0,r:1},{q:0,r:-1},{q:1,r:-1},{q:-1,r:1}][Math.floor(Math.random()*6)];
+      q += dir.q; r += dir.r;
+    }
+  };
+
+  // Build Islands
+  createIsland(-4, 2);
+  createIsland(4, -2);
+  if (level > 200) createIsland(0, -5, 'portal'); // Adds a portal island at high levels
+
+  // Build Bridge
+  for (let q = -3; q <= 3; q++) {
+    const id = `${q},0`;
+    grid.set(id, { id, q, r: 0, rotation: 0, targetRotation: 0, type: 'bridge', isLocked: false });
+  }
+
+  let tiles = Array.from(grid.values());
+
+  // SCRAMBLE (The Complexity)
+  for (let i = 0; i < 20 + level; i++) {
+    const randomTile = tiles[Math.floor(Math.random() * tiles.length)];
+    tiles = GameLogic.applyMove(randomTile, tiles, true);
+  }
+  return tiles;
+};
+
+// --- 3. UI & COMPONENT ---
+export default function App() {
+  const [level, setLevel] = useState(1);
+  const [tiles, setTiles] = useState([]);
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    const data = generateLevelData(level);
+    setTiles(data);
+    // Dynamic Scale
+    const qs = data.map(t => t.q);
+    const span = Math.max(...qs) - Math.min(...qs);
+    setZoom(span > 6 ? 7 / span : 1);
+  }, [level]);
+
+  const onTilePress = (tile) => {
+    const next = GameLogic.applyMove(tile, tiles);
+    setTiles(next);
+    if (next.every(t => t.rotation % 360 === t.targetRotation % 360)) {
+      setTimeout(() => setLevel(prev => prev + 1), 800);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.lvlText}>LVL {level}</Text>
+      <View style={styles.board}>
+        {tiles.map(tile => {
+          const x = (HEX_SIZE * zoom) * (Math.sqrt(3) * tile.q + (Math.sqrt(3)/2) * tile.r);
+          const y = (HEX_SIZE * zoom) * (1.5 * tile.r);
+          
+          return (
+            <TouchableOpacity 
+              key={tile.id}
+              onPress={() => onTilePress(tile)}
+              style={[styles.hex, {
+                left: SCREEN_WIDTH/2 + x - (HEX_SIZE*zoom)/2,
+                top: SCREEN_HEIGHT/2 + y - (HEX_SIZE*zoom)/2,
+                width: HEX_SIZE * zoom,
+                height: HEX_SIZE * zoom,
+                backgroundColor: tile.isLocked ? '#222' : tile.type === 'portal' ? '#8A2BE2' : '#00D2FF',
+                transform: [{ rotate: `${tile.rotation}deg` }]
+              }]}
+            >
+              <Text style={{color: 'white', fontSize: 18 * zoom}}>↑</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#0F0F1E', alignItems: 'center' },
+  lvlText: { marginTop: 60, color: '#FFF', fontSize: 32, fontWeight: '900' },
+  board: { flex: 1, width: '100%' },
+  hex: {
+    position: 'absolute',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)'
+  }
+});
+
+Why this works for all 300 levels:
+ * Complexity Growth: The number of shuffle moves increases linearly with the level (20 + level), making the "knot" harder to untie.
+ * Portal Mechanic (Level 200+): Purple tiles act as twins. Tap one, and the other spins. This makes the puzzle "non-linear," which is the hallmark of professional puzzle games.
+ * The Bridge Bottleneck: Because all islands are connected by a thin bridge, the player must solve the bridge perfectly or the entire "flow" of the circuit is broken.
+ * Auto-Zoom: Your UI won't break. As the islands expand, the zoom variable automatically shrinks the tiles to keep the whole puzzle on the screen.
+Would you like me to add a "Level Skip" feature for debugging so you can jump straight to Level 300 and test the Portal logic yourself?

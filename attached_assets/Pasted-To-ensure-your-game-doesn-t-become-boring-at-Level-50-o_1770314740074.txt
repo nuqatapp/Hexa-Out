@@ -1,0 +1,98 @@
+To ensure your game doesn't become boring at Level 50 or remain too easy at Level 300, we need to implement Mathematical Scaling. Difficulty in a puzzle game is a combination of State Space (how many combinations exist) and Entropy (how "scrambled" it is).
+I have refined the generator to include four dynamic difficulty tiers. This ensures that as the player progresses, the board's physical structure and the logic rules actually change.
+The "Pro" Difficulty Curve (Levels 1-300)
+| Level Range | Grid Type | Logic Complexity | Obstacles |
+|---|---|---|---|
+| 1 - 20 | Single Cluster | Simple Click | None |
+| 21 - 70 | Two Small Islands | Chain Reaction (Neighbors move) | 5% Locked Tiles |
+| 71 - 150 | Asymmetrical "Snake" | Strong Chain Reaction | 15% Locked Tiles |
+| 151 - 300 | Triple Island | Multi-Neighbor Influence | 25% Locked + "Voids" |
+The Refined Comprehensive Generator
+Replace your previous generateLevel with this logic to ensure a smooth curve:
+const generateDifficultyAdjustedLevel = (level) => {
+  const grid = new Map();
+  
+  // 1. DYNAMIC SCALING PARAMETERS
+  const numIslands = level < 150 ? 2 : 3;
+  const tilesPerIsland = 5 + Math.floor(level / 10);
+  const lockChance = Math.min(0.25, level / 1000); 
+  const shuffleIntensity = 10 + Math.floor(level / 2);
+
+  const addIrregularIsland = (startQ, startR, size) => {
+    let q = startQ, r = startR;
+    for (let i = 0; i < size; i++) {
+      const key = `${q},${r}`;
+      if (!grid.has(key)) {
+        grid.set(key, { 
+          q, r, 
+          rotation: 0, 
+          targetRotation: 0, 
+          isLocked: Math.random() < lockChance 
+        });
+      }
+      // Pick a neighbor direction randomly for the "Random Walk"
+      const dir = NEIGHBORS[Math.floor(Math.random() * 6)];
+      q += dir.q; r += dir.r;
+    }
+  };
+
+  // 2. BOARD ARCHITECTURE
+  if (level < 20) {
+    // Beginner: One central cluster
+    addIrregularIsland(0, 0, 7 + level);
+  } else {
+    // Pro: Multi-island layout
+    addIrregularIsland(-5, 2, tilesPerIsland); // Island A
+    addIrregularIsland(5, -2, tilesPerIsland); // Island B
+    if (level > 150) addIrregularIsland(0, -6, tilesPerIsland); // Island C (Extreme)
+    
+    // Bridge them together
+    for (let q = -4; q <= 4; q++) {
+      grid.set(`${q},0`, { q, r: 0, rotation: 0, targetRotation: 0, isLocked: false });
+    }
+  }
+
+  let tiles = Array.from(grid.values());
+
+  // 3. ENTROPY (The Scramble)
+  // We use the Chain Reaction logic to scramble. 
+  // Higher level = more "moves" away from the solution.
+  for (let i = 0; i < shuffleIntensity; i++) {
+    const reachableTiles = tiles.filter(t => !t.isLocked);
+    const randomHex = reachableTiles[Math.floor(Math.random() * reachableTiles.length)];
+    tiles = applyChainReactionLogic(randomHex, tiles, true);
+  }
+
+  return tiles;
+};
+
+Critical Code Fix: The "Neighbor Physics"
+In your handlePress function, the difficulty comes from the Counter-Rotation. To make the game hard, the neighbors must rotate in the opposite direction of the tile clicked. This prevents the player from solving tiles one-by-one.
+const applyChainReactionLogic = (target, allTiles, isShuffling = false) => {
+  if (target.isLocked && !isShuffling) return allTiles;
+
+  return allTiles.map(tile => {
+    const dq = Math.abs(target.q - tile.q);
+    const dr = Math.abs(target.r - tile.r);
+    const ds = Math.abs((target.q + target.r) - (tile.q + tile.r));
+    const isNeighbor = (dq <= 1 && dr <= 1 && ds <= 1);
+
+    if (tile.q === target.q && tile.r === target.r) {
+      // Main tile: +60 degrees
+      return { ...tile, rotation: (tile.rotation + 60) % 360 };
+    } else if (isNeighbor && !tile.isLocked) {
+      // Neighbors: -60 degrees (The difficulty multiplier)
+      return { ...tile, rotation: (tile.rotation - 60 + 360) % 360 };
+    }
+    return tile;
+  });
+};
+
+Checklist for Replit Implementation:
+ * State Synchronization: Ensure that your setTiles call uses the array returned by applyChainReactionLogic.
+ * The "Void" Effect: For levels 200+, don't bridge all islands. Leave one island reachable only by a "teleport" or a very thin single-tile path.
+ * Visual Feedback: Locked tiles (grey/dark) must look unmovable. When a tile is clicked, briefly highlight its neighbors so the player sees the chain reaction happening.
+How this scales to Level 300:
+ * Complexity: By level 300, the shuffleIntensity is 160. This means the board is so "entangled" that moving one tile on the left island might affect the bridge leading to the right island.
+ * Visual Growth: The player will start with 7 hexes (Level 1) and end with over 40-50 hexes in a messy, "circuit-board" shape (Level 300).
+Would you like me to write the code for the "Teleport" hexes that link two disconnected islands for the Level 200+ extreme difficulty?
