@@ -13,6 +13,7 @@ interface HexBoardProps {
   gameState: GameState;
   onTilePress: (tileId: string) => void;
   exitingTileId: string | null;
+  bumpingTileId?: string | null;
   hintedTileId?: string | null;
 }
 
@@ -20,6 +21,7 @@ export function HexBoard({
   gameState,
   onTilePress,
   exitingTileId,
+  bumpingTileId,
   hintedTileId,
 }: HexBoardProps) {
   const { width: screenWidth } = Dimensions.get("window");
@@ -94,6 +96,7 @@ export function HexBoard({
         {gameState.tiles.map((tile) => {
           if (tile.removed) return null;
           if (tile.id === exitingTileId) return null;
+          if (tile.id === bumpingTileId) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
@@ -113,6 +116,7 @@ export function HexBoard({
         {gameState.tiles.map((tile) => {
           if (tile.removed) return null;
           if (tile.id === exitingTileId) return null;
+          if (tile.id === bumpingTileId) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
@@ -137,11 +141,25 @@ export function HexBoard({
       </View>
       {exitingTileId ? (
         <TileView
-          key={exitingTileId}
+          key={`exit-${exitingTileId}`}
           tile={gameState.tilesById.get(exitingTileId)!}
           hexSize={hexSize}
           canMove={true}
           isExiting={true}
+          isHinted={false}
+          boardScale={scale}
+          boardOffsetX={offsetX}
+          boardOffsetY={offsetY}
+        />
+      ) : null}
+      {bumpingTileId ? (
+        <TileView
+          key={`bump-${bumpingTileId}`}
+          tile={gameState.tilesById.get(bumpingTileId)!}
+          hexSize={hexSize}
+          canMove={false}
+          isExiting={false}
+          isBumping={true}
           isHinted={false}
           boardScale={scale}
           boardOffsetX={offsetX}

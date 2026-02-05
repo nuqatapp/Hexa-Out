@@ -40,6 +40,7 @@ interface TileViewProps {
   hexSize: number;
   canMove: boolean;
   isExiting: boolean;
+  isBumping?: boolean;
   isHinted?: boolean;
   onPress?: () => void;
   boardScale: number;
@@ -53,11 +54,16 @@ function getTileColor(tileId: string, direction: Direction) {
   return TileColors[index];
 }
 
+const BUMP_FORWARD_DURATION = 140;
+const BUMP_BACK_DURATION = 180;
+const BUMP_DISTANCE = 14;
+
 export function TileView({
   tile,
   hexSize,
   canMove,
   isExiting,
+  isBumping = false,
   isHinted = false,
   onPress,
   boardScale,
@@ -100,13 +106,39 @@ export function TileView({
         duration: GameSizes.exitDuration,
         easing: Easing.out(Easing.quad),
       });
+    } else if (isBumping) {
+      const dir = DIRECTIONS[tile.dir];
+      const bumpX = dir.q * BUMP_DISTANCE;
+      const bumpY = dir.r * BUMP_DISTANCE * 0.866;
+
+      translateX.value = withSequence(
+        withTiming(bumpX, {
+          duration: BUMP_FORWARD_DURATION,
+          easing: Easing.out(Easing.quad),
+        }),
+        withTiming(0, {
+          duration: BUMP_BACK_DURATION,
+          easing: Easing.in(Easing.quad),
+        })
+      );
+
+      translateY.value = withSequence(
+        withTiming(bumpY, {
+          duration: BUMP_FORWARD_DURATION,
+          easing: Easing.out(Easing.quad),
+        }),
+        withTiming(0, {
+          duration: BUMP_BACK_DURATION,
+          easing: Easing.in(Easing.quad),
+        })
+      );
     } else {
       translateX.value = 0;
       translateY.value = 0;
       opacity.value = 1;
       scale.value = 1;
     }
-  }, [isExiting, tile.dir, translateX, translateY, opacity, scale]);
+  }, [isExiting, isBumping, tile.dir, translateX, translateY, opacity, scale]);
 
   useEffect(() => {
     if (isHinted) {

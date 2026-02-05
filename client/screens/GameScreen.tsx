@@ -10,6 +10,8 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { HexBoard } from "@/components/HexBoard";
 import { GameHUD } from "@/components/GameHUD";
+import { LivesDisplay } from "@/components/LivesDisplay";
+import { GameOverOverlay } from "@/components/GameOverOverlay";
 import { useTheme } from "@/hooks/useTheme";
 import { useGameState } from "@/hooks/useGameState";
 import { useProgress } from "@/hooks/useProgress";
@@ -53,6 +55,9 @@ export default function GameScreen() {
     canUndo,
     isStuck,
     exitingTileId,
+    lives,
+    bumpingTileId,
+    isGameOver,
   } = useGameState({
     levelId,
     onWin: handleWin,
@@ -104,6 +109,10 @@ export default function GameScreen() {
         <ThemedText style={styles.movesLabel}>Moves: {gameState.moveCount}</ThemedText>
       </View>
 
+      <View style={[styles.livesContainer, { top: insets.top + Spacing.md }]}>
+        <LivesDisplay lives={lives} />
+      </View>
+
       <View
         style={[
           styles.content,
@@ -124,10 +133,13 @@ export default function GameScreen() {
             gameState={gameState}
             onTilePress={handleTilePress}
             exitingTileId={exitingTileId}
+            bumpingTileId={bumpingTileId}
             hintedTileId={hintedTileId}
           />
         </View>
       </View>
+
+      {isGameOver ? <GameOverOverlay onRestart={handleRestart} /> : null}
 
       <LinearGradient
         colors={[theme.footerGradientStart, theme.footerGradientEnd]}
@@ -179,6 +191,11 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: "center",
     zIndex: 5,
+  },
+  livesContainer: {
+    position: "absolute",
+    right: Spacing.lg,
+    zIndex: 10,
   },
   levelLabel: {
     fontSize: 12,
