@@ -1,5 +1,5 @@
 import React from "react";
-import { G, Path, Circle, Defs, RadialGradient, Stop, Line } from "react-native-svg";
+import { G, Path, Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { hexagonPath, directionAngle } from "@/game/hexMath";
 import { Tile } from "@/game/types";
 import { TileColors } from "@/constants/theme";
@@ -12,9 +12,12 @@ interface TileSvgProps {
   isHinted?: boolean;
 }
 
-function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean) {
+function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean, isPortal: boolean) {
   if (isLocked) {
-    return { fill: "#4B5563", shadow: "#1F2937" }; // Dark grey for locked
+    return { fill: "#4B5563", shadow: "#1F2937" };
+  }
+  if (isPortal) {
+    return { fill: "#A855F7", shadow: "#7C3AED" };
   }
   if (isIce) {
     return { fill: "#67E8F9", shadow: "#0891B2" };
@@ -89,10 +92,25 @@ function getLockIcon(cx: number, cy: number, size: number): React.ReactNode {
   );
 }
 
+function getPortalIcon(cx: number, cy: number, size: number, rotation: number): React.ReactNode {
+  const s = size * 0.3;
+  return (
+    <G transform={`rotate(${rotation}, ${cx}, ${cy})`}>
+      <Circle cx={cx} cy={cy} r={s * 0.6} fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth={2} />
+      <Circle cx={cx} cy={cy} r={s * 0.3} fill="rgba(255,255,255,0.6)" />
+      <Path
+        d={`M ${cx + s * 0.5} ${cy} L ${cx + s * 0.8} ${cy - s * 0.15} L ${cx + s * 0.8} ${cy + s * 0.15} Z`}
+        fill="rgba(255,255,255,0.9)"
+      />
+    </G>
+  );
+}
+
 export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) {
   const isIce = tile.hits > 1;
   const isLocked = tile.isLocked;
-  const tileColor = getTileColor(tile.id, tile.dir, isIce, isLocked);
+  const isPortal = !!tile.portalId;
+  const tileColor = getTileColor(tile.id, tile.dir, isIce, isLocked, isPortal);
   const rotation = directionAngle(tile.dir);
   
   const shadowHexPath = hexagonPath(cx, cy + 3, size * 0.9);
@@ -102,34 +120,38 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) 
   const fillColor = isHinted ? "#FBBF24" : tileColor.fill;
   const shadowColor = isHinted ? "#D97706" : tileColor.shadow;
   
-  const gradientId = `ice-${tile.id}`;
-  const lockedGradientId = `locked-${tile.id}`;
+  const gradientId = `tile-grad-${tile.id}`;
 
   return (
     <G>
-      {isIce && !isLocked && (
-        <Defs>
+      <Defs>
+        {isIce && !isLocked && !isPortal && (
           <RadialGradient id={gradientId} cx="30%" cy="30%">
             <Stop offset="0%" stopColor="#A5F3FC" />
             <Stop offset="70%" stopColor="#67E8F9" />
             <Stop offset="100%" stopColor="#22D3EE" />
           </RadialGradient>
-        </Defs>
-      )}
-      {isLocked && (
-        <Defs>
-          <RadialGradient id={lockedGradientId} cx="50%" cy="50%">
+        )}
+        {isLocked && (
+          <RadialGradient id={gradientId} cx="50%" cy="50%">
             <Stop offset="0%" stopColor="#6B7280" />
             <Stop offset="100%" stopColor="#374151" />
           </RadialGradient>
-        </Defs>
-      )}
+        )}
+        {isPortal && (
+          <RadialGradient id={gradientId} cx="30%" cy="30%">
+            <Stop offset="0%" stopColor="#C084FC" />
+            <Stop offset="50%" stopColor="#A855F7" />
+            <Stop offset="100%" stopColor="#7C3AED" />
+          </RadialGradient>
+        )}
+      </Defs>
       <Path d={shadowHexPath} fill={shadowColor} />
       <Path 
         d={hexPath} 
-        fill={isLocked ? `url(#${lockedGradientId})` : (isIce ? `url(#${gradientId})` : fillColor)} 
+        fill={(isLocked || isIce || isPortal) ? `url(#${gradientId})` : fillColor} 
       />
-      {isIce && !isLocked && (
+      {isIce && !isLocked && !isPortal && (
         <>
           <Circle cx={cx - size * 0.25} cy={cy - size * 0.15} r={size * 0.06} fill="rgba(255,255,255,0.6)" />
           <Circle cx={cx + size * 0.2} cy={cy + size * 0.12} r={size * 0.04} fill="rgba(255,255,255,0.4)" />
@@ -141,8 +163,16 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) 
           />
         </>
       )}
+      {isPortal && (
+        <>
+          <Circle cx={cx - size * 0.2} cy={cy - size * 0.2} r={size * 0.05} fill="rgba(255,255,255,0.5)" />
+          <Circle cx={cx + size * 0.15} cy={cy + size * 0.1} r={size * 0.03} fill="rgba(255,255,255,0.3)" />
+        </>
+      )}
       {isLocked ? (
         getLockIcon(cx, cy, size)
+      ) : isPortal ? (
+        getPortalIcon(cx, cy, size, rotation)
       ) : (
         <G transform={`rotate(${rotation}, ${cx}, ${cy})`}>
           <Path d={arrowPath} fill="#FFFFFF" />

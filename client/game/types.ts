@@ -13,6 +13,7 @@ export interface Tile {
   hits: number;
   isLocked: boolean;
   removed: boolean;
+  portalId?: string; // Portal tiles share the same portalId - they exit together
 }
 
 export interface TileData {
@@ -21,6 +22,7 @@ export interface TileData {
   dir: Direction;
   hits?: number;
   isLocked?: boolean;
+  portalId?: string;
 }
 
 export interface LevelData {
@@ -38,6 +40,7 @@ export interface LevelMetrics {
   tileCount: number;
   iceTileCount: number;
   lockedTileCount: number;
+  portalPairCount: number;
   startLegalMoves: number;
   shortestSolutionLength: number;
   avgBranch: number;

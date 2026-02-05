@@ -14,6 +14,7 @@ export function initializeLevel(level: LevelData): GameState {
     hits: t.hits ?? 1,
     isLocked: t.isLocked ?? false,
     removed: false,
+    portalId: t.portalId,
   }));
 
   const tilesById = new Map<string, Tile>();
@@ -82,6 +83,24 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
     return null;
   }
 
+  // Portal tile logic: all tiles with the same portalId must be able to exit
+  const portalTiles: Tile[] = [];
+  if (tile.portalId) {
+    for (const t of state.tiles) {
+      if (t.portalId === tile.portalId && !t.removed) {
+        portalTiles.push(t);
+      }
+    }
+    // Check if ALL portal twins can exit
+    for (const pt of portalTiles) {
+      const ptResult = canTileExit(pt, state.boardCells, state.occupancy);
+      if (!ptResult.success) {
+        return null; // Cannot move - a portal twin is blocked
+      }
+    }
+  }
+
+  // Handle ice tiles (hits > 1) - only crack the tapped tile, not portal twins
   if (tile.hits > 1) {
     const newTile = { ...tile, hits: tile.hits - 1 };
     const newTiles = state.tiles.map((t) =>
@@ -100,15 +119,23 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
     };
   }
 
+  // Remove the tile (and portal twins if applicable)
+  const tilesToRemove = tile.portalId ? portalTiles : [tile];
+  
   const newOccupancy = new Map(state.occupancy);
-  newOccupancy.delete(hexKey(tile.q, tile.r));
+  for (const t of tilesToRemove) {
+    newOccupancy.delete(hexKey(t.q, t.r));
+  }
 
+  const removeIds = new Set(tilesToRemove.map(t => t.id));
   const newTiles = state.tiles.map((t) =>
-    t.id === tileId ? { ...t, removed: true } : t
+    removeIds.has(t.id) ? { ...t, removed: true } : t
   );
 
   const newTilesById = new Map(state.tilesById);
-  newTilesById.set(tileId, { ...tile, removed: true });
+  for (const t of tilesToRemove) {
+    newTilesById.set(t.id, { ...t, removed: true });
+  }
 
   const remainingTiles = newTiles.filter((t) => !t.removed && !t.isLocked);
   const isWon = remainingTiles.length === 0;
