@@ -14,6 +14,7 @@ interface HexBoardProps {
   onTilePress: (tileId: string) => void;
   exitingTileId: string | null;
   bumpingTileId?: string | null;
+  crackingTileId?: string | null;
   hintedTileId?: string | null;
 }
 
@@ -22,6 +23,7 @@ export function HexBoard({
   onTilePress,
   exitingTileId,
   bumpingTileId,
+  crackingTileId,
   hintedTileId,
 }: HexBoardProps) {
   const { width: screenWidth } = Dimensions.get("window");
@@ -76,6 +78,8 @@ export function HexBoard({
     return movable;
   }, [gameState]);
 
+  const animatingTileIds = new Set([exitingTileId, bumpingTileId, crackingTileId].filter(Boolean));
+
   return (
     <View style={[styles.container, { width: boardSize, height: boardSize }]}>
       <Svg width={boardSize} height={boardSize}>
@@ -95,8 +99,7 @@ export function HexBoard({
         })}
         {gameState.tiles.map((tile) => {
           if (tile.removed) return null;
-          if (tile.id === exitingTileId) return null;
-          if (tile.id === bumpingTileId) return null;
+          if (animatingTileIds.has(tile.id)) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
@@ -115,8 +118,7 @@ export function HexBoard({
       <View style={styles.tilesLayer}>
         {gameState.tiles.map((tile) => {
           if (tile.removed) return null;
-          if (tile.id === exitingTileId) return null;
-          if (tile.id === bumpingTileId) return null;
+          if (animatingTileIds.has(tile.id)) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
@@ -139,7 +141,7 @@ export function HexBoard({
           );
         })}
       </View>
-      {exitingTileId ? (
+      {exitingTileId && gameState.tilesById.get(exitingTileId) ? (
         <TileView
           key={`exit-${exitingTileId}`}
           tile={gameState.tilesById.get(exitingTileId)!}
@@ -152,7 +154,7 @@ export function HexBoard({
           boardOffsetY={offsetY}
         />
       ) : null}
-      {bumpingTileId ? (
+      {bumpingTileId && gameState.tilesById.get(bumpingTileId) ? (
         <TileView
           key={`bump-${bumpingTileId}`}
           tile={gameState.tilesById.get(bumpingTileId)!}
@@ -160,6 +162,20 @@ export function HexBoard({
           canMove={false}
           isExiting={false}
           isBumping={true}
+          isHinted={false}
+          boardScale={scale}
+          boardOffsetX={offsetX}
+          boardOffsetY={offsetY}
+        />
+      ) : null}
+      {crackingTileId && gameState.tilesById.get(crackingTileId) ? (
+        <TileView
+          key={`crack-${crackingTileId}`}
+          tile={gameState.tilesById.get(crackingTileId)!}
+          hexSize={hexSize}
+          canMove={true}
+          isExiting={false}
+          isCracking={true}
           isHinted={false}
           boardScale={scale}
           boardOffsetX={offsetX}

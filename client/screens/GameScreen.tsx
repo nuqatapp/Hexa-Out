@@ -70,6 +70,7 @@ export default function GameScreen() {
     exitingTileId,
     lives,
     bumpingTileId,
+    crackingTileId,
     isGameOver,
     livesLostThisLevel,
   } = useGameState({
@@ -183,6 +184,7 @@ export default function GameScreen() {
             onTilePress={handleTilePress}
             exitingTileId={exitingTileId}
             bumpingTileId={bumpingTileId}
+            crackingTileId={crackingTileId}
             hintedTileId={hintedTileId}
           />
         </View>

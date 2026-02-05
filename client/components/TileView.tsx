@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path } from "react-native-svg";
+import Svg, { G, Path, Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -35,12 +35,30 @@ function getArrowPath(size: number): string {
   `;
 }
 
+function getIceCrackPath(size: number): string {
+  const s = size * 0.6;
+  return `
+    M 0 ${-s * 0.8}
+    L ${s * 0.15} ${-s * 0.4}
+    L ${s * 0.4} ${-s * 0.3}
+    M ${s * 0.15} ${-s * 0.4}
+    L ${-s * 0.1} 0
+    L ${s * 0.2} ${s * 0.3}
+    M ${-s * 0.1} 0
+    L ${-s * 0.35} ${s * 0.2}
+    L ${-s * 0.2} ${s * 0.6}
+    M ${-s * 0.35} ${s * 0.2}
+    L ${-s * 0.5} ${-s * 0.1}
+  `;
+}
+
 interface TileViewProps {
   tile: Tile;
   hexSize: number;
   canMove: boolean;
   isExiting: boolean;
   isBumping?: boolean;
+  isCracking?: boolean;
   isHinted?: boolean;
   onPress?: () => void;
   boardScale: number;
@@ -48,7 +66,13 @@ interface TileViewProps {
   boardOffsetY: number;
 }
 
-function getTileColor(tileId: string, direction: Direction) {
+function getTileColor(tileId: string, direction: Direction, isIce: boolean) {
+  if (isIce) {
+    return {
+      fill: "#67E8F9",
+      shadow: "#0891B2",
+    };
+  }
   const hash = tileId.split('_').pop() || '0';
   const index = (parseInt(hash, 10) + direction) % TileColors.length;
   return TileColors[index];
@@ -57,6 +81,7 @@ function getTileColor(tileId: string, direction: Direction) {
 const BUMP_FORWARD_DURATION = 140;
 const BUMP_BACK_DURATION = 180;
 const BUMP_DISTANCE = 14;
+const CRACK_DURATION = 400;
 
 export function TileView({
   tile,
@@ -64,6 +89,7 @@ export function TileView({
   canMove,
   isExiting,
   isBumping = false,
+  isCracking = false,
   isHinted = false,
   onPress,
   boardScale,
@@ -77,8 +103,10 @@ export function TileView({
   const translateY = useSharedValue(0);
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
+  const crackOpacity = useSharedValue(0);
 
-  const tileColor = useMemo(() => getTileColor(tile.id, tile.dir), [tile.id, tile.dir]);
+  const isIce = tile.hits > 1;
+  const tileColor = useMemo(() => getTileColor(tile.id, tile.dir, isIce), [tile.id, tile.dir, isIce]);
 
   useEffect(() => {
     if (isExiting) {
@@ -106,6 +134,17 @@ export function TileView({
         duration: GameSizes.exitDuration,
         easing: Easing.out(Easing.quad),
       });
+    } else if (isCracking) {
+      crackOpacity.value = withSequence(
+        withTiming(1, { duration: 100 }),
+        withTiming(1, { duration: 200 }),
+        withTiming(0, { duration: 100 })
+      );
+      scale.value = withSequence(
+        withTiming(1.05, { duration: 100 }),
+        withTiming(0.95, { duration: 150 }),
+        withTiming(1, { duration: 150 })
+      );
     } else if (isBumping) {
       const dir = DIRECTIONS[tile.dir];
       const bumpX = dir.q * BUMP_DISTANCE;
@@ -137,8 +176,9 @@ export function TileView({
       translateY.value = 0;
       opacity.value = 1;
       scale.value = 1;
+      crackOpacity.value = 0;
     }
-  }, [isExiting, isBumping, tile.dir, translateX, translateY, opacity, scale]);
+  }, [isExiting, isBumping, isCracking, tile.dir, translateX, translateY, opacity, scale, crackOpacity]);
 
   useEffect(() => {
     if (isHinted) {
@@ -167,6 +207,7 @@ export function TileView({
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
   const rotation = directionAngle(tile.dir);
   const arrowPath = getArrowPath(tileSize);
+  const crackPath = getIceCrackPath(tileSize);
 
   const screenX = pixelX * boardScale + boardOffsetX;
   const screenY = pixelY * boardScale + boardOffsetY;
@@ -198,14 +239,33 @@ export function TileView({
           height={tileScreenSize}
           viewBox={`${-tileSize * 1.1} ${-tileSize * 1.1} ${tileSize * 2.2} ${tileSize * 2.2}`}
         >
+          <Defs>
+            <RadialGradient id="iceGradient" cx="30%" cy="30%">
+              <Stop offset="0%" stopColor="#A5F3FC" />
+              <Stop offset="70%" stopColor="#67E8F9" />
+              <Stop offset="100%" stopColor="#22D3EE" />
+            </RadialGradient>
+          </Defs>
           <Path
             d={shadowHexPath}
             fill={shadowColor}
           />
           <Path
             d={hexPath}
-            fill={fillColor}
+            fill={isIce ? "url(#iceGradient)" : fillColor}
           />
+          {isIce && (
+            <>
+              <Circle cx={-tileSize * 0.3} cy={-tileSize * 0.2} r={tileSize * 0.08} fill="rgba(255,255,255,0.6)" />
+              <Circle cx={tileSize * 0.25} cy={tileSize * 0.15} r={tileSize * 0.05} fill="rgba(255,255,255,0.4)" />
+              <Path
+                d={crackPath}
+                stroke="rgba(255,255,255,0.5)"
+                strokeWidth={1.5}
+                fill="none"
+              />
+            </>
+          )}
           <G transform={`rotate(${rotation})`}>
             <Path d={arrowPath} fill="#FFFFFF" />
           </G>

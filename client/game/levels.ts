@@ -1,23 +1,17 @@
-import { LevelData, Direction } from "./types";
-import rankedLevels from "./levels_300_ranked.json";
+import { LevelData, LevelMetrics, Direction } from "./types";
+import { validateFullBoard } from "./rules";
 
 const D = (n: number): Direction => n as Direction;
 
-export interface LevelMetrics {
-  tileCount: number;
-  startLegalMoves: number;
-  avgBranch: number;
-  forcedFraction: number;
-}
-
-interface RankedLevel {
-  id: string;
-  name: string;
-  tier: number;
-  boardRadius: number;
-  tiles: { q: number; r: number; dir: number }[];
-  shortestMoves: number;
-  metrics: LevelMetrics;
+let rankedLevels: any[] = [];
+try {
+  rankedLevels = require("./levels_300_full_ranked.json");
+} catch {
+  try {
+    rankedLevels = require("./levels_300_ranked.json");
+  } catch {
+    rankedLevels = [];
+  }
 }
 
 const tutorialLevels: LevelData[] = [
@@ -142,25 +136,39 @@ const tutorialLevels: LevelData[] = [
   },
 ];
 
-function convertRankedLevel(ranked: RankedLevel): LevelData {
+interface RankedLevelData {
+  id: number | string;
+  radius?: number;
+  boardRadius?: number;
+  tiles: Array<{ q: number; r: number; dir: number; hits?: number }>;
+  shortestMoves: number;
+  metrics?: LevelMetrics;
+}
+
+function convertRankedLevel(ranked: RankedLevelData, index: number): LevelData {
+  const radius = ranked.radius ?? ranked.boardRadius ?? 1;
   return {
-    id: ranked.id,
-    name: ranked.name,
-    tier: ranked.tier,
-    boardRadius: ranked.boardRadius,
+    id: `level_${index + 1}`,
+    name: `Level ${index + 1}`,
+    tier: Math.ceil((index + 1) / 50),
+    boardRadius: radius,
     tiles: ranked.tiles.map((t) => ({
       q: t.q,
       r: t.r,
       dir: t.dir as Direction,
+      hits: t.hits,
     })),
     shortestMoves: ranked.shortestMoves,
   };
 }
 
-const mainLevels: LevelData[] = (rankedLevels as RankedLevel[]).map(convertRankedLevel);
+const mainLevels: LevelData[] = (rankedLevels as RankedLevelData[]).map(convertRankedLevel);
+
 const metricsMap = new Map<string, LevelMetrics>();
-(rankedLevels as RankedLevel[]).forEach((l) => {
-  metricsMap.set(l.id, l.metrics);
+(rankedLevels as RankedLevelData[]).forEach((l, i) => {
+  if (l.metrics) {
+    metricsMap.set(`level_${i + 1}`, l.metrics);
+  }
 });
 
 export const allLevels: LevelData[] = [...tutorialLevels, ...mainLevels];
@@ -216,15 +224,29 @@ export function logLevelMetrics(levelId: string): void {
     return;
   }
   
+  const validation = validateFullBoard(level);
+  const iceTileCount = level.tiles.filter(t => (t.hits ?? 1) > 1).length;
+  
   console.log(`[DEV] Level ${idx + 1}: ${level.name}`);
-  console.log(`  Board: r=${level.boardRadius}, tiles=${level.tiles.length}`);
+  console.log(`  Board: r=${level.boardRadius}, tiles=${level.tiles.length}, ice=${iceTileCount}`);
   console.log(`  Optimal: ${level.shortestMoves} moves`);
+  console.log(`  Full board: ${validation.valid ? "YES" : "NO"}`);
+  
+  if (!validation.valid) {
+    if (validation.missingCells.length > 0) {
+      console.warn(`  Missing cells: ${validation.missingCells.join(", ")}`);
+    }
+    if (validation.duplicateCells.length > 0) {
+      console.warn(`  Duplicate cells: ${validation.duplicateCells.join(", ")}`);
+    }
+  }
   
   if (metrics) {
     console.log(`  Metrics:`);
     console.log(`    startLegalMoves: ${metrics.startLegalMoves}`);
     console.log(`    avgBranch: ${metrics.avgBranch}`);
     console.log(`    forcedFraction: ${(metrics.forcedFraction * 100).toFixed(0)}%`);
+    console.log(`    iceTileCount: ${metrics.iceTileCount}`);
   }
 }
 
