@@ -84,6 +84,25 @@ export function useGameState({
       if (!tile || tile.removed || tile.isLocked) return;
 
       const result = canTileExit(tile, gameState.boardCells, gameState.occupancy);
+      
+      // For portal tiles, also check if all twins can exit
+      let portalBlocked = false;
+      if (result.success && tile.portalId) {
+        for (const t of gameState.tiles) {
+          if (t.portalId === tile.portalId && !t.removed && t.id !== tileId) {
+            const twinResult = canTileExit(t, gameState.boardCells, gameState.occupancy);
+            if (!twinResult.success) {
+              portalBlocked = true;
+              break;
+            }
+          }
+        }
+      }
+      
+      // If portal twin is blocked, treat as no-op (like locked tile) - no life loss
+      if (portalBlocked) {
+        return;
+      }
 
       if (result.success) {
         if (hapticEnabled) {

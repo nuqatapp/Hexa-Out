@@ -71,7 +71,18 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - Locked tiles block other tiles from passing through
   - Locked tiles excluded from win condition (win when all non-locked tiles removed)
   - Rendered with dark grey gradient (#4B5563 to #374151) and lock icon
-  - Difficulty scaling: 0% (levels 1-20), 5% (21-70), 15% (71-150), 25% (151-300)
+  - Difficulty scaling: 0% (levels 1-20), 5% (21-70), 15% (71-150), 20% (151-200), 15% (201-300)
+- **Portal Tile System**: Paired tiles that exit together (non-local difficulty)
+  - Portal tiles share the same `portalId` property
+  - When tapping a portal tile, ALL tiles with the same portalId must be able to exit
+  - If all can exit, they all exit simultaneously with one tap
+  - If any is blocked, the move fails (no life loss, as with locked tiles)
+  - Rendered with purple gradient (#C084FC to #7C3AED) with portal icon
+  - Difficulty scaling: Introduced at level 201+
+    - Levels 201-230: 1 portal pair (2 tiles)
+    - Levels 231-260: 2 portal pairs (4 tiles)
+    - Levels 261-300: 3 portal pairs (6 tiles)
+  - Creates "non-local" puzzle complexity - solving requires coordinating distant board positions
 - **Ice Tile System**: Special tiles requiring two taps to remove
   - Ice tiles have `hits: 2` property (normal tiles have `hits: 1`)
   - First tap triggers crack animation (400ms with scale pulse and opacity fade)

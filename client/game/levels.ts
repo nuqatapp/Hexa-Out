@@ -149,16 +149,21 @@ interface RankedLevelData {
 // Level 1-20: No obstacles
 // Level 21-70: 5% locked tiles
 // Level 71-150: 15% locked tiles  
-// Level 151-300: 25% locked tiles
+// Level 151-200: 20% locked tiles
+// Level 201-300: 15% locked + portal pairs (non-local difficulty)
 function getDifficultyParams(levelNum: number) {
   if (levelNum <= 20) {
-    return { lockChance: 0, iceChance: levelNum >= 15 ? 0.1 : 0 };
+    return { lockChance: 0, iceChance: levelNum >= 15 ? 0.1 : 0, portalPairs: 0 };
   } else if (levelNum <= 70) {
-    return { lockChance: 0.05, iceChance: 0.15 };
+    return { lockChance: 0.05, iceChance: 0.15, portalPairs: 0 };
   } else if (levelNum <= 150) {
-    return { lockChance: 0.15, iceChance: 0.2 };
+    return { lockChance: 0.15, iceChance: 0.2, portalPairs: 0 };
+  } else if (levelNum <= 200) {
+    return { lockChance: 0.2, iceChance: 0.25, portalPairs: 0 };
   } else {
-    return { lockChance: Math.min(0.25, levelNum / 1000), iceChance: 0.25 };
+    // Levels 201-300: Introduce portal pairs for non-local difficulty
+    const portalPairs = Math.min(3, Math.floor((levelNum - 200) / 30) + 1);
+    return { lockChance: 0.15, iceChance: 0.2, portalPairs };
   }
 }
 
@@ -173,18 +178,45 @@ function convertRankedLevel(ranked: RankedLevelData, index: number): LevelData {
   const radius = ranked.radius ?? ranked.boardRadius ?? 1;
   const params = getDifficultyParams(levelNum);
   
+  // For portal pairs, select which tiles will be portals
+  const portalAssignments = new Map<number, string>();
+  if (params.portalPairs > 0 && ranked.tiles.length >= params.portalPairs * 2 + 2) {
+    // Use seeded random to consistently assign portal pairs
+    const eligibleIndices: number[] = [];
+    for (let i = 2; i < ranked.tiles.length; i++) {
+      eligibleIndices.push(i);
+    }
+    
+    // Shuffle eligible indices using seeded random
+    for (let i = eligibleIndices.length - 1; i > 0; i--) {
+      const seed = levelNum * 10000 + i;
+      const j = Math.floor(seededRandom(seed) * (i + 1));
+      [eligibleIndices[i], eligibleIndices[j]] = [eligibleIndices[j], eligibleIndices[i]];
+    }
+    
+    // Assign portal pairs
+    for (let p = 0; p < params.portalPairs && p * 2 + 1 < eligibleIndices.length; p++) {
+      const portalId = `portal_${levelNum}_${p}`;
+      portalAssignments.set(eligibleIndices[p * 2], portalId);
+      portalAssignments.set(eligibleIndices[p * 2 + 1], portalId);
+    }
+  }
+  
   // Apply difficulty scaling to tiles
   const tiles = ranked.tiles.map((t, tileIndex) => {
     const seed = levelNum * 1000 + tileIndex;
     const rand1 = seededRandom(seed);
     const rand2 = seededRandom(seed + 500);
     
-    // Skip the first 2 tiles from being locked to ensure solvability
-    const canBeLocked = tileIndex >= 2 && ranked.tiles.length > 4;
+    // Check if this tile is a portal
+    const portalId = portalAssignments.get(tileIndex);
+    
+    // Skip the first 2 tiles and portal tiles from being locked
+    const canBeLocked = tileIndex >= 2 && ranked.tiles.length > 4 && !portalId;
     const isLocked = t.isLocked ?? (canBeLocked && rand1 < params.lockChance);
     
-    // Ice tiles only on non-locked tiles
-    const hasIce = !isLocked && (t.hits === 2 || rand2 < params.iceChance);
+    // Ice tiles only on non-locked, non-portal tiles
+    const hasIce = !isLocked && !portalId && (t.hits === 2 || rand2 < params.iceChance);
     
     return {
       q: t.q,
@@ -192,6 +224,7 @@ function convertRankedLevel(ranked: RankedLevelData, index: number): LevelData {
       dir: t.dir as Direction,
       hits: hasIce ? 2 : 1,
       isLocked,
+      portalId,
     };
   });
   
@@ -270,9 +303,11 @@ export function logLevelMetrics(levelId: string): void {
   const validation = validateFullBoard(level);
   const iceTileCount = level.tiles.filter(t => (t.hits ?? 1) > 1).length;
   const lockedTileCount = level.tiles.filter(t => t.isLocked).length;
+  const portalIds = new Set(level.tiles.filter(t => t.portalId).map(t => t.portalId));
+  const portalPairCount = portalIds.size;
   
   console.log(`[DEV] Level ${idx + 1}: ${level.name}`);
-  console.log(`  Board: r=${level.boardRadius}, tiles=${level.tiles.length}, ice=${iceTileCount}, locked=${lockedTileCount}`);
+  console.log(`  Board: r=${level.boardRadius}, tiles=${level.tiles.length}, ice=${iceTileCount}, locked=${lockedTileCount}, portals=${portalPairCount * 2}`);
   console.log(`  Optimal: ${level.shortestMoves} moves`);
   console.log(`  Full board: ${validation.valid ? "YES" : "NO"}`);
   
