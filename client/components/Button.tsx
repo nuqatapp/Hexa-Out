@@ -1,5 +1,5 @@
 import React, { ReactNode } from "react";
-import { StyleSheet, Pressable, ViewStyle, StyleProp } from "react-native";
+import { StyleSheet, Pressable, ViewStyle, StyleProp, Platform } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,7 +8,6 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
-import { useTheme } from "@/hooks/useTheme";
 import { BorderRadius, Spacing } from "@/constants/theme";
 
 interface ButtonProps {
@@ -34,7 +33,6 @@ export function Button({
   style,
   disabled = false,
 }: ButtonProps) {
-  const { theme } = useTheme();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -62,7 +60,6 @@ export function Button({
       style={[
         styles.button,
         {
-          backgroundColor: theme.link,
           opacity: disabled ? 0.5 : 1,
         },
         style,
@@ -71,7 +68,7 @@ export function Button({
     >
       <ThemedText
         type="body"
-        style={[styles.buttonText, { color: theme.buttonText }]}
+        style={styles.buttonText}
       >
         {children}
       </ThemedText>
@@ -85,8 +82,22 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.full,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#22D3EE",
+    ...Platform.select({
+      web: {
+        boxShadow: "0 0 20px 5px rgba(34, 211, 238, 0.3)",
+      },
+      default: {
+        shadowColor: "#22D3EE",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.4,
+        shadowRadius: 15,
+        elevation: 8,
+      },
+    }),
   },
   buttonText: {
     fontWeight: "600",
+    color: "#0F172A",
   },
 });

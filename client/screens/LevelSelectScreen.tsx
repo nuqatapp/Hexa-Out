@@ -5,9 +5,8 @@ import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { LevelCard } from "@/components/LevelCard";
-import { useTheme } from "@/hooks/useTheme";
+import { StarfieldBackground } from "@/components/StarfieldBackground";
 import { useProgress } from "@/hooks/useProgress";
 import { Spacing } from "@/constants/theme";
 import { allLevels, getLevelCategory } from "@/game/levels";
@@ -23,7 +22,6 @@ interface LevelGroup {
 export default function LevelSelectScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const { theme } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const { isLevelUnlocked, isLevelCompleted, getStars } = useProgress();
 
@@ -52,7 +50,7 @@ export default function LevelSelectScreen() {
         {item.category}
       </ThemedText>
       <View style={styles.levelsGrid}>
-        {item.levels.map((level, index) => {
+        {item.levels.map((level) => {
           const levelNumber =
             allLevels.findIndex((l) => l.id === level.id) + 1;
           return (
@@ -71,7 +69,8 @@ export default function LevelSelectScreen() {
   );
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
+      <StarfieldBackground />
       <FlatList
         data={groupedLevels}
         renderItem={renderLevelGroup}
@@ -83,13 +82,14 @@ export default function LevelSelectScreen() {
         }}
         showsVerticalScrollIndicator={false}
       />
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#0F172A",
   },
   groupContainer: {
     marginBottom: Spacing["2xl"],
@@ -97,6 +97,7 @@ const styles = StyleSheet.create({
   categoryTitle: {
     marginBottom: Spacing.md,
     marginLeft: Spacing.xs,
+    color: "#22D3EE",
   },
   levelsGrid: {
     flexDirection: "row",

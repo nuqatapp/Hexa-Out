@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { View, StyleSheet, Image } from "react-native";
+import { View, StyleSheet, Image, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -9,13 +9,11 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withDelay,
-  withSequence,
-  withTiming,
 } from "react-native-reanimated";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { Button } from "@/components/Button";
-import { useTheme } from "@/hooks/useTheme";
+import { StarfieldBackground } from "@/components/StarfieldBackground";
+import { GlassCard } from "@/components/GlassCard";
 import { Spacing } from "@/constants/theme";
 import { getLevelById, getNextLevel, getLevelIndex, calculateStars } from "@/game/levels";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
@@ -25,7 +23,6 @@ type RouteType = RouteProp<RootStackParamList, "Victory">;
 
 export default function VictoryScreen() {
   const insets = useSafeAreaInsets();
-  const { theme } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteType>();
 
@@ -90,7 +87,8 @@ export default function VictoryScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
+      <StarfieldBackground />
       <View
         style={[
           styles.content,
@@ -101,18 +99,20 @@ export default function VictoryScreen() {
         ]}
       >
         <Animated.View style={[styles.imageContainer, imageAnimatedStyle]}>
-          <Image
-            source={require("../../assets/images/success-celebration.png")}
-            style={styles.successImage}
-            resizeMode="contain"
-          />
+          <View style={styles.successGlow}>
+            <Image
+              source={require("../../assets/images/success-celebration.png")}
+              style={styles.successImage}
+              resizeMode="contain"
+            />
+          </View>
         </Animated.View>
 
         <ThemedText type="h1" style={styles.title}>
           Level Complete!
         </ThemedText>
 
-        <ThemedText style={[styles.levelName, { color: theme.textSecondary }]}>
+        <ThemedText style={styles.levelName}>
           Level {levelNumber}: {level?.name}
         </ThemedText>
 
@@ -121,49 +121,46 @@ export default function VictoryScreen() {
             <Feather
               name="star"
               size={40}
-              color={stars >= 1 ? theme.accent : theme.border}
+              color={stars >= 1 ? "#FB923C" : "rgba(255,255,255,0.2)"}
             />
           </Animated.View>
           <Animated.View style={[star2Style, styles.middleStar]}>
             <Feather
               name="star"
               size={48}
-              color={stars >= 2 ? theme.accent : theme.border}
+              color={stars >= 2 ? "#FB923C" : "rgba(255,255,255,0.2)"}
             />
           </Animated.View>
           <Animated.View style={star3Style}>
             <Feather
               name="star"
               size={40}
-              color={stars >= 3 ? theme.accent : theme.border}
+              color={stars >= 3 ? "#FB923C" : "rgba(255,255,255,0.2)"}
             />
           </Animated.View>
         </View>
 
-        <View style={styles.statsContainer}>
+        <GlassCard style={styles.statsCard}>
           <View style={styles.statRow}>
-            <ThemedText style={styles.statLabel}>Moves</ThemedText>
-            <ThemedText type="h4" style={styles.statValue}>
+            <ThemedText style={styles.statLabel}>Your Moves</ThemedText>
+            <ThemedText style={styles.statValue}>
               {moveCount}
             </ThemedText>
           </View>
+          <View style={styles.statDivider} />
           <View style={styles.statRow}>
             <ThemedText style={styles.statLabel}>Optimal</ThemedText>
-            <ThemedText
-              type="h4"
-              style={[styles.statValue, { color: theme.textSecondary }]}
-            >
+            <ThemedText style={styles.optimalValue}>
               {optimalMoves}
             </ThemedText>
           </View>
-        </View>
+        </GlassCard>
 
         <View style={styles.buttonsContainer}>
           <Button onPress={handleNextLevel} style={styles.nextButton}>
             {nextLevel ? "Next Level" : "More Levels"}
           </Button>
           <ThemedText
-            type="link"
             style={styles.backLink}
             onPress={handleBackToLevels}
           >
@@ -171,13 +168,14 @@ export default function VictoryScreen() {
           </ThemedText>
         </View>
       </View>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#0F172A",
   },
   content: {
     flex: 1,
@@ -187,6 +185,19 @@ const styles = StyleSheet.create({
   imageContainer: {
     marginBottom: Spacing.xl,
   },
+  successGlow: {
+    ...Platform.select({
+      web: {
+        filter: "drop-shadow(0 0 30px rgba(34, 211, 238, 0.5))",
+      },
+      default: {
+        shadowColor: "#22D3EE",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.5,
+        shadowRadius: 25,
+      },
+    }),
+  },
   successImage: {
     width: 160,
     height: 160,
@@ -194,10 +205,12 @@ const styles = StyleSheet.create({
   title: {
     textAlign: "center",
     marginBottom: Spacing.sm,
+    color: "#FFFFFF",
   },
   levelName: {
     fontSize: 16,
     marginBottom: Spacing["2xl"],
+    color: "rgba(255, 255, 255, 0.6)",
   },
   starsContainer: {
     flexDirection: "row",
@@ -209,20 +222,35 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.md,
     marginBottom: 6,
   },
-  statsContainer: {
+  statsCard: {
     flexDirection: "row",
-    gap: Spacing["4xl"],
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing["2xl"],
     marginBottom: Spacing["3xl"],
   },
   statRow: {
     alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+  },
+  statDivider: {
+    width: 1,
+    height: "100%",
+    backgroundColor: "rgba(34, 211, 238, 0.2)",
   },
   statLabel: {
     fontSize: 14,
     marginBottom: 4,
+    color: "rgba(255, 255, 255, 0.6)",
   },
   statValue: {
+    fontSize: 24,
     fontWeight: "700",
+    color: "#22D3EE",
+  },
+  optimalValue: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "rgba(255, 255, 255, 0.5)",
   },
   buttonsContainer: {
     width: "100%",
@@ -235,5 +263,7 @@ const styles = StyleSheet.create({
   },
   backLink: {
     paddingVertical: Spacing.sm,
+    color: "#22D3EE",
+    fontSize: 16,
   },
 });

@@ -1,14 +1,12 @@
 import React from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { ThemedText } from "@/components/ThemedText";
-import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 
 interface GameHUDProps {
   moveCount: number;
@@ -53,30 +51,25 @@ function HUDButton({ icon, onPress, disabled = false, accent = false }: HUDButto
       onPressOut={handlePressOut}
       style={[
         styles.hudButton,
-        {
-          backgroundColor: accent ? "#FBBF24" : "rgba(255,255,255,0.2)",
-          opacity: disabled ? 0.4 : 1,
-        },
+        accent ? styles.accentButton : styles.defaultButton,
+        { opacity: disabled ? 0.4 : 1 },
         animatedStyle,
       ]}
     >
       <Feather
         name={icon}
         size={22}
-        color="#FFFFFF"
+        color={accent ? "#0F172A" : "#FFFFFF"}
       />
     </AnimatedPressable>
   );
 }
 
 export function GameHUD({
-  moveCount,
-  optimalMoves,
   canUndo,
   onUndo,
   onRestart,
   onHint,
-  bottomInset,
 }: GameHUDProps) {
   return (
     <View style={styles.container}>
@@ -103,5 +96,24 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
+  },
+  defaultButton: {
+    backgroundColor: "rgba(255,255,255,0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
+  },
+  accentButton: {
+    backgroundColor: "#FB923C",
+    ...Platform.select({
+      web: {
+        boxShadow: "0 0 15px 3px rgba(251, 146, 60, 0.4)",
+      },
+      default: {
+        shadowColor: "#FB923C",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.5,
+        shadowRadius: 10,
+      },
+    }),
   },
 });

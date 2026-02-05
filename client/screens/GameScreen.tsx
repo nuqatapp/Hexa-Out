@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { HexBoard } from "@/components/HexBoard";
 import { GameHUD } from "@/components/GameHUD";
 import { LivesDisplay } from "@/components/LivesDisplay";
 import { GameOverOverlay } from "@/components/GameOverOverlay";
-import { useTheme } from "@/hooks/useTheme";
+import { StarfieldBackground } from "@/components/StarfieldBackground";
 import { useGameState } from "@/hooks/useGameState";
 import { useProgress } from "@/hooks/useProgress";
 import { Spacing } from "@/constants/theme";
@@ -24,8 +22,6 @@ type RouteType = RouteProp<RootStackParamList, "Game">;
 
 export default function GameScreen() {
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const { theme } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteType>();
   const { completeLevel, progress } = useProgress();
@@ -51,7 +47,6 @@ export default function GameScreen() {
     handleUndo,
     handleRestart,
     handleHint,
-    isAnimating,
     canUndo,
     isStuck,
     exitingTileId,
@@ -83,23 +78,26 @@ export default function GameScreen() {
 
   if (!gameState || !level) {
     return (
-      <ThemedView style={styles.container}>
+      <View style={styles.container}>
+        <StarfieldBackground />
         <View style={styles.loadingContainer}>
           <ThemedText>Loading level...</ThemedText>
         </View>
-      </ThemedView>
+      </View>
     );
   }
 
   const levelNumber = levelId.split("_")[1] || "1";
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
+      <StarfieldBackground />
+      
       <Pressable
         style={[styles.settingsButton, { top: insets.top + Spacing.md }]}
         onPress={() => navigation.navigate("Settings")}
       >
-        <View style={[styles.settingsCircle, { backgroundColor: theme.primary }]}>
+        <View style={styles.settingsCircle}>
           <Feather name="settings" size={20} color="#FFFFFF" />
         </View>
       </Pressable>
@@ -123,7 +121,7 @@ export default function GameScreen() {
       >
         {isStuck ? (
           <View style={styles.stuckBanner}>
-            <ThemedText style={[styles.stuckText, { color: theme.error }]}>
+            <ThemedText style={styles.stuckText}>
               No moves available - try undoing!
             </ThemedText>
           </View>
@@ -142,7 +140,7 @@ export default function GameScreen() {
       {isGameOver ? <GameOverOverlay onRestart={handleRestart} /> : null}
 
       <LinearGradient
-        colors={[theme.footerGradientStart, theme.footerGradientEnd]}
+        colors={["rgba(8, 145, 178, 0.9)", "rgba(34, 211, 238, 0.9)"]}
         style={[styles.footer, { paddingBottom: insets.bottom + Spacing.xl }]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -157,13 +155,14 @@ export default function GameScreen() {
           bottomInset={0}
         />
       </LinearGradient>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#0F172A",
   },
   content: {
     flex: 1,
@@ -182,8 +181,22 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    backgroundColor: "rgba(34, 211, 238, 0.3)",
+    borderWidth: 1,
+    borderColor: "rgba(34, 211, 238, 0.5)",
     alignItems: "center",
     justifyContent: "center",
+    ...Platform.select({
+      web: {
+        boxShadow: "0 0 15px 3px rgba(34, 211, 238, 0.3)",
+      },
+      default: {
+        shadowColor: "#22D3EE",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.4,
+        shadowRadius: 10,
+      },
+    }),
   },
   levelInfo: {
     position: "absolute",
@@ -201,11 +214,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     letterSpacing: 1,
-    opacity: 0.7,
+    color: "rgba(255, 255, 255, 0.6)",
   },
   movesLabel: {
     fontSize: 18,
     fontWeight: "700",
+    color: "#FFFFFF",
   },
   stuckBanner: {
     alignItems: "center",
@@ -214,6 +228,7 @@ const styles = StyleSheet.create({
   stuckText: {
     fontSize: 13,
     fontWeight: "700",
+    color: "#FB923C",
   },
   boardContainer: {
     flex: 1,

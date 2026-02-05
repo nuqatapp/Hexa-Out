@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Pressable, View } from "react-native";
+import { StyleSheet, Pressable, View, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import Animated, {
   useAnimatedStyle,
@@ -7,8 +7,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { ThemedText } from "@/components/ThemedText";
-import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 
 interface LevelCardProps {
   levelNumber: number;
@@ -27,7 +26,6 @@ export function LevelCard({
   stars,
   onPress,
 }: LevelCardProps) {
-  const { theme } = useTheme();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -45,16 +43,22 @@ export function LevelCard({
   };
 
   const backgroundColor = !isUnlocked
-    ? theme.surfaceSecondary
+    ? "rgba(51, 65, 85, 0.4)"
     : isCompleted
-    ? theme.primary
-    : theme.surface;
+    ? "rgba(34, 211, 238, 0.2)"
+    : "rgba(30, 41, 59, 0.7)";
+
+  const borderColor = !isUnlocked
+    ? "rgba(100, 116, 139, 0.3)"
+    : isCompleted
+    ? "rgba(34, 211, 238, 0.5)"
+    : "rgba(34, 211, 238, 0.2)";
 
   const textColor = !isUnlocked
-    ? theme.textSecondary
+    ? "rgba(148, 163, 184, 0.6)"
     : isCompleted
-    ? "#FFFFFF"
-    : theme.text;
+    ? "#22D3EE"
+    : "#FFFFFF";
 
   return (
     <AnimatedPressable
@@ -63,12 +67,22 @@ export function LevelCard({
       onPressOut={handlePressOut}
       style={[
         styles.card,
-        { backgroundColor, opacity: isUnlocked ? 1 : 0.6 },
+        { 
+          backgroundColor, 
+          borderColor,
+          opacity: isUnlocked ? 1 : 0.6,
+          ...(isCompleted && Platform.OS !== "web" ? {
+            shadowColor: "#22D3EE",
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.3,
+            shadowRadius: 8,
+          } : {}),
+        },
         animatedStyle,
       ]}
     >
       {!isUnlocked ? (
-        <Feather name="lock" size={20} color={theme.textSecondary} />
+        <Feather name="lock" size={20} color="rgba(148, 163, 184, 0.6)" />
       ) : (
         <>
           <ThemedText
@@ -83,8 +97,8 @@ export function LevelCard({
                 <Feather
                   key={star}
                   name="star"
-                  size={12}
-                  color={star <= stars ? theme.accent : "rgba(255,255,255,0.3)"}
+                  size={10}
+                  color={star <= stars ? "#FB923C" : "rgba(255,255,255,0.2)"}
                   style={styles.star}
                 />
               ))}
@@ -100,14 +114,10 @@ const styles = StyleSheet.create({
   card: {
     width: 72,
     height: 72,
-    borderRadius: BorderRadius.lg,
+    borderRadius: 12,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
   },
   levelNumber: {
     fontWeight: "700",

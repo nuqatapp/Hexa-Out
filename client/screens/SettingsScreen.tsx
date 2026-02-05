@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { useTheme } from "@/hooks/useTheme";
+import { StarfieldBackground } from "@/components/StarfieldBackground";
+import { GlassCard } from "@/components/GlassCard";
 import { useProgress } from "@/hooks/useProgress";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { getTotalLevels } from "@/game/levels";
@@ -13,8 +13,7 @@ import { getTotalLevels } from "@/game/levels";
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const { theme } = useTheme();
-  const { progress, updateSettings, resetProgress, loading } = useProgress();
+  const { progress, updateSettings, resetProgress } = useProgress();
 
   const [soundEnabled, setSoundEnabled] = useState(progress?.soundEnabled ?? true);
   const [hapticEnabled, setHapticEnabled] = useState(progress?.hapticEnabled ?? true);
@@ -53,7 +52,8 @@ export default function SettingsScreen() {
   const hintsUsed = progress?.hintsUsed || 0;
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
+      <StarfieldBackground />
       <View
         style={[
           styles.content,
@@ -67,23 +67,23 @@ export default function SettingsScreen() {
           <ThemedText type="h4" style={styles.sectionTitle}>
             Game Settings
           </ThemedText>
-          <View style={[styles.card, { backgroundColor: theme.surface }]}>
+          <GlassCard style={styles.card}>
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
-                <Feather name="volume-2" size={20} color={theme.text} />
+                <Feather name="volume-2" size={20} color="#22D3EE" />
                 <ThemedText style={styles.settingLabel}>Sound</ThemedText>
               </View>
               <Switch
                 value={soundEnabled}
                 onValueChange={handleSoundToggle}
-                trackColor={{ false: theme.border, true: theme.primary }}
+                trackColor={{ false: "rgba(100,116,139,0.5)", true: "#22D3EE" }}
                 thumbColor="#FFFFFF"
               />
             </View>
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
+            <View style={styles.divider} />
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
-                <Feather name="smartphone" size={20} color={theme.text} />
+                <Feather name="smartphone" size={20} color="#22D3EE" />
                 <ThemedText style={styles.settingLabel}>
                   Haptic Feedback
                 </ThemedText>
@@ -91,62 +91,61 @@ export default function SettingsScreen() {
               <Switch
                 value={hapticEnabled}
                 onValueChange={handleHapticToggle}
-                trackColor={{ false: theme.border, true: theme.primary }}
+                trackColor={{ false: "rgba(100,116,139,0.5)", true: "#22D3EE" }}
                 thumbColor="#FFFFFF"
               />
             </View>
-          </View>
+          </GlassCard>
         </View>
 
         <View style={styles.section}>
           <ThemedText type="h4" style={styles.sectionTitle}>
             Statistics
           </ThemedText>
-          <View style={[styles.card, { backgroundColor: theme.surface }]}>
+          <GlassCard style={styles.card}>
             <View style={styles.statRow}>
               <ThemedText style={styles.statLabel}>Levels Completed</ThemedText>
               <ThemedText style={styles.statValue}>
                 {completedCount} / {totalLevels}
               </ThemedText>
             </View>
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
+            <View style={styles.divider} />
             <View style={styles.statRow}>
               <ThemedText style={styles.statLabel}>Hints Used</ThemedText>
               <ThemedText style={styles.statValue}>{hintsUsed}</ThemedText>
             </View>
-          </View>
+          </GlassCard>
         </View>
 
         <View style={styles.section}>
           <Pressable
             style={({ pressed }) => [
               styles.resetButton,
-              { backgroundColor: theme.surface, opacity: pressed ? 0.7 : 1 },
+              { opacity: pressed ? 0.7 : 1 },
             ]}
             onPress={handleResetProgress}
           >
-            <Feather name="trash-2" size={18} color={theme.error} />
-            <ThemedText style={[styles.resetText, { color: theme.error }]}>
+            <Feather name="trash-2" size={18} color="#EF4444" />
+            <ThemedText style={styles.resetText}>
               Reset All Progress
             </ThemedText>
           </Pressable>
         </View>
 
         <View style={styles.footer}>
-          <ThemedText
-            style={[styles.footerText, { color: theme.textSecondary }]}
-          >
-            Hexa Away v1.0.0
+          <ThemedText style={styles.footerText}>
+            Hexa Out v1.0.0
           </ThemedText>
         </View>
       </View>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#0F172A",
   },
   content: {
     flex: 1,
@@ -158,9 +157,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     marginBottom: Spacing.md,
     marginLeft: Spacing.xs,
+    color: "#22D3EE",
   },
   card: {
-    borderRadius: BorderRadius.lg,
+    padding: 0,
     overflow: "hidden",
   },
   settingRow: {
@@ -177,9 +177,11 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 16,
+    color: "#FFFFFF",
   },
   divider: {
     height: 1,
+    backgroundColor: "rgba(34, 211, 238, 0.1)",
     marginLeft: Spacing.lg,
   },
   statRow: {
@@ -191,10 +193,12 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 16,
+    color: "rgba(255,255,255,0.7)",
   },
   statValue: {
     fontSize: 16,
     fontWeight: "600",
+    color: "#22D3EE",
   },
   resetButton: {
     flexDirection: "row",
@@ -203,10 +207,14 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingVertical: Spacing.lg,
     borderRadius: BorderRadius.lg,
+    backgroundColor: "rgba(239, 68, 68, 0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(239, 68, 68, 0.3)",
   },
   resetText: {
     fontSize: 16,
     fontWeight: "500",
+    color: "#EF4444",
   },
   footer: {
     marginTop: "auto",
@@ -214,5 +222,6 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
+    color: "rgba(255, 255, 255, 0.4)",
   },
 });
