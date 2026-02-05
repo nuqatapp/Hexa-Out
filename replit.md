@@ -34,11 +34,20 @@ The app uses a "Bright Casual Puzzle" theme with:
 - **Hex Grid Math**: Axial coordinate system for hexagonal grid calculations (`client/game/hexMath.ts`)
 - **Game Rules**: Move validation, tile exit detection, win condition checking (`client/game/rules.ts`)
 - **Solver**: BFS-based puzzle solver for hint generation (`client/game/solver.ts`)
-- **Level System**: 200+ guaranteed solvable levels organized by difficulty (`client/game/levels.ts`)
-  - Tutorial (1-10): Introduction to mechanics
-  - Easy (11-60): Simple patterns
-  - Medium (61-130): More complex puzzles
-  - Hard (131-200): Challenging patterns
+- **Level System**: 310 BFS-solver-verified levels organized by difficulty (`client/game/levels.ts`)
+  - Tutorial (1-10): Hand-crafted introduction to mechanics
+  - Easy (11-110): 100 generated levels (3-7 moves, high forced move ratio)
+  - Medium (111-210): 100 generated levels (8-14 moves, moderate branching)
+  - Hard (211-310): 100 generated levels (15-28 moves, low forced ratio)
+- **Level Generator**: `tools/generateLevels.ts` creates solver-verified puzzles using BFS
+  - Generates candidate puzzles with random tile placement
+  - Verifies solvability and calculates optimal solution length
+  - Grades difficulty by move count, branching factor, and forced move ratio
+  - Outputs to `generated/levels_300.json` which feeds the app
+- **Star Rating**: Based on player performance vs optimal solution
+  - 3 stars: moves <= optimal + 1
+  - 2 stars: moves <= optimal + 3
+  - 1 star: otherwise
 
 ### Game Rendering
 - **Board Cells**: Grey hexagons (#B8BCC2) rendered as SVG Path elements
