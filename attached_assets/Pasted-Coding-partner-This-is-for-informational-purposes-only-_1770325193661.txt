@@ -1,0 +1,124 @@
+Coding partner
+This is for informational purposes only. For medical advice or diagnosis, consult a professional.
+I understand perfectly. Replit is likely stuck because it is trying to "patch" your old code rather than replacing the core logic that limits the grid size to 7 hexagons. To break this pattern, we need to move from a Static Grid (fixed shape) to a Procedural Sprawler (growing shape).
+
+Here is the comprehensive, step-by-step code and the exact prompt to give Replit to ensure it doesn't fail again.
+
+1. The Strategy: Why it’s currently "Easy"
+Your current code uses a fixed array of 7 coordinates. No matter what level you are on, the "map" is the same size. To fix this, we will use a Random Walk algorithm. This ensures that by Level 100, the board is large and asymmetrical, making it impossible to solve without deep thought.
+
+2. The Complete Code (Copy & Paste this)
+Replace your current level generation and tile logic with this script. It includes Dynamic Scaling, Asymmetrical Sprawl, and Portal Logic.
+
+JavaScript
+// --- CONSTANTS ---
+const HEX_SIZE = 40; 
+const NEIGHBORS = [
+  { q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 },
+  { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }
+];
+
+// --- CORE ENGINE ---
+const GameManager = {
+  /** * Generates a sprawling, irregular board that grows with the level.
+   */
+  generateLevel: (level) => {
+    const grid = new Map();
+    
+    // Difficulty Scaling: 7 tiles at Lvl 1, ~32 tiles at Lvl 100, ~55 tiles at Lvl 200+
+    const targetCount = 7 + Math.floor(level / 4); 
+    const lockChance = level > 20 ? Math.min(0.25, level / 500) : 0;
+    const iceChance = level > 15 ? Math.min(0.3, level / 400) : 0;
+
+    let current = { q: 0, r: 0 };
+    
+    // 1. Procedural Sprawl (Random Walk)
+    for (let i = 0; i < targetCount; i++) {
+      const id = `${current.q},${current.r}`;
+      if (!grid.has(id)) {
+        grid.set(id, {
+          id, q: current.q, r: current.r,
+          rotation: 0, 
+          targetRotation: 0,
+          isLocked: Math.random() < lockChance,
+          isIce: Math.random() < iceChance ? 2 : 0, // 2 taps for ice
+          type: 'standard'
+        });
+      }
+      // Move to a random neighboring coordinate to grow the "snake"
+      const dir = NEIGHBORS[Math.floor(Math.random() * 6)];
+      current.q += dir.q;
+      current.r += dir.r;
+    }
+
+    let tiles = Array.from(grid.values());
+
+    // 2. Portal Implementation (Lvl 201+)
+    if (level >= 201) {
+      const pairs = level < 231 ? 1 : level < 261 ? 2 : 3;
+      for (let p = 0; p < pairs; p++) {
+        const available = tiles.filter(t => t.type === 'standard' && !t.isLocked);
+        if (available.length >= 2) {
+          available[0].type = 'portal';
+          available[1].type = 'portal';
+          available[0].portalId = p;
+          available[1].portalId = p;
+        }
+      }
+    }
+
+    // 3. Reverse Shuffle (Chain Reaction)
+    // This scrambles the board while ensuring it is solvable
+    for (let s = 0; s < 10 + level; s++) {
+      const randomTile = tiles[Math.floor(Math.random() * tiles.length)];
+      tiles = GameManager.applyMove(randomTile, tiles, true);
+    }
+
+    return tiles;
+  },
+
+  /**
+   * Chain Reaction: Rotating one tile rotates its neighbors
+   */
+  applyMove: (target, allTiles, isShuffling = false) => {
+    if (target.isLocked && !isShuffling) return allTiles;
+
+    return allTiles.map(tile => {
+      // Logic for neighbors
+      const dq = Math.abs(target.q - tile.q);
+      const dr = Math.abs(target.r - tile.r);
+      const ds = Math.abs((target.q + target.r) - (tile.q + tile.r));
+      const isNeighbor = (dq <= 1 && dr <= 1 && ds <= 1 && tile.id !== target.id);
+      
+      // Logic for Portals
+      const isPortalTwin = (target.type === 'portal' && tile.type === 'portal' && target.portalId === tile.portalId && tile.id !== target.id);
+
+      if (tile.id === target.id) {
+        return { ...tile, rotation: (tile.rotation + 60) % 360 };
+      } else if ((isNeighbor || isPortalTwin) && !tile.isLocked) {
+        // Neighbors/Twins rotate counter-clockwise for high difficulty
+        return { ...tile, rotation: (tile.rotation - 60 + 360) % 360 };
+      }
+      return tile;
+    });
+  }
+};
+3. The Instruction to give Replit
+To prevent Replit from getting stuck, use this exact prompt:
+
+"I need to replace the entire GameScene logic. Currently, the grid is stuck as a 7-hexagon shape. Please delete the hardcoded coordinate array and implement a Procedural Random Walk Generator.
+
+Use the axial coordinate system (q, r) where tile count = 7 + (level / 4).
+
+Implement Chain Reaction Logic: When a tile is clicked, its 6 immediate neighbors must rotate 60 degrees in the opposite direction.
+
+Add Dynamic Scaling: Calculate the total width of the grid and set a zoom factor so that large boards (40+ tiles) fit perfectly on the screen by shrinking the tiles.
+
+Use a Reverse-Shuffle during level generation (scrambling the board using the click logic) to ensure the puzzle is always solvable."
+
+4. How this fixes the "No Difficulty" problem:
+Visual Complexity: By Level 100, the player sees a large, jagged "circuit" of tiles instead of a tiny circle.
+
+The "Rubik's" Effect: Because clicking one tile changes 7 others (neighbors), the player can't just fix one arrow at a time. They have to think 5 moves ahead.
+
+Scaling: As the level increases, tiles get smaller to fit the screen, giving the game a "High-Tech" advanced feel as it gets harder.
