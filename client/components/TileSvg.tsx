@@ -28,32 +28,41 @@ function getTileColor(tileId: string, direction: number, isIce: boolean, isLocke
 }
 
 function getArrowIndicator(cx: number, cy: number, size: number, direction: number): React.ReactNode {
-  const s = size * 0.55;
+  const s = size * 0.5;
   const angle = directionAngle(direction as 0 | 1 | 2 | 3 | 4 | 5);
   const angleRad = (angle - 90) * (Math.PI / 180);
   
-  const tipX = cx + Math.cos(angleRad) * s * 0.85;
-  const tipY = cy + Math.sin(angleRad) * s * 0.85;
+  const tipX = cx + Math.cos(angleRad) * s * 0.9;
+  const tipY = cy + Math.sin(angleRad) * s * 0.9;
   
-  const tailX = cx - Math.cos(angleRad) * s * 0.5;
-  const tailY = cy - Math.sin(angleRad) * s * 0.5;
+  const tailX = cx - Math.cos(angleRad) * s * 0.6;
+  const tailY = cy - Math.sin(angleRad) * s * 0.6;
   
-  const leftAngle = (angle - 90 + 150) * (Math.PI / 180);
-  const leftX = tipX + Math.cos(leftAngle) * s * 0.55;
-  const leftY = tipY + Math.sin(leftAngle) * s * 0.55;
+  const leftAngle = (angle - 90 + 135) * (Math.PI / 180);
+  const leftX = tipX + Math.cos(leftAngle) * s * 0.5;
+  const leftY = tipY + Math.sin(leftAngle) * s * 0.5;
   
-  const rightAngle = (angle - 90 - 150) * (Math.PI / 180);
-  const rightX = tipX + Math.cos(rightAngle) * s * 0.55;
-  const rightY = tipY + Math.sin(rightAngle) * s * 0.55;
+  const rightAngle = (angle - 90 - 135) * (Math.PI / 180);
+  const rightX = tipX + Math.cos(rightAngle) * s * 0.5;
+  const rightY = tipY + Math.sin(rightAngle) * s * 0.5;
+  
+  const perpAngle = angleRad + Math.PI / 2;
+  const shaftWidth = s * 0.2;
   
   return (
     <G>
-      <Path
-        d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${tailX} ${tailY} L ${rightX} ${rightY} Z`}
-        fill="#FFFFFF"
+      <Line
+        x1={tailX}
+        y1={tailY}
+        x2={cx + Math.cos(angleRad) * s * 0.3}
+        y2={cy + Math.sin(angleRad) * s * 0.3}
         stroke="#FFFFFF"
-        strokeWidth={1}
-        strokeLinejoin="round"
+        strokeWidth={shaftWidth * 2}
+        strokeLinecap="round"
+      />
+      <Path
+        d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${rightX} ${rightY} Z`}
+        fill="#FFFFFF"
       />
     </G>
   );

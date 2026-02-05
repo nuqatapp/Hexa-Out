@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path, Circle, Defs, RadialGradient, Stop } from "react-native-svg";
+import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Line } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -13,13 +13,18 @@ import { Tile } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
 
-function getArrowPath(size: number): string {
-  const s = size * 0.55;
-  const tipY = -s * 0.85;
-  const tailY = s * 0.5;
-  const wingX = s * 0.45;
-  const wingY = tipY + s * 0.5;
-  return `M 0 ${tipY} L ${-wingX} ${wingY} L 0 ${tailY} L ${wingX} ${wingY} Z`;
+function getArrowParts(size: number): { shaft: { x1: number; y1: number; x2: number; y2: number; width: number }; head: string } {
+  const s = size * 0.5;
+  const tipY = -s * 0.9;
+  const tailY = s * 0.6;
+  const headBaseY = -s * 0.3;
+  const wingX = s * 0.5;
+  const shaftWidth = s * 0.2;
+  
+  return {
+    shaft: { x1: 0, y1: tailY, x2: 0, y2: headBaseY, width: shaftWidth * 2 },
+    head: `M 0 ${tipY} L ${-wingX} ${headBaseY} L ${wingX} ${headBaseY} Z`,
+  };
 }
 
 function getIceCrackPath(size: number): string {
@@ -156,7 +161,7 @@ export function TileView({
   const tileSize = scaledHexSize * 0.88;
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
-  const arrowPath = getArrowPath(tileSize);
+  const arrowParts = getArrowParts(tileSize);
   const crackPath = getIceCrackPath(tileSize);
 
   const screenX = pixelX * boardScale + boardOffsetX;
@@ -226,13 +231,16 @@ export function TileView({
           )}
           {!isLocked && (
             <G transform={`rotate(${arrowAngle})`}>
-              <Path 
-                d={arrowPath} 
-                fill="#FFFFFF" 
+              <Line
+                x1={arrowParts.shaft.x1}
+                y1={arrowParts.shaft.y1}
+                x2={arrowParts.shaft.x2}
+                y2={arrowParts.shaft.y2}
                 stroke="#FFFFFF"
-                strokeWidth={1}
-                strokeLinejoin="round"
+                strokeWidth={arrowParts.shaft.width}
+                strokeLinecap="round"
               />
+              <Path d={arrowParts.head} fill="#FFFFFF" />
             </G>
           )}
           {isLocked && (
