@@ -1,0 +1,99 @@
+You are working on my React Native Expo hex puzzle game in Replit.
+
+Task: Fix difficulty ramp for my existing 300 levels by enforcing solver-based gating, and regenerate or reorder levels so difficulty increases sharply and consistently. Do not change core gameplay rules (canExit) or animations. Only change level generation, validation, ordering, and dev tooling.
+
+Core rule reminder:
+- Each tile has 1 fixed direction.
+- On tap, it exits the board only if the entire ray to the edge is clear.
+- If blocked, it does not move.
+
+Deliverables
+1) A Node/TS script: tools/validate_and_rank_levels.ts
+2) A generated file: src/levels/levels_300_ranked.json
+3) Dev logs per level in development mode: tileCount, startLegalMoves, shortestSolutionLength, avgBranch, forcedFraction
+4) The app must load the ranked levels file and use that order for progression.
+
+Level shape requirement
+- Levels must be “full board”, no empty cells at start.
+- Use full hexagon boards by radius, one tile per cell.
+
+Board size plan for 300 levels
+- Levels 1–100: radius 3 full board (37 tiles)
+- Levels 101–220: radius 4 full board (61 tiles)
+- Levels 221–300: radius 5 full board (91 tiles)
+
+Solver requirements
+- Implement a deterministic solver in src/game/solver.ts that can:
+  - Return solvable true/false
+  - Return shortestSolutionLength (use BFS if feasible, otherwise IDDFS with depth increase)
+  - Compute startLegalMoves at initial state
+  - Compute avgBranch and forcedFraction along the found solution path
+- Add node caps to prevent explosion. Reject levels that exceed caps.
+
+Gating targets by band (accept only if all pass)
+For each level compute:
+- startLegalMoves
+- shortestSolutionLength
+- avgBranch
+- forcedFraction
+
+Accept only if:
+Levels 1–20
+- shortest 6–10
+- startLegalMoves <= 6
+- avgBranch <= 2.6
+- forcedFraction between 0.20 and 0.60
+
+Levels 21–60
+- shortest 11–16
+- startLegalMoves <= 5
+- avgBranch <= 3.0
+- forcedFraction between 0.10 and 0.45
+
+Levels 61–100
+- shortest 17–22
+- startLegalMoves <= 5
+- avgBranch <= 3.4
+- forcedFraction <= 0.35
+
+Levels 101–160
+- shortest 20–28
+- startLegalMoves <= 7
+- avgBranch <= 3.8
+- forcedFraction <= 0.30
+
+Levels 161–220
+- shortest 28–36
+- startLegalMoves <= 8
+- avgBranch <= 4.2
+- forcedFraction <= 0.28
+
+Levels 221–260
+- shortest 32–44
+- startLegalMoves <= 10
+- avgBranch <= 4.6
+- forcedFraction <= 0.25
+
+Levels 261–300
+- shortest 44–60
+- startLegalMoves <= 12
+- avgBranch <= 5.2
+- forcedFraction <= 0.22
+
+Generation and ordering
+- If an existing level fails gates, regenerate a replacement with the same radius.
+- Generation must assign a direction to every cell, one tile per cell.
+- Reject levels where startLegalMoves > 10% of tiles, even if solvable.
+- After you have enough passing levels per band, sort inside each band by:
+  1) shortestSolutionLength ascending
+  2) startLegalMoves ascending
+- Output exactly 300 levels in final order.
+
+Integration
+- App must import and play src/levels/levels_300_ranked.json
+- In dev mode, log the metrics when a level loads.
+
+Constraints
+- Do not touch canExit rules.
+- Do not change UI, boosters, coins, lives, win screen.
+- Only implement solver, validator, generator, ranking, and level file output.
