@@ -1,0 +1,100 @@
+Yes. Your first screenshot is a small radius board with 3 tiles. The second is a dense board with many tiles, usually 15 to 30+. The correct way to scale difficulty is tile count plus interlock depth, not tile count alone.
+
+Set a deterministic progression rule:
+
+* Easy levels: 6 to 10 tiles
+* Medium levels: 11 to 18 tiles
+* Hard levels: 19 to 28 tiles
+  Board radius increases with tile count:
+* 6 to 10 tiles, radius 3
+* 11 to 18 tiles, radius 4
+* 19 to 28 tiles, radius 5
+
+You still must solver filter every level.
+
+Use this generator adjustment. It forces minimum 10 tiles from the start, then ramps up.
+
+Replace the configs and tier rules in the script with the following.
+
+## 1) Replace configs with tile count ramp
+
+```ts
+const configs = [
+  // Easy: always 10+ tiles
+  { radius: 3, tileMin: 10, tileMax: 12, target: "easy" as const },
+  { radius: 3, tileMin: 12, tileMax: 14, target: "easy" as const },
+
+  // Medium: more dense
+  { radius: 4, tileMin: 15, tileMax: 18, target: "medium" as const },
+  { radius: 4, tileMin: 18, tileMax: 20, target: "medium" as const },
+
+  // Hard: dense and longer solutions
+  { radius: 5, tileMin: 22, tileMax: 26, target: "hard" as const },
+  { radius: 5, tileMin: 26, tileMax: 30, target: "hard" as const },
+];
+```
+
+## 2) Replace tiering with “target tier plus score gate”
+
+Do not let the solver randomly classify. You choose the tier by density, then accept only if the solution length matches.
+
+```ts
+function acceptForTarget(target: "easy" | "medium" | "hard", score: { shortest: number; avgBranch: number; forcedFraction: number }) {
+  if (target === "easy") {
+    return score.shortest >= 6 && score.shortest <= 10 && score.avgBranch <= 2.4 && score.forcedFraction >= 0.25;
+  }
+  if (target === "medium") {
+    return score.shortest >= 11 && score.shortest <= 18 && score.avgBranch <= 3.2 && score.forcedFraction >= 0.12;
+  }
+  return score.shortest >= 19 && score.shortest <= 30 && score.avgBranch <= 4.6 && score.forcedFraction >= 0.05;
+}
+```
+
+Then in the loop:
+
+* pick a config
+* generate candidate
+* solve
+* only accept if `acceptForTarget(config.target, score)` is true
+* push into that tier list
+
+## 3) Ensure density on the board
+
+On a radius 3 board you have 37 cells, 10 to 14 tiles feels populated.
+On radius 4 you have 61 cells, 15 to 20 tiles feels busy.
+On radius 5 you have 91 cells, 22 to 30 tiles feels like the “full” screenshot.
+
+## 4) Keep it solvable and not trivial
+
+Dense boards can become either impossible or too easy. The solver gate fixes that.
+Additionally enforce “interlock” by rejecting levels where too many moves are immediately available.
+
+Add this after you compute legal moves for the start state:
+
+* if start legal moves > 40% of tiles, reject. It will feel too open.
+
+Implementation snippet:
+
+```ts
+const startState = { pos: cand.tiles.map(t => ({ q: t.q, r: t.r })) };
+const startMoves = legalMoves(startState, cand.tiles, board).length;
+if (startMoves > Math.floor(cand.tiles.length * 0.4)) continue;
+```
+
+## 5) Difficulty progression inside each tier
+
+After you generate 100 per tier, sort them by shortest solution length, then by tile count, ascending. This creates a clean ramp.
+
+If you want, hard tier should also increase tile count across the 100:
+
+* first 30 hard: 22 to 24 tiles
+* next 40: 25 to 27 tiles
+* last 30: 28 to 30 tiles
+
+Do that by splitting hard configs into bands and selecting them in order.
+
+This produces what you asked for:
+
+* Every level has 10+ tiles from the beginning.
+* Tile count increases as difficulty increases.
+* Levels remain solver verified solvable.

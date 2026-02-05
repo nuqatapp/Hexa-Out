@@ -1,0 +1,62 @@
+Add a 3 lives system and a wrong-move “bump back” animation, without changing the core puzzle rules.
+
+Definitions
+- A move is “correct” only if the tapped tile can exit the board in its fixed direction with no blockers along the ray.
+- A move is “wrong” if canExit() returns false.
+- Wrong move behavior:
+  1) Tile does a small forward nudge in its direction then bounces back to its exact original cell.
+  2) Lose 1 life.
+  3) Board state and occupancy do not change.
+  4) If lives reaches 0, show fail UI and offer restart level.
+
+State to add
+- lives: number, starts at 3 each level.
+- animMode: "none" | "exit" | "bump"
+- animTileId: string | null
+- animT: number 0..1
+- animFrom: pixel {x,y}
+- animTo: pixel {x,y}
+- animReturn: pixel {x,y} for bump back
+
+Logic changes
+On tile tap:
+1) If animMode != "none", ignore input.
+2) Run canExit(tile).
+3) If ok:
+   - Start exit animation as already designed.
+   - Remove from occupancy immediately and skip static render for that tile while animating.
+4) If not ok:
+   - Start bump animation:
+     - animMode = "bump"
+     - animTileId = tile.id
+     - animFrom = tileCenterPixel
+     - animTo = tileCenterPixel + directionVectorPixel * bumpDistance
+     - animReturn = tileCenterPixel
+     - lives = lives - 1
+   - Do NOT change occupancy, do NOT mark removed, do NOT move tile grid coordinates.
+   - If lives becomes 0, after the bump completes, open “Out of lives” overlay and disable further moves until restart.
+
+Animation details
+- bumpDistance: 10 to 16 px depending on tile size.
+- timing: 140ms forward, 180ms back.
+- Use an ease-out then ease-in curve.
+- Ensure on completion the tile pixel position is exactly the grid center, no drift.
+
+Rendering rules to prevent duplicate trails
+- During animMode "exit" or "bump", the animated tile must render exactly once:
+  - Skip it in the static grid tile loop.
+  - Render it only in the animation layer using current animated pixel position.
+- Trail drawing:
+  - Trails must be based only on the animated position history, not the static cell position.
+  - Clear the trail buffer at animation start and at animation end.
+  - For bump, trail should be short and fade quickly, optional.
+
+UI
+- Show 3 heart icons at top, filled based on lives.
+- On level start and restart, reset lives to 3.
+
+Do not change
+- canExit logic
+- level JSON format
+- solver
+Only add lives + bump animation + trail source fix.
