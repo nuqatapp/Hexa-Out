@@ -17,7 +17,7 @@ import { ThemedView } from "@/components/ThemedView";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing } from "@/constants/theme";
-import { getLevelById, getNextLevel, getLevelIndex } from "@/game/levels";
+import { getLevelById, getNextLevel, getLevelIndex, calculateStars } from "@/game/levels";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -40,8 +40,7 @@ export default function VictoryScreen() {
   const starScale3 = useSharedValue(0);
 
   const optimalMoves = level?.shortestMoves || moveCount;
-  const stars =
-    moveCount <= optimalMoves ? 3 : moveCount <= optimalMoves + 2 ? 2 : 1;
+  const stars = calculateStars(moveCount, optimalMoves);
 
   useEffect(() => {
     imageScale.value = withSpring(1, { damping: 12, stiffness: 100 });
