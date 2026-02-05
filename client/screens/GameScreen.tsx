@@ -154,11 +154,12 @@ export default function GameScreen() {
       
       <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}>
         <Pressable
-          style={styles.settingsButton}
-          onPress={() => navigation.navigate("Settings")}
+          style={styles.backButton}
+          onPress={() => navigation.navigate("LevelSelect")}
+          testID="back-button"
         >
-          <View style={styles.settingsCircle}>
-            <Feather name="settings" size={20} color="#FFFFFF" />
+          <View style={styles.backCircle}>
+            <Feather name="arrow-left" size={20} color="#FFFFFF" />
           </View>
         </Pressable>
 
@@ -247,10 +248,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: Spacing.md,
   },
-  settingsButton: {
+  backButton: {
     zIndex: 10,
   },
-  settingsCircle: {
+  backCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
