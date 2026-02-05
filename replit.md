@@ -2,9 +2,9 @@
 
 ## Overview
 
-Hexa Out is a meditative hex puzzle mobile game built with React Native and Expo. Players slide hexagonal tiles off a board by tapping them to move in their arrow direction. The game features a "Cyberpunk/Sci-Fi" aesthetic with dark cosmic backgrounds, neon glow effects, and glassmorphism UI elements. Success requires spatial thinking and planning.
+Hexa Out is a meditative hex rotation puzzle mobile game built with React Native and Expo. Players tap hexagonal tiles to rotate them - the tapped tile rotates 60° clockwise while all neighboring tiles rotate 60° counter-clockwise (chain reaction). Win by aligning all tiles to their target rotations. The game features a "Cyberpunk/Sci-Fi" aesthetic with dark cosmic backgrounds, neon glow effects, and glassmorphism UI elements. Success requires spatial thinking and planning.
 
-The application uses a stack-based navigation architecture with screens for Home, Level Select, Game, Victory, and Settings. It includes a complete game engine with hex grid mathematics, level progression system, move validation, and an automated puzzle solver for hints.
+The application uses a stack-based navigation architecture with screens for Home, Level Select, Game, Victory, and Settings. It includes a complete game engine with hex grid mathematics, procedural level generation, rotation validation, and dynamic board scaling.
 
 ## User Preferences
 
@@ -42,20 +42,24 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
 
 ### Game Engine
 - **Hex Grid Math**: Axial coordinate system for hexagonal grid calculations (`client/game/hexMath.ts`)
-- **Game Rules**: Move validation, tile exit detection, win condition checking (`client/game/rules.ts`)
-- **Solver**: BFS-based puzzle solver for hint generation (`client/game/solver.ts`)
-- **Level System**: 310 BFS-solver-verified levels organized by difficulty (`client/game/levels.ts`)
-  - Tutorial (1-10): Hand-crafted introduction to mechanics (various board sizes)
-  - Easy (11-110): R1 fully-filled boards with 7 tiles each (4-7 moves to solve)
-  - Medium (111-210): R1-R2 fully-filled boards with 7-19 tiles (5-14 moves to solve)
-  - Hard (211-310): R2 fully-filled boards with 19 tiles each (10-19 moves to solve)
-- **Level Generator**: `tools/generateLevels.ts` creates solver-verified fully-filled puzzles using BFS
-  - Generates fully-filled hexagonal boards (every cell has a tile)
-  - Board sizes: R1=7 tiles, R2=19 tiles
-  - Limits immediate exits to enforce interlocking (R1: max 2 exits, R2: max 3 exits)
-  - Verifies solvability and calculates optimal solution length
-  - Sorts levels within each tier by difficulty for smooth progression
-  - Outputs to `generated/levels_300.json` which feeds the app
+- **Game Rules**: Rotation validation, chain reaction logic, win condition checking (`client/game/rules.ts`)
+- **Rotation Mechanics**: 
+  - Tap tile → rotates +60° clockwise
+  - All neighbors rotate -60° counter-clockwise (chain reaction)
+  - Portal tiles: all tiles with same portalId rotate together
+  - Win condition: all non-locked tiles match their targetRotation
+- **Level System**: 300 procedurally generated levels (`client/game/levels.ts`)
+  - Tutorial (1-10): Small boards, basic mechanics
+  - Easy (11-50): Growing board sizes
+  - Medium (51-100): Ice tiles introduced
+  - Hard (101-150): Locked tiles added
+  - Expert (151-200): Maximum complexity
+  - Master (201-300): Portal pairs for non-local puzzle difficulty
+- **Level Generator**: Procedural random-walk generation
+  - Uses seeded random walk starting from (0,0) to place tiles
+  - Tile count scales with level: 7 + floor(level/4) tiles
+  - Shuffles rotations to create puzzles (more shuffles at higher levels)
+  - Dynamic zoom/scaling adjusts board to fit any size
 - **Star Rating**: Based on player performance vs optimal solution
   - 3 stars: moves <= optimal + 1
   - 2 stars: moves <= optimal + 3
@@ -65,28 +69,26 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - No lives lost bonus: +1 coin
   - Optimal moves bonus: +1 coin (if moves <= shortestMoves)
   - Total possible: 2-4 coins per level
-- **Locked Tile System**: Impassable obstacle tiles that cannot be moved
+- **Locked Tile System**: Impassable obstacle tiles that cannot rotate
   - Locked tiles have `isLocked: true` property
-  - Tapping locked tiles has NO effect (no life loss, no animation)
-  - Locked tiles block other tiles from passing through
-  - Locked tiles excluded from win condition (win when all non-locked tiles removed)
+  - Tapping locked tiles has NO effect (no rotation, no life loss)
+  - Locked tiles do NOT rotate when neighbors are tapped (chain reaction skips them)
+  - Locked tiles excluded from win condition (win when all non-locked tiles aligned)
   - Rendered with dark grey gradient (#4B5563 to #374151) and lock icon
   - Difficulty scaling: 0% (levels 1-20), 5% (21-70), 15% (71-150), 20% (151-200), 15% (201-300)
-- **Portal Tile System**: Paired tiles that exit together (non-local difficulty)
+- **Portal Tile System**: Paired tiles that rotate together (non-local difficulty)
   - Portal tiles share the same `portalId` property
-  - When tapping a portal tile, ALL tiles with the same portalId must be able to exit
-  - If all can exit, they all exit simultaneously with one tap
-  - If any is blocked, the move fails (no life loss, as with locked tiles)
+  - When tapping a portal tile, ALL tiles with same portalId rotate together
+  - Creates "non-local" puzzle complexity - rotating one affects distant board positions
   - Rendered with purple gradient (#C084FC to #7C3AED) with portal icon
   - Difficulty scaling: Introduced at level 201+
     - Levels 201-230: 1 portal pair (2 tiles)
     - Levels 231-260: 2 portal pairs (4 tiles)
     - Levels 261-300: 3 portal pairs (6 tiles)
-  - Creates "non-local" puzzle complexity - solving requires coordinating distant board positions
-- **Ice Tile System**: Special tiles requiring two taps to remove
+- **Ice Tile System**: Special tiles requiring two taps to activate rotation
   - Ice tiles have `hits: 2` property (normal tiles have `hits: 1`)
   - First tap triggers crack animation (400ms with scale pulse and opacity fade)
-  - Second tap removes the tile normally
+  - Second tap performs the rotation normally
   - Rendered with cyan gradient (#67E8F9) and shimmer/crack visual effects
   - Difficulty scaling: 0% (levels 1-14), 10% (15-20), 15-25% (21-300)
 - **Lives System**: 3 lives per level (tightened from 5)
