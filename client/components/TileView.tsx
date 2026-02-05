@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Line } from "react-native-svg";
+import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Line, Text as SvgText } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -220,13 +220,24 @@ export function TileView({
           {isIce && !isLocked && (
             <>
               <Circle cx={-tileSize * 0.3} cy={-tileSize * 0.2} r={tileSize * 0.08} fill="rgba(255,255,255,0.6)" />
-              <Circle cx={tileSize * 0.25} cy={tileSize * 0.15} r={tileSize * 0.05} fill="rgba(255,255,255,0.4)" />
+              <Circle cx={tileSize * 0.25} cy={tileSize * 0.1} r={tileSize * 0.05} fill="rgba(255,255,255,0.4)" />
               <Path
                 d={crackPath}
                 stroke="rgba(255,255,255,0.5)"
                 strokeWidth={1.5}
                 fill="none"
               />
+              <Circle cx={tileSize * 0.45} cy={-tileSize * 0.45} r={tileSize * 0.22} fill="#0891B2" stroke="#FFFFFF" strokeWidth={1.5} />
+              <SvgText
+                x={tileSize * 0.45}
+                y={-tileSize * 0.38}
+                fontSize={tileSize * 0.22}
+                fontWeight="bold"
+                fill="#FFFFFF"
+                textAnchor="middle"
+              >
+                2x
+              </SvgText>
             </>
           )}
           {!isLocked && (

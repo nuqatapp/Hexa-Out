@@ -1,5 +1,5 @@
 import React from "react";
-import { G, Path, Circle, Defs, RadialGradient, Stop, Line } from "react-native-svg";
+import { G, Path, Circle, Defs, RadialGradient, Stop, Line, Text } from "react-native-svg";
 import { hexagonPath, directionAngle } from "@/game/hexMath";
 import { Tile } from "@/game/types";
 import { TileColors } from "@/constants/theme";
@@ -167,13 +167,24 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) 
       {isIce && !isLocked && !isPortal && (
         <>
           <Circle cx={cx - size * 0.25} cy={cy - size * 0.15} r={size * 0.06} fill="rgba(255,255,255,0.6)" />
-          <Circle cx={cx + size * 0.2} cy={cy + size * 0.12} r={size * 0.04} fill="rgba(255,255,255,0.4)" />
+          <Circle cx={cx + size * 0.2} cy={cy + size * 0.1} r={size * 0.04} fill="rgba(255,255,255,0.4)" />
           <Path
             d={getIceCrackPath(cx, cy, size)}
             stroke="rgba(255,255,255,0.5)"
             strokeWidth={1}
             fill="none"
           />
+          <Circle cx={cx + size * 0.45} cy={cy - size * 0.45} r={size * 0.22} fill="#0891B2" stroke="#FFFFFF" strokeWidth={1.5} />
+          <Text
+            x={cx + size * 0.45}
+            y={cy - size * 0.38}
+            fontSize={size * 0.22}
+            fontWeight="bold"
+            fill="#FFFFFF"
+            textAnchor="middle"
+          >
+            2x
+          </Text>
         </>
       )}
       {isPortal && (
