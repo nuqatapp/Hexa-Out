@@ -1,14 +1,14 @@
 import React from "react";
-import { View, StyleSheet, Image } from "react-native";
+import { View, StyleSheet, Image, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { HexButton } from "@/components/HexButton";
 import { IconButton } from "@/components/IconButton";
-import { HexPattern } from "@/components/HexPattern";
-import { useTheme } from "@/hooks/useTheme";
+import { StarfieldBackground } from "@/components/StarfieldBackground";
+import { GlassCard } from "@/components/GlassCard";
+import { CircularProgress } from "@/components/CircularProgress";
 import { useProgress } from "@/hooks/useProgress";
 import { Spacing } from "@/constants/theme";
 import { getTotalLevels } from "@/game/levels";
@@ -18,7 +18,6 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { theme } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const { progress, loading } = useProgress();
 
@@ -34,68 +33,114 @@ export default function HomeScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
-      <HexPattern opacity={0.04} />
+    <View style={styles.container}>
+      <StarfieldBackground />
       <View
         style={[
           styles.content,
           {
-            paddingTop: insets.top + Spacing["4xl"],
+            paddingTop: insets.top + Spacing["2xl"],
             paddingBottom: insets.bottom + Spacing.xl,
           },
         ]}
       >
-        <View style={styles.header}>
-          <Image
-            source={require("../../assets/images/logo.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-          <ThemedText type="h1" style={styles.title}>
-            Hexa Out
-          </ThemedText>
-          <ThemedText
-            style={[styles.progressText, { color: theme.textSecondary }]}
-          >
-            {loading ? "Loading..." : `Level ${completedCount + 1} / ${totalLevels}`}
-          </ThemedText>
-        </View>
+        <GlassCard style={styles.mainCard}>
+          <View style={styles.logoContainer}>
+            <Image
+              source={require("../../assets/images/hexa-logo.png")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
 
-        <View style={styles.playContainer}>
-          <HexButton label="Play" onPress={handlePlay} size={90} />
-        </View>
+          <View style={styles.titleContainer}>
+            <ThemedText style={styles.titlePart}>Hexa</ThemedText>
+            <ThemedText style={styles.titlePartAccent}>Out</ThemedText>
+          </View>
+
+          <View style={styles.progressContainer}>
+            <CircularProgress 
+              current={completedCount + 1} 
+              total={totalLevels}
+              size={140}
+              strokeWidth={6}
+            />
+          </View>
+
+          <View style={styles.playContainer}>
+            <HexButton 
+              label="Play" 
+              subLabel="Tap to Start"
+              onPress={handlePlay} 
+              size={70} 
+            />
+          </View>
+        </GlassCard>
 
         <View style={styles.footer}>
-          <IconButton icon="settings" onPress={handleSettings} />
+          <View style={styles.settingsButton}>
+            <IconButton icon="settings" onPress={handleSettings} />
+          </View>
         </View>
       </View>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#0F172A",
   },
   content: {
     flex: 1,
     paddingHorizontal: Spacing.xl,
   },
-  header: {
-    alignItems: "center",
+  mainCard: {
+    flex: 1,
     marginTop: Spacing["3xl"],
+    marginBottom: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing["2xl"],
+    alignItems: "center",
+  },
+  logoContainer: {
+    marginTop: -60,
+    marginBottom: Spacing.md,
+    ...Platform.select({
+      web: {
+        filter: "drop-shadow(0 0 20px rgba(34, 211, 238, 0.5))",
+      },
+      default: {
+        shadowColor: "#22D3EE",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.5,
+        shadowRadius: 20,
+      },
+    }),
   },
   logo: {
     width: 120,
     height: 120,
-    marginBottom: Spacing.lg,
   },
-  title: {
-    textAlign: "center",
-    marginBottom: Spacing.sm,
+  titleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing["2xl"],
   },
-  progressText: {
-    fontSize: 16,
+  titlePart: {
+    fontSize: 36,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  titlePartAccent: {
+    fontSize: 36,
+    fontWeight: "700",
+    color: "#22D3EE",
+    marginLeft: 8,
+  },
+  progressContainer: {
+    marginVertical: Spacing["3xl"],
   },
   playContainer: {
     flex: 1,
@@ -103,9 +148,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   footer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: Spacing.lg,
-    marginBottom: Spacing.xl,
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  settingsButton: {
+    backgroundColor: "rgba(30, 41, 59, 0.7)",
+    borderWidth: 1,
+    borderColor: "rgba(34, 211, 238, 0.2)",
+    borderRadius: 30,
+    padding: 4,
   },
 });

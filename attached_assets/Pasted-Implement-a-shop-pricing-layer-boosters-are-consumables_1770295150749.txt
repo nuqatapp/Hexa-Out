@@ -1,0 +1,88 @@
+Implement a shop pricing layer, boosters are consumables bought with coins, inventory persists. Do not add a database.
+
+Send this to Replit.
+
+```text
+Add coin-based purchasing for boosters (+1 life, Drill, Hammer, Bomb). Keep booster effects unchanged. Add a Shop modal that opens from the bottom toolbar.
+
+Data model
+- coins: number
+- boosterInventory:
+  - plus1: number
+  - drill: number
+  - hammer: number
+  - bomb: number
+Persist in AsyncStorage:
+- "coins"
+- "boosterInventory"
+
+Pricing
+- +1 life: 20 coins
+- Drill: 60 coins
+- Hammer: 80 coins
+- Bomb: 120 coins
+Implement constants in one file.
+
+Purchase rules
+- If coins < price, show disabled Buy button and a small “Not enough coins” label.
+- If coins >= price:
+  - coins -= price
+  - boosterInventory[item] += 1
+  - persist both values immediately
+  - update toolbar counts instantly
+
+Toolbar behavior
+- If inventory count == 0:
+  - show lock overlay on icon
+  - tap opens Shop modal focused on that item
+- If inventory count > 0:
+  - tool can be activated normally
+
+Shop UI
+- Modal sheet from bottom, or centered modal.
+- Shows each booster with:
+  - icon
+  - name
+  - short description
+  - price in coins
+  - owned count
+  - Buy button
+- Close button.
+
+Descriptions
+- +1 life: “Adds 1 life, max 5”
+- Drill: “Remove 1 selected tile”
+- Hammer: “Smash 1 selected tile”
+- Bomb: “Remove selected tile plus neighbors”
+
+Implementation steps
+1) Create src/shop/prices.ts with price constants.
+2) Create src/storage/inventory.ts:
+   - loadInventory, saveInventory
+3) Create src/ui/ShopModal.tsx:
+   - props: visible, coins, inventory, onBuy(item), onClose
+4) Implement onBuy(item):
+   - guard coins >= price
+   - setCoins(coins - price)
+   - setInventory({...inventory, [item]: inventory[item] + 1})
+   - persist
+5) Wire Shop open:
+   - Toolbar button long-press or lock tap opens shop.
+   - Also add a small shop icon in HUD that opens shop.
+
+No changes
+- canExit logic
+- level data
+- solver
+Only add purchasing, inventory persistence, and UI.
+
+Testing checklist
+- Buy with enough coins decreases coins and increases owned count.
+- Close and reopen app, inventory and coins persist.
+- Using a booster decrements inventory by 1 and persists.
+- When inventory hits 0, icon locks and cannot activate tool without buying.
+```
+
+If you want the toolbar to show a small “+” badge like the reference:
+
+* When locked, show a small plus badge, tap opens shop.

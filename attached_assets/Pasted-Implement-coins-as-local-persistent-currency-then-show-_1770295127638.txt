@@ -1,0 +1,101 @@
+Implement coins as local persistent currency, then show a modal win screen on level completion that awards coins and advances to next level.
+
+Send this to Replit.
+
+```text
+Implement a coin system + winning screen modal like the reference screenshot. Use local storage only, no database. Do not change core puzzle logic.
+
+Currency model
+- coins: integer, persistent across sessions
+- lives: integer, max 5 (already planned)
+- boosters inventory: persistent (optional)
+
+Storage
+- Use AsyncStorage keys:
+  - "coins"
+  - "lives"
+  - "boosters"
+  - "progress" (completed levels, current level)
+- On app boot: load all values, default coins=0, lives=5.
+
+Top HUD
+- Left: heart icon with lives value and “MAX” label when lives == 5.
+- Right: coin icon with coins value.
+- Both must update immediately when values change.
+
+Win condition trigger
+When last tile is removed and board is solved:
+1) Lock input.
+2) Compute reward.
+3) Show WinModal.
+
+Coin reward rules
+- Base reward per level: 2 coins.
+- Optional bonus for efficiency:
+  - If player used 0 lives lost (no wrong moves), +1 coin.
+  - If movesUsed <= parMoves (par from solver or fixed), +1 coin.
+- Total reward shown as “+X” on modal.
+- Add coins to state and persist before allowing Next.
+
+WinModal UI
+- Dark backdrop overlay.
+- Center card with:
+  - Title “CONGRATS!!”
+  - Emoji or simple celebration icon placeholder
+  - Reward row showing coin icon stack and text “+X”
+  - Big green “NEXT” button
+- Modal must be dismissible only via NEXT, not by tapping outside.
+
+Flow for NEXT button
+1) Hide modal.
+2) Increment currentLevelIndex.
+3) Load next level state.
+4) Unlock input.
+
+Moves counter
+- Track movesUsed and show “Moves: N” in HUD.
+- Increment movesUsed only when a tile successfully exits OR when a booster removes tiles, choose one rule and apply consistently:
+  - Recommendation: count only successful exits as moves, boosters do not increment moves.
+
+Lives display
+- Show heart with number.
+- If lives == 5 show “MAX”.
+- If +1 booster adds life, update HUD instantly and persist.
+
+Edge cases
+- If level is last level available:
+  - NEXT returns to level select or loops, pick one behavior and implement.
+- If player restarts level:
+  - Do not refund coins.
+  - Reset lives to 3 or 5 depending on your design, keep consistent.
+
+Code structure
+- src/storage/currency.ts
+  - loadCoins, saveCoins
+- src/state/gameStore.ts or useContext
+  - coins, setCoins, addCoins
+- src/ui/WinModal.tsx
+  - props: visible, rewardCoins, onNext
+- src/ui/HUD.tsx
+  - reads lives, coins, moves
+
+No other changes
+- Keep canExit, animations, boosters logic as is.
+- Only add the currency persistence, HUD, modal, and level advance wiring.
+```
+
+Reward calculation snippet
+
+```ts
+const base = 2;
+const noLifeLostBonus = livesLostThisLevel === 0 ? 1 : 0;
+const parBonus = movesUsed <= parMoves ? 1 : 0;
+const reward = base + noLifeLostBonus + parBonus;
+addCoins(reward);
+```
+
+Data to track per level session
+
+* movesUsed
+* livesLostThisLevel
+* boostersUsedThisLevel, optional

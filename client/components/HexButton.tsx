@@ -1,6 +1,6 @@
 import React from "react";
-import { StyleSheet, Pressable, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { StyleSheet, Pressable, View, Platform } from "react-native";
+import Svg, { Path, Defs, LinearGradient, Stop } from "react-native-svg";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,6 +11,7 @@ import { useTheme } from "@/hooks/useTheme";
 
 interface HexButtonProps {
   label: string;
+  subLabel?: string;
   onPress: () => void;
   size?: number;
   primary?: boolean;
@@ -31,6 +32,7 @@ function getHexPath(size: number): string {
 
 export function HexButton({
   label,
+  subLabel,
   onPress,
   size = 80,
   primary = true,
@@ -51,8 +53,6 @@ export function HexButton({
   };
 
   const hexPath = getHexPath(size);
-  const fillColor = primary ? theme.primary : theme.surface;
-  const textColor = primary ? "#FFFFFF" : theme.text;
 
   return (
     <AnimatedPressable
@@ -61,12 +61,46 @@ export function HexButton({
       onPressOut={handlePressOut}
       style={[styles.container, { width: size * 2, height: size * 2 }, animatedStyle]}
     >
+      <View style={[styles.glowOuter, { 
+        width: size * 2.4, 
+        height: size * 2.4,
+        borderRadius: size * 1.2,
+        ...Platform.select({
+          web: {
+            boxShadow: `0 0 40px 10px ${theme.primary}40, 0 0 80px 20px ${theme.primary}20`,
+          },
+          default: {
+            shadowColor: theme.primary,
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.6,
+            shadowRadius: 30,
+          },
+        }),
+      }]} />
       <Svg width={size * 2} height={size * 2} style={StyleSheet.absoluteFill}>
-        <Path d={hexPath} fill={fillColor} />
+        <Defs>
+          <LinearGradient id="hexGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor={theme.primary} />
+            <Stop offset="100%" stopColor="#0891B2" />
+          </LinearGradient>
+        </Defs>
+        <Path 
+          d={hexPath} 
+          fill="url(#hexGradient)"
+          stroke={theme.primary}
+          strokeWidth={2}
+        />
       </Svg>
-      <ThemedText type="h4" style={[styles.label, { color: textColor }]}>
-        {label}
-      </ThemedText>
+      <View style={styles.labelContainer}>
+        <ThemedText type="h3" style={styles.label}>
+          {label}
+        </ThemedText>
+        {subLabel ? (
+          <ThemedText style={styles.subLabel}>
+            {subLabel}
+          </ThemedText>
+        ) : null}
+      </View>
     </AnimatedPressable>
   );
 }
@@ -75,14 +109,22 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
+  },
+  glowOuter: {
+    position: "absolute",
+    backgroundColor: "transparent",
+  },
+  labelContainer: {
+    alignItems: "center",
   },
   label: {
     fontWeight: "700",
     textAlign: "center",
+    color: "#FFFFFF",
+  },
+  subLabel: {
+    fontSize: 12,
+    color: "rgba(255,255,255,0.7)",
+    marginTop: 2,
   },
 });
