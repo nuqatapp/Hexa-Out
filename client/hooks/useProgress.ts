@@ -80,8 +80,18 @@ export function useProgress(): UseProgressReturn {
     (levelId: string): boolean => {
       if (!progress) return false;
       const levelIndex = allLevels.findIndex((l) => l.id === levelId);
-      if (levelIndex === 0) return true;
       if (levelIndex === -1) return false;
+      
+      // First 5 of each tier are always unlocked
+      // Tutorial: 0-9, Easy: 10-109, Medium: 110-209, Hard: 210+
+      const tierStarts = [0, 10, 110, 210];
+      for (const start of tierStarts) {
+        if (levelIndex >= start && levelIndex < start + 5) {
+          return true;
+        }
+      }
+      
+      // Otherwise, unlock if previous level is completed
       return levelIndex <= progress.completedLevelIds.length;
     },
     [progress]
