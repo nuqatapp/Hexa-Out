@@ -67,12 +67,12 @@ export default function GameScreen() {
     handleHint,
     canUndo,
     isStuck,
-    rotatingTileId,
+    exitingTileId,
     lives,
     crackingTileId,
     isGameOver,
     livesLostThisLevel,
-    alignedCount,
+    remainingCount,
     totalCount,
   } = useGameState({
     levelId,
@@ -183,13 +183,13 @@ export default function GameScreen() {
         <View style={styles.boardContainer}>
           <View style={styles.progressInfo}>
             <ThemedText style={styles.progressText}>
-              Aligned: {alignedCount}/{totalCount}
+              Remaining: {remainingCount}/{totalCount}
             </ThemedText>
           </View>
           <HexBoard
             gameState={gameState}
             onTilePress={handleTilePress}
-            rotatingTileId={rotatingTileId}
+            exitingTileId={exitingTileId}
             crackingTileId={crackingTileId}
             hintedTileId={hintedTileId}
           />

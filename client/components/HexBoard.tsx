@@ -10,7 +10,7 @@ import { GameSizes } from "@/constants/theme";
 interface HexBoardProps {
   gameState: GameState;
   onTilePress: (tileId: string) => void;
-  rotatingTileId?: string | null;
+  exitingTileId?: string | null;
   crackingTileId?: string | null;
   hintedTileId?: string | null;
 }
@@ -18,7 +18,7 @@ interface HexBoardProps {
 export function HexBoard({
   gameState,
   onTilePress,
-  rotatingTileId,
+  exitingTileId,
   crackingTileId,
   hintedTileId,
 }: HexBoardProps) {
@@ -57,7 +57,7 @@ export function HexBoard({
     return { scale: s, offsetX: ox, offsetY: oy, hexSize: scaledHexSize };
   }, [gameState.tiles, baseHexSize, boardSize]);
 
-  const animatingTileIds = new Set([rotatingTileId, crackingTileId].filter(Boolean));
+  const animatingTileIds = new Set([exitingTileId, crackingTileId].filter(Boolean));
 
   return (
     <View style={[styles.container, { width: boardSize, height: boardSize }]}>
@@ -104,14 +104,13 @@ export function HexBoard({
           );
         })}
       </View>
-      {rotatingTileId && gameState.tilesById.get(rotatingTileId) ? (
+      {exitingTileId && gameState.tilesById.get(exitingTileId) ? (
         <TileView
-          key={`rotate-${rotatingTileId}`}
-          tile={gameState.tilesById.get(rotatingTileId)!}
+          key={`exit-${exitingTileId}`}
+          tile={gameState.tilesById.get(exitingTileId)!}
           hexSize={baseHexSize}
           canMove={true}
-          isExiting={false}
-          isRotating={true}
+          isExiting={true}
           isHinted={false}
           boardScale={scale}
           boardOffsetX={offsetX}

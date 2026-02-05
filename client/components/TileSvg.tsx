@@ -1,6 +1,6 @@
 import React from "react";
 import { G, Path, Circle, Defs, RadialGradient, Stop, Line } from "react-native-svg";
-import { hexagonPath } from "@/game/hexMath";
+import { hexagonPath, directionAngle } from "@/game/hexMath";
 import { Tile } from "@/game/types";
 import { TileColors } from "@/constants/theme";
 
@@ -12,7 +12,7 @@ interface TileSvgProps {
   isHinted?: boolean;
 }
 
-function getTileColor(tileId: string, rotation: number, isIce: boolean, isLocked: boolean, isPortal: boolean) {
+function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean, isPortal: boolean) {
   if (isLocked) {
     return { fill: "#4B5563", shadow: "#1F2937" };
   }
@@ -23,27 +23,27 @@ function getTileColor(tileId: string, rotation: number, isIce: boolean, isLocked
     return { fill: "#67E8F9", shadow: "#0891B2" };
   }
   const hash = tileId.split('_').pop() || '0';
-  const index = (parseInt(hash, 10) + Math.floor(rotation / 60)) % TileColors.length;
+  const index = (parseInt(hash, 10) + direction) % TileColors.length;
   return TileColors[index];
 }
 
-function getRotationIndicator(cx: number, cy: number, size: number, rotation: number, targetRotation: number): React.ReactNode {
+function getArrowIndicator(cx: number, cy: number, size: number, direction: number): React.ReactNode {
   const s = size * 0.4;
-  const isAligned = (rotation % 360) === (targetRotation % 360);
+  const angle = directionAngle(direction as 0 | 1 | 2 | 3 | 4 | 5);
+  const angleRad = (angle - 90) * (Math.PI / 180);
   
-  const tipAngle = (rotation - 90) * (Math.PI / 180);
-  const tipX = cx + Math.cos(tipAngle) * s * 0.9;
-  const tipY = cy + Math.sin(tipAngle) * s * 0.9;
+  const tipX = cx + Math.cos(angleRad) * s * 0.9;
+  const tipY = cy + Math.sin(angleRad) * s * 0.9;
   
-  const baseAngle = (rotation + 90) * (Math.PI / 180);
+  const baseAngle = (angle + 90) * (Math.PI / 180);
   const baseX = cx + Math.cos(baseAngle) * s * 0.4;
   const baseY = cy + Math.sin(baseAngle) * s * 0.4;
   
-  const leftAngle = (rotation - 90 + 140) * (Math.PI / 180);
+  const leftAngle = (angle - 90 + 140) * (Math.PI / 180);
   const leftX = tipX + Math.cos(leftAngle) * s * 0.4;
   const leftY = tipY + Math.sin(leftAngle) * s * 0.4;
   
-  const rightAngle = (rotation - 90 - 140) * (Math.PI / 180);
+  const rightAngle = (angle - 90 - 140) * (Math.PI / 180);
   const rightX = tipX + Math.cos(rightAngle) * s * 0.4;
   const rightY = tipY + Math.sin(rightAngle) * s * 0.4;
   
@@ -54,31 +54,15 @@ function getRotationIndicator(cx: number, cy: number, size: number, rotation: nu
         y1={baseY}
         x2={tipX}
         y2={tipY}
-        stroke={isAligned ? "#4ADE80" : "#FFFFFF"}
+        stroke="#FFFFFF"
         strokeWidth={3}
         strokeLinecap="round"
       />
       <Path
         d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${rightX} ${rightY} Z`}
-        fill={isAligned ? "#4ADE80" : "#FFFFFF"}
+        fill="#FFFFFF"
       />
     </G>
-  );
-}
-
-function getTargetIndicator(cx: number, cy: number, size: number, targetRotation: number): React.ReactNode {
-  const s = size * 0.15;
-  const angle = (targetRotation - 90) * (Math.PI / 180);
-  const dotX = cx + Math.cos(angle) * size * 0.65;
-  const dotY = cy + Math.sin(angle) * size * 0.65;
-  
-  return (
-    <Circle
-      cx={dotX}
-      cy={dotY}
-      r={s}
-      fill="rgba(255,255,255,0.3)"
-    />
   );
 }
 
@@ -139,7 +123,7 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) 
   const isIce = tile.hits > 1;
   const isLocked = tile.isLocked;
   const isPortal = !!tile.portalId;
-  const tileColor = getTileColor(tile.id, tile.rotation, isIce, isLocked, isPortal);
+  const tileColor = getTileColor(tile.id, tile.direction, isIce, isLocked, isPortal);
   
   const shadowHexPath = hexagonPath(cx, cy + 3, size * 0.9);
   const hexPath = hexagonPath(cx, cy, size * 0.88);
@@ -148,7 +132,6 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) 
   const shadowColor = isHinted ? "#D97706" : tileColor.shadow;
   
   const gradientId = `tile-grad-${tile.id}`;
-  const isAligned = (tile.rotation % 360) === (tile.targetRotation % 360);
 
   return (
     <G>
@@ -174,15 +157,10 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) 
           </RadialGradient>
         )}
       </Defs>
-      {isAligned && !isLocked && (
-        <Circle cx={cx} cy={cy} r={size * 1.1} fill="rgba(74, 222, 128, 0.2)" />
-      )}
       <Path d={shadowHexPath} fill={shadowColor} />
       <Path 
         d={hexPath} 
         fill={(isLocked || isIce || isPortal) ? `url(#${gradientId})` : fillColor} 
-        stroke={isAligned && !isLocked ? "#4ADE80" : "none"}
-        strokeWidth={isAligned ? 2 : 0}
       />
       {isIce && !isLocked && !isPortal && (
         <>
@@ -202,16 +180,15 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false }: TileSvgProps) 
           <Circle cx={cx + size * 0.15} cy={cy + size * 0.1} r={size * 0.03} fill="rgba(255,255,255,0.3)" />
         </>
       )}
-      {!isLocked && getTargetIndicator(cx, cy, size, tile.targetRotation)}
       {isLocked ? (
         getLockIcon(cx, cy, size)
       ) : isPortal ? (
         <>
           {getPortalIcon(cx, cy, size)}
-          {getRotationIndicator(cx, cy, size, tile.rotation, tile.targetRotation)}
+          {getArrowIndicator(cx, cy, size, tile.direction)}
         </>
       ) : (
-        getRotationIndicator(cx, cy, size, tile.rotation, tile.targetRotation)
+        getArrowIndicator(cx, cy, size, tile.direction)
       )}
     </G>
   );

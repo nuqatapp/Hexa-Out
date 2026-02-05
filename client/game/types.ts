@@ -9,8 +9,7 @@ export interface Tile {
   id: string;
   q: number;
   r: number;
-  rotation: number;
-  targetRotation: number;
+  direction: Direction;
   hits: number;
   isLocked: boolean;
   portalId?: string;
@@ -19,8 +18,7 @@ export interface Tile {
 export interface TileData {
   q: number;
   r: number;
-  rotation?: number;
-  targetRotation?: number;
+  direction?: Direction;
   hits?: number;
   isLocked?: boolean;
   portalId?: string;

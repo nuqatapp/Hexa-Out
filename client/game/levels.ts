@@ -1,4 +1,4 @@
-import { LevelData, TileData } from "./types";
+import { LevelData, TileData, Direction } from "./types";
 import { hexKey, NEIGHBORS } from "./hexMath";
 
 function seededRandom(seed: number): number {
@@ -8,19 +8,18 @@ function seededRandom(seed: number): number {
 
 function getDifficultyParams(levelNum: number) {
   const targetCount = 7 + Math.floor(levelNum / 4);
-  const shuffleMoves = 10 + levelNum;
   
   if (levelNum <= 20) {
-    return { targetCount, lockChance: 0, iceChance: levelNum >= 15 ? 0.1 : 0, portalPairs: 0, shuffleMoves };
+    return { targetCount, lockChance: 0, iceChance: levelNum >= 15 ? 0.1 : 0, portalPairs: 0 };
   } else if (levelNum <= 70) {
-    return { targetCount, lockChance: 0.05, iceChance: 0.15, portalPairs: 0, shuffleMoves };
+    return { targetCount, lockChance: 0.05, iceChance: 0.15, portalPairs: 0 };
   } else if (levelNum <= 150) {
-    return { targetCount, lockChance: 0.15, iceChance: 0.2, portalPairs: 0, shuffleMoves };
+    return { targetCount, lockChance: 0.15, iceChance: 0.2, portalPairs: 0 };
   } else if (levelNum <= 200) {
-    return { targetCount, lockChance: 0.2, iceChance: 0.25, portalPairs: 0, shuffleMoves };
+    return { targetCount, lockChance: 0.2, iceChance: 0.25, portalPairs: 0 };
   } else {
     const portalPairs = Math.min(3, Math.floor((levelNum - 200) / 30) + 1);
-    return { targetCount, lockChance: 0.15, iceChance: 0.2, portalPairs, shuffleMoves };
+    return { targetCount, lockChance: 0.15, iceChance: 0.2, portalPairs };
   }
 }
 
@@ -37,22 +36,23 @@ function generateProceduralLevel(levelNum: number): LevelData {
       const tileSeed = seed + i * 100;
       const rand1 = seededRandom(tileSeed);
       const rand2 = seededRandom(tileSeed + 1);
+      const dirSeed = seededRandom(tileSeed + 2);
       
       const isLocked = i >= 2 && rand1 < params.lockChance;
       const isIce = !isLocked && rand2 < params.iceChance;
+      const direction = Math.floor(dirSeed * 6) as Direction;
       
       grid.set(key, {
         q: current.q,
         r: current.r,
-        rotation: 0,
-        targetRotation: 0,
+        direction,
         hits: isIce ? 2 : 1,
         isLocked,
       });
     }
     
-    const dirSeed = seed + i * 50;
-    const dirIndex = Math.floor(seededRandom(dirSeed) * 6);
+    const walkSeed = seed + i * 50;
+    const dirIndex = Math.floor(seededRandom(walkSeed) * 6);
     const dir = NEIGHBORS[dirIndex];
     current = { q: current.q + dir.q, r: current.r + dir.r };
   }
@@ -71,36 +71,12 @@ function generateProceduralLevel(levelNum: number): LevelData {
     }
   }
   
-  for (let s = 0; s < params.shuffleMoves; s++) {
-    const shuffleSeed = seed + s * 1000 + 999;
-    const tileIndex = Math.floor(seededRandom(shuffleSeed) * tiles.length);
-    const targetTile = tiles[tileIndex];
-    
-    if (!targetTile.isLocked) {
-      targetTile.rotation = ((targetTile.rotation ?? 0) + 60) % 360;
-      
-      for (const other of tiles) {
-        if (other === targetTile) continue;
-        const dq = Math.abs(targetTile.q - other.q);
-        const dr = Math.abs(targetTile.r - other.r);
-        const ds = Math.abs((targetTile.q + targetTile.r) - (other.q + other.r));
-        const isNeighbor = dq <= 1 && dr <= 1 && ds <= 1;
-        
-        const isPortalTwin = targetTile.portalId && other.portalId === targetTile.portalId;
-        
-        if ((isNeighbor || isPortalTwin) && !other.isLocked) {
-          other.rotation = (((other.rotation ?? 0) - 60) % 360 + 360) % 360;
-        }
-      }
-    }
-  }
-  
   return {
     id: `level_${levelNum}`,
     name: `Level ${levelNum}`,
     tier: Math.ceil(levelNum / 50),
     tiles,
-    shortestMoves: params.shuffleMoves,
+    shortestMoves: tiles.filter(t => !t.isLocked).length,
   };
 }
 
