@@ -50,6 +50,11 @@ The app uses a "Bright Casual Puzzle" theme with:
   - 3 stars: moves <= optimal + 1
   - 2 stars: moves <= optimal + 3
   - 1 star: otherwise
+- **Lives System**: 3 lives per level
+  - Wrong moves (clicking blocked tiles) lose 1 life and trigger bump animation
+  - Bump animation: 14px forward nudge (140ms) then snap back (180ms)
+  - Lives reset to 3 on level start/restart
+  - Game Over overlay appears when lives reach 0
 
 ### Game Rendering
 - **Board Cells**: Grey hexagons (#B8BCC2) rendered as SVG Path elements
