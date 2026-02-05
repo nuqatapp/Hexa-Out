@@ -87,7 +87,8 @@ export function generateHexBoard(radius: number): Set<string> {
 }
 
 export function directionAngle(dir: Direction): number {
-  return dir * -60;
+  const angles = [90, 30, -30, -90, -150, 150];
+  return angles[dir];
 }
 
 export function oppositeDirection(dir: Direction): Direction {
