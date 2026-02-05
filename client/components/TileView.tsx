@@ -152,7 +152,8 @@ export function TileView({
     opacity: opacity.value,
   }));
 
-  const tileSize = GameSizes.tileSize;
+  const scaledHexSize = hexSize * boardScale;
+  const tileSize = scaledHexSize * 0.88;
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
   const arrowPath = getArrowPath(tileSize);
@@ -160,7 +161,7 @@ export function TileView({
 
   const screenX = pixelX * boardScale + boardOffsetX;
   const screenY = pixelY * boardScale + boardOffsetY;
-  const tileScreenSize = tileSize * boardScale * 2.2;
+  const tileScreenSize = scaledHexSize * 2.2;
 
   const fillColor = isHinted ? "#FBBF24" : tileColor.fill;
   const shadowColor = isHinted ? "#D97706" : tileColor.shadow;

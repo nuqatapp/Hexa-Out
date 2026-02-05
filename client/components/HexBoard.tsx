@@ -1,7 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef, useEffect } from "react";
 import { View, StyleSheet, Dimensions, Pressable } from "react-native";
 import Svg from "react-native-svg";
-import { GameState } from "@/game/types";
+import { GameState, Tile } from "@/game/types";
 import { axialToPixel, hexKey } from "@/game/hexMath";
 import { TileSvg } from "./TileSvg";
 import { TileView } from "./TileView";
@@ -26,9 +26,23 @@ export function HexBoard({
   const boardSize = Math.min(screenWidth - 40, 400);
   const baseHexSize = GameSizes.hexSize;
 
+  const initialLayoutRef = useRef<{ scale: number; offsetX: number; offsetY: number; hexSize: number } | null>(null);
+  const levelIdRef = useRef<string | null>(null);
+
   const { scale, offsetX, offsetY, hexSize } = useMemo(() => {
+    if (levelIdRef.current !== gameState.levelId) {
+      levelIdRef.current = gameState.levelId;
+      initialLayoutRef.current = null;
+    }
+
+    if (initialLayoutRef.current) {
+      return initialLayoutRef.current;
+    }
+
     if (gameState.tiles.length === 0) {
-      return { scale: 1, offsetX: boardSize / 2, offsetY: boardSize / 2, hexSize: baseHexSize };
+      const layout = { scale: 1, offsetX: boardSize / 2, offsetY: boardSize / 2, hexSize: baseHexSize };
+      initialLayoutRef.current = layout;
+      return layout;
     }
 
     let minX = Infinity, maxX = -Infinity;
@@ -54,8 +68,10 @@ export function HexBoard({
     const ox = boardSize / 2 - centerX * s;
     const oy = boardSize / 2 - centerY * s;
 
-    return { scale: s, offsetX: ox, offsetY: oy, hexSize: scaledHexSize };
-  }, [gameState.tiles, baseHexSize, boardSize]);
+    const layout = { scale: s, offsetX: ox, offsetY: oy, hexSize: scaledHexSize };
+    initialLayoutRef.current = layout;
+    return layout;
+  }, [gameState.levelId, gameState.tiles.length === 0, baseHexSize, boardSize]);
 
   const animatingTileIds = new Set([exitingTileId, crackingTileId].filter(Boolean));
 
