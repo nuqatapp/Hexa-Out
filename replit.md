@@ -65,10 +65,17 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - No lives lost bonus: +1 coin
   - Optimal moves bonus: +1 coin (if moves <= shortestMoves)
   - Total possible: 2-4 coins per level
-- **Lives System**: 5 lives per level
+- **Ice Tile System**: Special tiles requiring two taps to remove
+  - Ice tiles have `hits: 2` property (normal tiles have `hits: 1`)
+  - First tap triggers crack animation (400ms with scale pulse and opacity fade)
+  - Second tap removes the tile normally
+  - Rendered with cyan gradient (#67E8F9) and shimmer/crack visual effects
+  - Gradually introduced from level 21 onward
+- **Lives System**: 3 lives per level (tightened from 5)
+  - START_LIVES = 3, MAX_LIVES = 5
   - Wrong moves (clicking blocked tiles) lose 1 life and trigger bump animation
   - Bump animation: 14px forward nudge (140ms) then snap back (180ms)
-  - Lives reset to 5 on level start/restart
+  - Lives reset to 3 on level start/restart
   - Game Over overlay appears when lives reach 0
 - **Shop System**: Coin-based purchasing for consumable boosters
   - Booster types: +1 Life (20 coins), Drill (60), Hammer (80), Bomb (120)
