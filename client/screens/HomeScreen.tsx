@@ -47,7 +47,7 @@ export default function HomeScreen() {
         <GlassCard style={styles.mainCard}>
           <View style={styles.logoContainer}>
             <Image
-              source={require("../../assets/images/hexa-logo.png")}
+              source={require("../../assets/images/logo.png")}
               style={styles.logo}
               resizeMode="contain"
             />
