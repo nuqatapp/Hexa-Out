@@ -53,4 +53,5 @@ export interface PlayerProgress {
   hintsUsed: number;
   soundEnabled: boolean;
   hapticEnabled: boolean;
+  coins: number;
 }

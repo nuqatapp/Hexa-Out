@@ -7,6 +7,7 @@ import {
   recordHintUsed as recordHintUsedStorage,
   updateSettings as updateSettingsStorage,
   resetProgress as resetProgressStorage,
+  addCoins as addCoinsStorage,
 } from "@/storage/progress";
 import { allLevels } from "@/game/levels";
 
@@ -24,6 +25,7 @@ interface UseProgressReturn {
   getStars: (levelId: string) => number;
   getCurrentLevelId: () => string;
   refresh: () => Promise<void>;
+  addCoins: (amount: number) => Promise<void>;
 }
 
 export function useProgress(): UseProgressReturn {
@@ -53,6 +55,11 @@ export function useProgress(): UseProgressReturn {
     await recordHintUsedStorage();
     await refresh();
   }, [refresh]);
+
+  const addCoins = useCallback(async (amount: number) => {
+    const updatedProgress = await addCoinsStorage(amount);
+    setProgress(updatedProgress);
+  }, []);
 
   const updateSettings = useCallback(
     async (
@@ -123,5 +130,6 @@ export function useProgress(): UseProgressReturn {
     getStars,
     getCurrentLevelId,
     refresh,
+    addCoins,
   };
 }

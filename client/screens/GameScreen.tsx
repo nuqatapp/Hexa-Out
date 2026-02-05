@@ -8,14 +8,16 @@ import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
 import { HexBoard } from "@/components/HexBoard";
 import { GameHUD } from "@/components/GameHUD";
-import { LivesDisplay } from "@/components/LivesDisplay";
+import { TopHUD } from "@/components/TopHUD";
 import { GameOverOverlay } from "@/components/GameOverOverlay";
+import { WinModal } from "@/components/WinModal";
 import { StarfieldBackground } from "@/components/StarfieldBackground";
 import { useGameState } from "@/hooks/useGameState";
 import { useProgress } from "@/hooks/useProgress";
 import { Spacing } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { recordHintUsed } from "@/storage/progress";
+import { getNextLevel } from "@/game/levels";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, "Game">;
@@ -24,20 +26,29 @@ export default function GameScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteType>();
-  const { completeLevel, progress } = useProgress();
+  const { completeLevel, progress, addCoins, refresh } = useProgress();
   const [hintedTileId, setHintedTileId] = useState<string | null>(null);
+  const [showWinModal, setShowWinModal] = useState(false);
+  const [pendingReward, setPendingReward] = useState(0);
+  const [winMoveCount, setWinMoveCount] = useState(0);
 
   const { levelId } = route.params;
 
   const handleWin = useCallback(
-    async (moveCount: number) => {
+    async (moveCount: number, livesLost: number, optimalMoves: number) => {
+      const base = 2;
+      const noLifeLostBonus = livesLost === 0 ? 1 : 0;
+      const parBonus = moveCount <= optimalMoves ? 1 : 0;
+      const reward = base + noLifeLostBonus + parBonus;
+
       await completeLevel(levelId, moveCount);
-      navigation.navigate("Victory", {
-        levelId,
-        moveCount,
-      });
+      await addCoins(reward);
+
+      setWinMoveCount(moveCount);
+      setPendingReward(reward);
+      setShowWinModal(true);
     },
-    [levelId, completeLevel, navigation]
+    [levelId, completeLevel, addCoins]
   );
 
   const {
@@ -53,9 +64,13 @@ export default function GameScreen() {
     lives,
     bumpingTileId,
     isGameOver,
+    livesLostThisLevel,
   } = useGameState({
     levelId,
-    onWin: handleWin,
+    onWin: (moveCount: number) => {
+      const optimalMoves = level?.shortestMoves || moveCount;
+      handleWin(moveCount, livesLostThisLevel, optimalMoves);
+    },
     hapticEnabled: progress?.hapticEnabled ?? true,
   });
 
@@ -67,6 +82,16 @@ export default function GameScreen() {
       setTimeout(() => setHintedTileId(null), 1500);
     }
   }, [handleHint]);
+
+  const handleNextLevel = useCallback(async () => {
+    setShowWinModal(false);
+    const nextLevel = getNextLevel(levelId);
+    if (nextLevel) {
+      navigation.replace("Game", { levelId: nextLevel.id });
+    } else {
+      navigation.navigate("LevelSelect");
+    }
+  }, [levelId, navigation]);
 
   useEffect(() => {
     if (level) {
@@ -88,37 +113,31 @@ export default function GameScreen() {
   }
 
   const levelNumber = levelId.split("_")[1] || "1";
+  const coins = progress?.coins ?? 0;
 
   return (
     <View style={styles.container}>
       <StarfieldBackground />
       
-      <Pressable
-        style={[styles.settingsButton, { top: insets.top + Spacing.md }]}
-        onPress={() => navigation.navigate("Settings")}
-      >
-        <View style={styles.settingsCircle}>
-          <Feather name="settings" size={20} color="#FFFFFF" />
+      <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}>
+        <Pressable
+          style={styles.settingsButton}
+          onPress={() => navigation.navigate("Settings")}
+        >
+          <View style={styles.settingsCircle}>
+            <Feather name="settings" size={20} color="#FFFFFF" />
+          </View>
+        </Pressable>
+
+        <View style={styles.levelInfo}>
+          <ThemedText style={styles.levelLabel}>LEVEL {levelNumber}</ThemedText>
+          <ThemedText style={styles.movesLabel}>Moves: {gameState.moveCount}</ThemedText>
         </View>
-      </Pressable>
 
-      <View style={[styles.levelInfo, { top: insets.top + Spacing.md }]}>
-        <ThemedText style={styles.levelLabel}>LEVEL {levelNumber}</ThemedText>
-        <ThemedText style={styles.movesLabel}>Moves: {gameState.moveCount}</ThemedText>
+        <TopHUD lives={lives} coins={coins} />
       </View>
 
-      <View style={[styles.livesContainer, { top: insets.top + Spacing.md }]}>
-        <LivesDisplay lives={lives} />
-      </View>
-
-      <View
-        style={[
-          styles.content,
-          {
-            paddingTop: insets.top + 60,
-          },
-        ]}
-      >
+      <View style={styles.content}>
         {isStuck ? (
           <View style={styles.stuckBanner}>
             <ThemedText style={styles.stuckText}>
@@ -138,6 +157,12 @@ export default function GameScreen() {
       </View>
 
       {isGameOver ? <GameOverOverlay onRestart={handleRestart} /> : null}
+
+      <WinModal
+        visible={showWinModal}
+        rewardCoins={pendingReward}
+        onNext={handleNextLevel}
+      />
 
       <LinearGradient
         colors={["rgba(8, 145, 178, 0.9)", "rgba(34, 211, 238, 0.9)"]}
@@ -172,9 +197,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    paddingHorizontal: Spacing.md,
+  },
   settingsButton: {
-    position: "absolute",
-    left: Spacing.lg,
     zIndex: 10,
   },
   settingsCircle: {
@@ -199,16 +228,8 @@ const styles = StyleSheet.create({
     }),
   },
   levelInfo: {
-    position: "absolute",
-    left: 0,
-    right: 0,
     alignItems: "center",
-    zIndex: 5,
-  },
-  livesContainer: {
-    position: "absolute",
-    right: Spacing.lg,
-    zIndex: 10,
+    flex: 1,
   },
   levelLabel: {
     fontSize: 12,

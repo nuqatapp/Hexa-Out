@@ -10,6 +10,7 @@ const defaultProgress: PlayerProgress = {
   hintsUsed: 0,
   soundEnabled: true,
   hapticEnabled: true,
+  coins: 0,
 };
 
 export async function loadProgress(): Promise<PlayerProgress> {
@@ -52,6 +53,18 @@ export async function completeLevel(
 
   await saveProgress(progress);
   return progress;
+}
+
+export async function addCoins(amount: number): Promise<PlayerProgress> {
+  const progress = await loadProgress();
+  progress.coins += amount;
+  await saveProgress(progress);
+  return progress;
+}
+
+export async function getCoins(): Promise<number> {
+  const progress = await loadProgress();
+  return progress.coins;
 }
 
 export async function recordHintUsed(): Promise<void> {

@@ -39,6 +39,7 @@ interface UseGameStateReturn {
   animMode: AnimMode;
   bumpingTileId: string | null;
   isGameOver: boolean;
+  livesLostThisLevel: number;
 }
 
 export function useGameState({
@@ -54,6 +55,7 @@ export function useGameState({
   const [animMode, setAnimMode] = useState<AnimMode>("none");
   const [bumpingTileId, setBumpingTileId] = useState<string | null>(null);
   const [isGameOver, setIsGameOver] = useState(false);
+  const [livesLostThisLevel, setLivesLostThisLevel] = useState(0);
 
   useEffect(() => {
     const levelData = getLevelById(levelId);
@@ -65,6 +67,7 @@ export function useGameState({
       setAnimMode("none");
       setBumpingTileId(null);
       setIsGameOver(false);
+      setLivesLostThisLevel(0);
     }
   }, [levelId]);
 
@@ -111,6 +114,7 @@ export function useGameState({
 
         const newLives = lives - 1;
         setLives(newLives);
+        setLivesLostThisLevel((prev) => prev + 1);
         setAnimMode("bump");
         setBumpingTileId(tileId);
         setIsAnimating(true);
@@ -153,6 +157,7 @@ export function useGameState({
     setAnimMode("none");
     setBumpingTileId(null);
     setIsGameOver(false);
+    setLivesLostThisLevel(0);
   }, [level, hapticEnabled]);
 
   const handleHint = useCallback((): string | null => {
@@ -192,6 +197,7 @@ export function useGameState({
       animMode: "none" as AnimMode,
       bumpingTileId: null,
       isGameOver: false,
+      livesLostThisLevel: 0,
     };
   }
 
@@ -210,5 +216,6 @@ export function useGameState({
     animMode,
     bumpingTileId,
     isGameOver,
+    livesLostThisLevel,
   };
 }
