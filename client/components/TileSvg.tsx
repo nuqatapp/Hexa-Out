@@ -28,39 +28,32 @@ function getTileColor(tileId: string, direction: number, isIce: boolean, isLocke
 }
 
 function getArrowIndicator(cx: number, cy: number, size: number, direction: number): React.ReactNode {
-  const s = size * 0.4;
+  const s = size * 0.55;
   const angle = directionAngle(direction as 0 | 1 | 2 | 3 | 4 | 5);
   const angleRad = (angle - 90) * (Math.PI / 180);
   
-  const tipX = cx + Math.cos(angleRad) * s * 0.9;
-  const tipY = cy + Math.sin(angleRad) * s * 0.9;
+  const tipX = cx + Math.cos(angleRad) * s * 0.85;
+  const tipY = cy + Math.sin(angleRad) * s * 0.85;
   
-  const baseAngle = (angle + 90) * (Math.PI / 180);
-  const baseX = cx + Math.cos(baseAngle) * s * 0.4;
-  const baseY = cy + Math.sin(baseAngle) * s * 0.4;
+  const tailX = cx - Math.cos(angleRad) * s * 0.5;
+  const tailY = cy - Math.sin(angleRad) * s * 0.5;
   
-  const leftAngle = (angle - 90 + 140) * (Math.PI / 180);
-  const leftX = tipX + Math.cos(leftAngle) * s * 0.4;
-  const leftY = tipY + Math.sin(leftAngle) * s * 0.4;
+  const leftAngle = (angle - 90 + 150) * (Math.PI / 180);
+  const leftX = tipX + Math.cos(leftAngle) * s * 0.55;
+  const leftY = tipY + Math.sin(leftAngle) * s * 0.55;
   
-  const rightAngle = (angle - 90 - 140) * (Math.PI / 180);
-  const rightX = tipX + Math.cos(rightAngle) * s * 0.4;
-  const rightY = tipY + Math.sin(rightAngle) * s * 0.4;
+  const rightAngle = (angle - 90 - 150) * (Math.PI / 180);
+  const rightX = tipX + Math.cos(rightAngle) * s * 0.55;
+  const rightY = tipY + Math.sin(rightAngle) * s * 0.55;
   
   return (
     <G>
-      <Line
-        x1={baseX}
-        y1={baseY}
-        x2={tipX}
-        y2={tipY}
-        stroke="#FFFFFF"
-        strokeWidth={3}
-        strokeLinecap="round"
-      />
       <Path
-        d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${rightX} ${rightY} Z`}
+        d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${tailX} ${tailY} L ${rightX} ${rightY} Z`}
         fill="#FFFFFF"
+        stroke="#FFFFFF"
+        strokeWidth={1}
+        strokeLinejoin="round"
       />
     </G>
   );

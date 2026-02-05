@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Line } from "react-native-svg";
+import Svg, { G, Path, Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -13,12 +13,13 @@ import { Tile } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
 
-function getArrowPath(size: number): { line: { x1: number; y1: number; x2: number; y2: number }; arrow: string } {
-  const s = size * 0.4;
-  return {
-    line: { x1: 0, y1: s * 0.4, x2: 0, y2: -s * 0.9 },
-    arrow: `M 0 ${-s * 0.9} L ${-s * 0.25} ${-s * 0.55} L ${s * 0.25} ${-s * 0.55} Z`,
-  };
+function getArrowPath(size: number): string {
+  const s = size * 0.55;
+  const tipY = -s * 0.85;
+  const tailY = s * 0.5;
+  const wingX = s * 0.45;
+  const wingY = tipY + s * 0.5;
+  return `M 0 ${tipY} L ${-wingX} ${wingY} L 0 ${tailY} L ${wingX} ${wingY} Z`;
 }
 
 function getIceCrackPath(size: number): string {
@@ -224,16 +225,13 @@ export function TileView({
           )}
           {!isLocked && (
             <G transform={`rotate(${arrowAngle})`}>
-              <Line
-                x1={arrowPath.line.x1}
-                y1={arrowPath.line.y1}
-                x2={arrowPath.line.x2}
-                y2={arrowPath.line.y2}
+              <Path 
+                d={arrowPath} 
+                fill="#FFFFFF" 
                 stroke="#FFFFFF"
-                strokeWidth={3}
-                strokeLinecap="round"
+                strokeWidth={1}
+                strokeLinejoin="round"
               />
-              <Path d={arrowPath.arrow} fill="#FFFFFF" />
             </G>
           )}
           {isLocked && (
