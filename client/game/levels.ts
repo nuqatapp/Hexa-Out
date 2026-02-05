@@ -1,5 +1,5 @@
 import { LevelData, TileData, Direction } from "./types";
-import { hexKey, NEIGHBORS } from "./hexMath";
+import { hexKey, DIRECTIONS, NEIGHBORS } from "./hexMath";
 
 function seededRandom(seed: number): number {
   const x = Math.sin(seed) * 10000;
@@ -7,7 +7,7 @@ function seededRandom(seed: number): number {
 }
 
 function getDifficultyParams(levelNum: number) {
-  const targetCount = 7 + Math.floor(levelNum / 4);
+  const targetCount = Math.min(7 + Math.floor(levelNum / 4), 50);
   
   if (levelNum <= 20) {
     return { targetCount, lockChance: 0, iceChance: levelNum >= 15 ? 0.1 : 0, portalPairs: 0 };
@@ -23,41 +23,108 @@ function getDifficultyParams(levelNum: number) {
   }
 }
 
+function getOppositeDirection(dir: Direction): Direction {
+  return ((dir + 3) % 6) as Direction;
+}
+
 function generateProceduralLevel(levelNum: number): LevelData {
   const params = getDifficultyParams(levelNum);
-  const grid = new Map<string, TileData>();
-  
-  let current = { q: 0, r: 0 };
   const seed = levelNum * 12345;
   
-  for (let i = 0; i < params.targetCount; i++) {
-    const key = hexKey(current.q, current.r);
-    if (!grid.has(key)) {
-      const tileSeed = seed + i * 100;
-      const rand1 = seededRandom(tileSeed);
-      const rand2 = seededRandom(tileSeed + 1);
-      const dirSeed = seededRandom(tileSeed + 2);
+  const tiles: TileData[] = [];
+  const occupied = new Set<string>();
+  
+  const firstTileSeed = seededRandom(seed);
+  const firstDir = Math.floor(firstTileSeed * 6) as Direction;
+  tiles.push({
+    q: 0,
+    r: 0,
+    direction: firstDir,
+    hits: 1,
+    isLocked: false,
+  });
+  occupied.add(hexKey(0, 0));
+  
+  let attempts = 0;
+  const maxAttempts = params.targetCount * 50;
+  
+  while (tiles.length < params.targetCount && attempts < maxAttempts) {
+    attempts++;
+    const tileSeed = seed + attempts * 137;
+    
+    const existingIdx = Math.floor(seededRandom(tileSeed) * tiles.length);
+    const existing = tiles[existingIdx];
+    
+    const neighborDir = Math.floor(seededRandom(tileSeed + 1) * 6);
+    const neighbor = NEIGHBORS[neighborDir];
+    const newQ = existing.q + neighbor.q;
+    const newR = existing.r + neighbor.r;
+    const newKey = hexKey(newQ, newR);
+    
+    if (occupied.has(newKey)) continue;
+    
+    const exitDir = getOppositeDirection(neighborDir as Direction);
+    
+    let blocked = false;
+    const dirVec = DIRECTIONS[exitDir];
+    let checkQ = newQ + dirVec.q;
+    let checkR = newR + dirVec.r;
+    for (let step = 0; step < 20; step++) {
+      if (occupied.has(hexKey(checkQ, checkR))) {
+        blocked = true;
+        break;
+      }
+      checkQ += dirVec.q;
+      checkR += dirVec.r;
+    }
+    
+    if (blocked) {
+      const altDirSeed = seededRandom(tileSeed + 2);
+      const altDir = Math.floor(altDirSeed * 6) as Direction;
+      const altDirVec = DIRECTIONS[altDir];
+      let altBlocked = false;
+      checkQ = newQ + altDirVec.q;
+      checkR = newR + altDirVec.r;
+      for (let step = 0; step < 20; step++) {
+        if (occupied.has(hexKey(checkQ, checkR))) {
+          altBlocked = true;
+          break;
+        }
+        checkQ += altDirVec.q;
+        checkR += altDirVec.r;
+      }
       
-      const isLocked = i >= 2 && rand1 < params.lockChance;
+      if (!altBlocked) {
+        const rand1 = seededRandom(tileSeed + 3);
+        const rand2 = seededRandom(tileSeed + 4);
+        const isLocked = tiles.length >= 2 && rand1 < params.lockChance;
+        const isIce = !isLocked && rand2 < params.iceChance;
+        
+        tiles.push({
+          q: newQ,
+          r: newR,
+          direction: altDir,
+          hits: isIce ? 2 : 1,
+          isLocked,
+        });
+        occupied.add(newKey);
+      }
+    } else {
+      const rand1 = seededRandom(tileSeed + 3);
+      const rand2 = seededRandom(tileSeed + 4);
+      const isLocked = tiles.length >= 2 && rand1 < params.lockChance;
       const isIce = !isLocked && rand2 < params.iceChance;
-      const direction = Math.floor(dirSeed * 6) as Direction;
       
-      grid.set(key, {
-        q: current.q,
-        r: current.r,
-        direction,
+      tiles.push({
+        q: newQ,
+        r: newR,
+        direction: exitDir,
         hits: isIce ? 2 : 1,
         isLocked,
       });
+      occupied.add(newKey);
     }
-    
-    const walkSeed = seed + i * 50;
-    const dirIndex = Math.floor(seededRandom(walkSeed) * 6);
-    const dir = NEIGHBORS[dirIndex];
-    current = { q: current.q + dir.q, r: current.r + dir.r };
   }
-  
-  let tiles = Array.from(grid.values());
   
   if (params.portalPairs > 0) {
     const available = tiles.filter(t => !t.isLocked && (t.hits ?? 1) === 1);
@@ -167,4 +234,8 @@ export function getLevelCategory(levelId: string): string {
   if (levelNum <= 150) return "Hard";
   if (levelNum <= 200) return "Expert";
   return "Master";
+}
+
+export function clearLevelCache(): void {
+  levelCache.clear();
 }
