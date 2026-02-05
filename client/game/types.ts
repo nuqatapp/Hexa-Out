@@ -10,7 +10,15 @@ export interface Tile {
   q: number;
   r: number;
   dir: Direction;
+  hits: number;
   removed: boolean;
+}
+
+export interface TileData {
+  q: number;
+  r: number;
+  dir: Direction;
+  hits?: number;
 }
 
 export interface LevelData {
@@ -19,13 +27,18 @@ export interface LevelData {
   tier: number;
   boardRadius: number;
   customCells?: HexCoord[];
-  tiles: Array<{
-    q: number;
-    r: number;
-    dir: Direction;
-  }>;
+  tiles: TileData[];
   shortestMoves?: number;
   solution?: string[];
+}
+
+export interface LevelMetrics {
+  tileCount: number;
+  iceTileCount: number;
+  startLegalMoves: number;
+  shortestSolutionLength: number;
+  avgBranch: number;
+  forcedFraction: number;
 }
 
 export interface GameState {
@@ -44,6 +57,7 @@ export interface GameState {
 export interface MoveResult {
   success: boolean;
   exitPath?: HexCoord[];
+  cracked?: boolean;
 }
 
 export interface PlayerProgress {

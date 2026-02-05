@@ -1,0 +1,151 @@
+You are working on my React Native Expo hex puzzle game in Replit.
+
+Objective
+Make the game start FULL (no empty cells) AND become genuinely high complexity, with a strong difficulty ramp across 300 levels. The current game is too easy and boring.
+
+Hard constraints
+- Do NOT change the core movement rule for normal taps (canExit ray-to-edge clear required).
+- Do NOT refactor unrelated UI. Only modify: level schema, level loading, level generation, solver/validator, ranking, difficulty gating, and add ONE mechanic (Ice two-hit tiles). Lives and booster economy can be tightened.
+
+A) FULL BOARD REQUIREMENT
+1) Board is a full hexagon by radius R.
+2) Every board cell must contain a tile at level start, no empty playable cells.
+3) Level JSON format:
+{
+  "id": 1,
+  "radius": 3,
+  "tiles": [
+    { "q": -3, "r": 0, "dir": 0, "hits": 1 },
+    ...
+  ]
+}
+Rules:
+- boardCells = hexBoard(radius).cells
+- tiles.length MUST equal boardCells.length
+- tiles must cover every board cell exactly once
+Validation on load (dev hard fail):
+- missingCells list
+- duplicateCells list
+Expected counts:
+- radius 3 => 37 tiles
+- radius 4 => 61 tiles
+- radius 5 => 91 tiles
+
+B) HIGH COMPLEXITY GUARANTEE USING SOLVER GATES
+Implement deterministic solver in src/game/solver.ts that supports hits (Ice tiles) and returns:
+- solvable true/false
+- shortestSolutionLength
+- startLegalMoves at initial state
+- avgBranch along the found solution path
+- forcedFraction along the found solution path
+Use BFS where feasible, else IDDFS for large boards, with node caps. Reject levels that exceed caps.
+
+Extra reject rule (prevents trivial boards):
+- startLegalMoves must be <= 10% of tiles for every level.
+
+C) DIFFICULTY RAMP PLAN FOR 300 LEVELS (BOARD SIZE + GATES)
+Board sizes:
+- Levels 1–100: radius 3 full board (37 tiles)
+- Levels 101–220: radius 4 full board (61 tiles)
+- Levels 221–300: radius 5 full board (91 tiles)
+
+Gates by band (accept only if ALL pass)
+Levels 1–20 (R3)
+- startLegalMoves <= 2
+- shortestSolutionLength 12–18
+- avgBranch 2.0–3.2
+- forcedFraction 0.18–0.55
+- iceTileCount 0
+
+Levels 21–50 (R3)
+- startLegalMoves <= 2
+- shortestSolutionLength 20–28
+- avgBranch 2.4–3.8
+- forcedFraction <= 0.40
+- iceTileCount 2–6
+
+Levels 51–100 (R3)
+- startLegalMoves <= 3
+- shortestSolutionLength 28–40
+- avgBranch 2.8–4.2
+- forcedFraction <= 0.32
+- iceTileCount 6–12
+
+Levels 101–160 (R4)
+- startLegalMoves <= 4
+- shortestSolutionLength 35–50
+- avgBranch 3.0–4.8
+- forcedFraction <= 0.28
+- iceTileCount 10–18
+
+Levels 161–220 (R4)
+- startLegalMoves <= 5
+- shortestSolutionLength 50–65
+- avgBranch 3.2–5.2
+- forcedFraction <= 0.25
+- iceTileCount 14–24
+
+Levels 221–260 (R5)
+- startLegalMoves <= 6
+- shortestSolutionLength 60–80
+- avgBranch 3.2–5.6
+- forcedFraction <= 0.22
+- iceTileCount 18–30
+
+Levels 261–300 (R5)
+- startLegalMoves <= 8
+- shortestSolutionLength 80–110
+- avgBranch 3.4–6.0
+- forcedFraction <= 0.20
+- iceTileCount 24–40
+
+D) ICE TILES MECHANIC (ONE NEW MECHANIC)
+Tile property: hits (1 normal, 2 ice)
+Rules:
+- When a tile with hits=2 has a successful exit attempt:
+  - First successful tap: hits becomes 1, tile stays in the same cell, still blocks rays, play “crack” VFX.
+  - Second successful tap (when hits=1): tile exits as normal and is removed.
+- Wrong move (blocked ray) does not reduce hits.
+- Solver must treat hits as part of the state.
+- Introduce ice gradually per band targets above.
+
+E) LIVES AND BOOSTER ECONOMY TIGHTENING (TO PRESERVE DIFFICULTY)
+Lives:
+- lives start at 3 per level, max 5
+- wrong move (blocked tap) always costs 1 life
+- out of lives shows fail modal, restart required
+
+Boosters:
+- Purchasable only with coins, persistent inventory
+- No free boosters after level 10
+- Bomb locked until level 50
+- If a booster is used in a level, coin reward for that level becomes 0
+
+F) TOOLING OUTPUTS
+Create:
+1) tools/generate_full_levels.ts
+- Generates candidate full-board levels by assigning a direction to every cell and selecting some tiles as ice (hits=2).
+- Runs solver to compute metrics.
+- Rejects until a level passes the target band gates.
+- Outputs exactly 300 levels.
+
+2) src/levels/levels_300_full_ranked.json
+- Contains the final 300 levels in correct order.
+
+Ordering:
+- Inside each band sort by:
+  1) shortestSolutionLength ascending
+  2) startLegalMoves ascending
+
+G) IN-APP INTEGRATION + DEBUG
+- App must load and use levels_300_full_ranked.json for progression.
+- In dev mode, log when a level loads:
+  tileCount, startLegalMoves, shortestSolutionLength, avgBranch, forcedFraction, iceTileCount
+- Hard fail in dev if a level is not full board.
+
+Acceptance tests
+- Level 5 must load with 37 tiles, no empty cells.
+- Level 39 must be full board and have shortestSolutionLength >= 20.
+- Levels 221+ must be radius 5 full board and feel significantly harder than early game.
+
+Only implement the above. No unrelated refactors.

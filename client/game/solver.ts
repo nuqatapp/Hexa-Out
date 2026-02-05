@@ -1,4 +1,4 @@
-import { GameState, LevelData } from "./types";
+import { GameState, LevelData, LevelMetrics } from "./types";
 import { initializeLevel, applyMove, getValidMoves, stateHash } from "./rules";
 
 interface SolverResult {
@@ -6,6 +6,7 @@ interface SolverResult {
   shortestPath: string[] | null;
   moveCount: number;
   nodesExplored: number;
+  metrics: LevelMetrics | null;
 }
 
 interface SolverNode {
@@ -18,6 +19,9 @@ export function solveLevel(
   maxNodes: number = 100000
 ): SolverResult {
   const initialState = initializeLevel(level);
+  const tileCount = level.tiles.length;
+  const iceTileCount = level.tiles.filter(t => (t.hits ?? 1) > 1).length;
+  const startLegalMoves = getValidMoves(initialState).length;
 
   if (initialState.isWon) {
     return {
@@ -25,17 +29,19 @@ export function solveLevel(
       shortestPath: [],
       moveCount: 0,
       nodesExplored: 1,
+      metrics: {
+        tileCount,
+        iceTileCount,
+        startLegalMoves,
+        shortestSolutionLength: 0,
+        avgBranch: 0,
+        forcedFraction: 1,
+      },
     };
   }
 
   const visited = new Set<string>();
-  const queue: SolverNode[] = [
-    {
-      state: initialState,
-      path: [],
-    },
-  ];
-
+  const queue: SolverNode[] = [{ state: initialState, path: [] }];
   let nodesExplored = 0;
 
   while (queue.length > 0 && nodesExplored < maxNodes) {
@@ -43,9 +49,7 @@ export function solveLevel(
     nodesExplored++;
 
     const hash = stateHash(state);
-    if (visited.has(hash)) {
-      continue;
-    }
+    if (visited.has(hash)) continue;
     visited.add(hash);
 
     const validMoves = getValidMoves(state);
@@ -57,18 +61,17 @@ export function solveLevel(
       const newPath = [...path, tileId];
 
       if (newState.isWon) {
+        const metrics = computeMetrics(level, newPath, tileCount, iceTileCount, startLegalMoves);
         return {
           solvable: true,
           shortestPath: newPath,
           moveCount: newPath.length,
           nodesExplored,
+          metrics,
         };
       }
 
-      queue.push({
-        state: newState,
-        path: newPath,
-      });
+      queue.push({ state: newState, path: newPath });
     }
   }
 
@@ -77,6 +80,43 @@ export function solveLevel(
     shortestPath: null,
     moveCount: -1,
     nodesExplored,
+    metrics: null,
+  };
+}
+
+function computeMetrics(
+  level: LevelData,
+  solutionPath: string[],
+  tileCount: number,
+  iceTileCount: number,
+  startLegalMoves: number
+): LevelMetrics {
+  let totalBranching = 0;
+  let forcedMoves = 0;
+
+  let state = initializeLevel(level);
+
+  for (const tileId of solutionPath) {
+    const validMoves = getValidMoves(state);
+    totalBranching += validMoves.length;
+
+    if (validMoves.length === 1) {
+      forcedMoves++;
+    }
+
+    state = applyMove(state, tileId)!;
+  }
+
+  const avgBranch = solutionPath.length > 0 ? totalBranching / solutionPath.length : 0;
+  const forcedFraction = solutionPath.length > 0 ? forcedMoves / solutionPath.length : 0;
+
+  return {
+    tileCount,
+    iceTileCount,
+    startLegalMoves,
+    shortestSolutionLength: solutionPath.length,
+    avgBranch: Math.round(avgBranch * 100) / 100,
+    forcedFraction: Math.round(forcedFraction * 100) / 100,
   };
 }
 
@@ -85,7 +125,7 @@ export function getHint(state: GameState, level: LevelData): string | null {
     ...level,
     tiles: state.tiles
       .filter((t) => !t.removed)
-      .map((t) => ({ q: t.q, r: t.r, dir: t.dir })),
+      .map((t) => ({ q: t.q, r: t.r, dir: t.dir, hits: t.hits })),
   };
 
   const result = solveLevel(tempLevel, 50000);
@@ -100,6 +140,7 @@ export function getHint(state: GameState, level: LevelData): string | null {
 export function validateLevel(level: LevelData): {
   valid: boolean;
   shortestMoves?: number;
+  metrics?: LevelMetrics;
   error?: string;
 } {
   const result = solveLevel(level);
@@ -114,39 +155,13 @@ export function validateLevel(level: LevelData): {
   return {
     valid: true,
     shortestMoves: result.moveCount,
+    metrics: result.metrics ?? undefined,
   };
 }
 
-export function calculateDifficulty(level: LevelData): {
-  tier: number;
-  shortestMoves: number;
-  branchingFactor: number;
-} {
-  const result = solveLevel(level);
-
-  if (!result.solvable) {
-    return { tier: 0, shortestMoves: -1, branchingFactor: 0 };
-  }
-
-  const moves = result.moveCount;
-
-  let tier: number;
-  if (moves <= 2) tier = 1;
-  else if (moves <= 4) tier = 2;
-  else if (moves <= 6) tier = 3;
-  else if (moves <= 8) tier = 4;
-  else if (moves <= 10) tier = 5;
-  else if (moves <= 12) tier = 6;
-  else if (moves <= 15) tier = 7;
-  else if (moves <= 18) tier = 8;
-  else if (moves <= 22) tier = 9;
-  else tier = 10;
-
-  const branchingFactor = result.nodesExplored / Math.max(moves, 1);
-
-  return {
-    tier,
-    shortestMoves: moves,
-    branchingFactor,
-  };
+export function solveLevelWithMetrics(
+  level: LevelData,
+  maxNodes: number = 100000
+): SolverResult {
+  return solveLevel(level, maxNodes);
 }

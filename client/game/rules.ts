@@ -11,6 +11,7 @@ export function initializeLevel(level: LevelData): GameState {
     q: t.q,
     r: t.r,
     dir: t.dir,
+    hits: t.hits ?? 1,
     removed: false,
   }));
 
@@ -80,6 +81,24 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
     return null;
   }
 
+  if (tile.hits > 1) {
+    const newTile = { ...tile, hits: tile.hits - 1 };
+    const newTiles = state.tiles.map((t) =>
+      t.id === tileId ? newTile : t
+    );
+    const newTilesById = new Map(state.tilesById);
+    newTilesById.set(tileId, newTile);
+
+    return {
+      ...state,
+      tiles: newTiles,
+      tilesById: newTilesById,
+      history: [...state.history, state],
+      moveCount: state.moveCount + 1,
+      isWon: false,
+    };
+  }
+
   const newOccupancy = new Map(state.occupancy);
   newOccupancy.delete(hexKey(tile.q, tile.r));
 
@@ -139,8 +158,35 @@ export function isStuck(state: GameState): boolean {
 export function stateHash(state: GameState): string {
   const activeTiles = state.tiles
     .filter((t) => !t.removed)
-    .map((t) => `${t.q},${t.r},${t.dir}`)
+    .map((t) => `${t.q},${t.r},${t.dir},${t.hits}`)
     .sort()
     .join("|");
   return activeTiles;
+}
+
+export function validateFullBoard(level: LevelData): { valid: boolean; missingCells: string[]; duplicateCells: string[] } {
+  const boardCells = generateHexBoard(level.boardRadius);
+  const tileCells = new Set<string>();
+  const duplicateCells: string[] = [];
+  const missingCells: string[] = [];
+
+  for (const tile of level.tiles) {
+    const key = hexKey(tile.q, tile.r);
+    if (tileCells.has(key)) {
+      duplicateCells.push(key);
+    }
+    tileCells.add(key);
+  }
+
+  for (const cell of boardCells) {
+    if (!tileCells.has(cell)) {
+      missingCells.push(cell);
+    }
+  }
+
+  return {
+    valid: missingCells.length === 0 && duplicateCells.length === 0,
+    missingCells,
+    duplicateCells,
+  };
 }
