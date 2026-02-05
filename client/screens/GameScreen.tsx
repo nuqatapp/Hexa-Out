@@ -214,7 +214,7 @@ export default function GameScreen() {
 
       <LinearGradient
         colors={["rgba(8, 145, 178, 0.9)", "rgba(34, 211, 238, 0.9)"]}
-        style={[styles.footer, { paddingBottom: insets.bottom + Spacing.xl }]}
+        style={styles.footer}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
@@ -230,6 +230,12 @@ export default function GameScreen() {
           inventory={inventory}
         />
       </LinearGradient>
+
+      <View style={[styles.adBanner, { paddingBottom: insets.bottom }]}>
+        <View style={styles.adPlaceholder}>
+          <ThemedText style={styles.adText}>Ad Space</ThemedText>
+        </View>
+      </View>
     </View>
   );
 }
@@ -319,6 +325,26 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingTop: Spacing.xl,
+    paddingBottom: Spacing.md,
     paddingHorizontal: Spacing.lg,
+  },
+  adBanner: {
+    backgroundColor: "#1E293B",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  adPlaceholder: {
+    height: 50,
+    width: "100%",
+    backgroundColor: "rgba(30, 41, 59, 0.9)",
+    alignItems: "center",
+    justifyContent: "center",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(34, 211, 238, 0.2)",
+  },
+  adText: {
+    fontSize: 12,
+    color: "rgba(255, 255, 255, 0.3)",
+    fontWeight: "500",
   },
 });

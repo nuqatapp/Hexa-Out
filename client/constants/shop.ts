@@ -1,4 +1,4 @@
-export type BoosterType = "plus1" | "drill" | "hammer" | "bomb";
+export type BoosterType = "hint" | "plus1" | "drill" | "hammer" | "bomb";
 
 export interface BoosterInfo {
   id: BoosterType;
@@ -9,6 +9,7 @@ export interface BoosterInfo {
 }
 
 export const BOOSTER_PRICES: Record<BoosterType, number> = {
+  hint: 5,
   plus1: 20,
   drill: 60,
   hammer: 80,
@@ -16,6 +17,13 @@ export const BOOSTER_PRICES: Record<BoosterType, number> = {
 };
 
 export const BOOSTERS: BoosterInfo[] = [
+  {
+    id: "hint",
+    name: "Hint",
+    description: "Shows which tile can slide out",
+    price: BOOSTER_PRICES.hint,
+    icon: "help-circle",
+  },
   {
     id: "plus1",
     name: "+1 Life",
@@ -47,6 +55,7 @@ export const BOOSTERS: BoosterInfo[] = [
 ];
 
 export interface BoosterInventory {
+  hint: number;
   plus1: number;
   drill: number;
   hammer: number;
@@ -54,6 +63,7 @@ export interface BoosterInventory {
 }
 
 export const DEFAULT_INVENTORY: BoosterInventory = {
+  hint: 0,
   plus1: 0,
   drill: 0,
   hammer: 0,
