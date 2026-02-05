@@ -60,6 +60,11 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - 3 stars: moves <= optimal + 1
   - 2 stars: moves <= optimal + 3
   - 1 star: otherwise
+- **Coin Currency System**: Persistent coin balance stored via AsyncStorage
+  - Base reward: 2 coins per level completion
+  - No lives lost bonus: +1 coin
+  - Optimal moves bonus: +1 coin (if moves <= shortestMoves)
+  - Total possible: 2-4 coins per level
 - **Lives System**: 5 lives per level
   - Wrong moves (clicking blocked tiles) lose 1 life and trigger bump animation
   - Bump animation: 14px forward nudge (140ms) then snap back (180ms)
@@ -72,6 +77,8 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
 - **Hitboxes**: Invisible Pressable overlays for touch interaction
 - **Animations**: Exit animations handled by separate `TileView` component using Reanimated
 - **Lives Display**: 5 heart icons with orange fill when active
+- **TopHUD**: Displays lives ("MAX" at 5/5) and persistent coin balance
+- **WinModal**: Animated celebration modal with coin reward and NEXT button
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express 5
