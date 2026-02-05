@@ -93,6 +93,7 @@ export function HexBoard({
         })}
         {gameState.tiles.map((tile) => {
           if (tile.removed) return null;
+          if (tile.id === exitingTileId) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
@@ -111,6 +112,7 @@ export function HexBoard({
       <View style={styles.tilesLayer} pointerEvents="box-none">
         {gameState.tiles.map((tile) => {
           if (tile.removed) return null;
+          if (tile.id === exitingTileId) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, hexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
