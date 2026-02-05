@@ -12,11 +12,17 @@ import { getLevelById } from "@/game/levels";
 import { getHint as getSolverHint } from "@/game/solver";
 import * as Haptics from "expo-haptics";
 
+const MAX_LIVES = 3;
+const BUMP_FORWARD_DURATION = 140;
+const BUMP_BACK_DURATION = 180;
+
 interface UseGameStateOptions {
   levelId: string;
   onWin?: (moveCount: number) => void;
   hapticEnabled?: boolean;
 }
+
+type AnimMode = "none" | "exit" | "bump";
 
 interface UseGameStateReturn {
   gameState: GameState | null;
@@ -29,6 +35,10 @@ interface UseGameStateReturn {
   canUndo: boolean;
   isStuck: boolean;
   exitingTileId: string | null;
+  lives: number;
+  animMode: AnimMode;
+  bumpingTileId: string | null;
+  isGameOver: boolean;
 }
 
 export function useGameState({
@@ -40,6 +50,10 @@ export function useGameState({
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const [exitingTileId, setExitingTileId] = useState<string | null>(null);
+  const [lives, setLives] = useState(MAX_LIVES);
+  const [animMode, setAnimMode] = useState<AnimMode>("none");
+  const [bumpingTileId, setBumpingTileId] = useState<string | null>(null);
+  const [isGameOver, setIsGameOver] = useState(false);
 
   useEffect(() => {
     const levelData = getLevelById(levelId);
@@ -47,12 +61,16 @@ export function useGameState({
       setLevel(levelData);
       setGameState(initializeLevel(levelData));
       setExitingTileId(null);
+      setLives(MAX_LIVES);
+      setAnimMode("none");
+      setBumpingTileId(null);
+      setIsGameOver(false);
     }
   }, [levelId]);
 
   const handleTilePress = useCallback(
     (tileId: string) => {
-      if (!gameState || isAnimating) return;
+      if (!gameState || animMode !== "none" || isGameOver) return;
 
       const tile = gameState.tilesById.get(tileId);
       if (!tile || tile.removed) return;
@@ -65,6 +83,7 @@ export function useGameState({
         }
 
         setIsAnimating(true);
+        setAnimMode("exit");
         setExitingTileId(tileId);
 
         setTimeout(() => {
@@ -72,6 +91,7 @@ export function useGameState({
           if (newState) {
             setGameState(newState);
             setExitingTileId(null);
+            setAnimMode("none");
             setIsAnimating(false);
 
             if (newState.isWon) {
@@ -88,9 +108,25 @@ export function useGameState({
         if (hapticEnabled) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         }
+
+        const newLives = lives - 1;
+        setLives(newLives);
+        setAnimMode("bump");
+        setBumpingTileId(tileId);
+        setIsAnimating(true);
+
+        setTimeout(() => {
+          setBumpingTileId(null);
+          setAnimMode("none");
+          setIsAnimating(false);
+
+          if (newLives <= 0) {
+            setIsGameOver(true);
+          }
+        }, BUMP_FORWARD_DURATION + BUMP_BACK_DURATION);
       }
     },
-    [gameState, isAnimating, hapticEnabled, onWin]
+    [gameState, animMode, isGameOver, hapticEnabled, onWin, lives]
   );
 
   const handleUndo = useCallback(() => {
@@ -113,6 +149,10 @@ export function useGameState({
     }
     setGameState(initializeLevel(level));
     setExitingTileId(null);
+    setLives(MAX_LIVES);
+    setAnimMode("none");
+    setBumpingTileId(null);
+    setIsGameOver(false);
   }, [level, hapticEnabled]);
 
   const handleHint = useCallback((): string | null => {
@@ -148,6 +188,10 @@ export function useGameState({
       canUndo: false,
       isStuck: false,
       exitingTileId: null,
+      lives: MAX_LIVES,
+      animMode: "none" as AnimMode,
+      bumpingTileId: null,
+      isGameOver: false,
     };
   }
 
@@ -162,5 +206,9 @@ export function useGameState({
     canUndo: gameState.history.length > 0,
     isStuck: checkIsStuck(gameState),
     exitingTileId,
+    lives,
+    animMode,
+    bumpingTileId,
+    isGameOver,
   };
 }
