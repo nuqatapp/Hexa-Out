@@ -70,6 +70,14 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - Bump animation: 14px forward nudge (140ms) then snap back (180ms)
   - Lives reset to 5 on level start/restart
   - Game Over overlay appears when lives reach 0
+- **Shop System**: Coin-based purchasing for consumable boosters
+  - Booster types: +1 Life (20 coins), Drill (60), Hammer (80), Bomb (120)
+  - Inventory stored in AsyncStorage at key "hexa_away_inventory"
+  - Shop modal accessible via shopping-bag icon in bottom toolbar
+  - Purchase validation ensures sufficient coins before allowing purchase
+  - Shop constants defined in `client/constants/shop.ts`
+  - Inventory storage in `client/storage/inventory.ts`
+  - useInventory hook manages state and persistence
 
 ### Game Rendering
 - **Board Cells**: Semi-transparent cyan hexagons with subtle glow, rendered as SVG Path elements
