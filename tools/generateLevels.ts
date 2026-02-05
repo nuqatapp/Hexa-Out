@@ -46,19 +46,11 @@ function mulberry32(seed: number) {
   };
 }
 
-function shuffle<T>(arr: T[], rnd: () => number) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 function canExit(
   tile: TileDef,
   board: Set<string>,
   occ: Map<string, number>
-): { ok: true; exitQ: number; exitR: number } | { ok: false } {
+): boolean {
   const d = DIRS[tile.dir];
   let q = tile.q;
   let r = tile.r;
@@ -66,8 +58,8 @@ function canExit(
     q += d.q;
     r += d.r;
     const k = key(q, r);
-    if (!board.has(k)) return { ok: true, exitQ: q, exitR: r };
-    if (occ.has(k)) return { ok: false };
+    if (!board.has(k)) return true;
+    if (occ.has(k)) return false;
   }
 }
 
@@ -91,8 +83,7 @@ function legalMoves(state: State, tiles: TileDef[], board: Set<string>) {
   for (let i = 0; i < tiles.length; i++) {
     if (!state.pos[i]) continue;
     const t: TileDef = { ...tiles[i], q: state.pos[i]!.q, r: state.pos[i]!.r };
-    const res = canExit(t, board, occ);
-    if (res.ok) moves.push(i);
+    if (canExit(t, board, occ)) moves.push(i);
   }
   return moves;
 }
@@ -108,27 +99,13 @@ function isSolved(state: State) {
   return true;
 }
 
-function solveBFS(
-  tiles: TileDef[],
-  board: Set<string>,
-  nodeCap: number
-): null | { shortest: number; avgBranch: number; forcedFraction: number } {
-  const start: State = {
-    pos: tiles.map((t) => ({ q: t.q, r: t.r })),
-  };
-
+function solveBFS(tiles: TileDef[], board: Set<string>, nodeCap: number): number | null {
+  const start: State = { pos: tiles.map((t) => ({ q: t.q, r: t.r })) };
   const q: State[] = [start];
-  const parent = new Map<string, string>();
-  const parentMove = new Map<string, number>();
   const dist = new Map<string, number>();
-
-  const sk = stateKey(start);
-  parent.set(sk, "");
-  parentMove.set(sk, -1);
-  dist.set(sk, 0);
+  dist.set(stateKey(start), 0);
 
   let nodes = 0;
-  let solvedKey: string | null = null;
 
   while (q.length) {
     const cur = q.shift()!;
@@ -138,10 +115,7 @@ function solveBFS(
     nodes++;
     if (nodes > nodeCap) return null;
 
-    if (isSolved(cur)) {
-      solvedKey = ck;
-      break;
-    }
+    if (isSolved(cur)) return d0;
 
     const moves = legalMoves(cur, tiles, board);
     for (const mv of moves) {
@@ -149,54 +123,11 @@ function solveBFS(
       const nk = stateKey(nxt);
       if (dist.has(nk)) continue;
       dist.set(nk, d0 + 1);
-      parent.set(nk, ck);
-      parentMove.set(nk, mv);
       q.push(nxt);
     }
   }
 
-  if (!solvedKey) return null;
-
-  const pathKeys: string[] = [];
-  let k = solvedKey;
-  while (k && k !== sk) {
-    pathKeys.push(k);
-    k = parent.get(k)!;
-  }
-  pathKeys.push(sk);
-  pathKeys.reverse();
-
-  let branchSum = 0;
-  let forced = 0;
-  let steps = 0;
-
-  for (let i = 0; i < pathKeys.length - 1; i++) {
-    const state = parseStateKey(pathKeys[i], tiles.length);
-    const moves = legalMoves(state, tiles, board);
-    branchSum += moves.length;
-    if (moves.length === 1) forced += 1;
-    steps += 1;
-  }
-
-  const shortest = pathKeys.length - 1;
-  const avgBranch = steps ? branchSum / steps : 0;
-  const forcedFraction = steps ? forced / steps : 1;
-
-  return { shortest, avgBranch, forcedFraction };
-}
-
-function parseStateKey(k: string, n: number): State {
-  const parts = k.split("|");
-  if (parts.length !== n) throw new Error("Bad state key");
-  const pos: Array<{ q: number; r: number } | null> = [];
-  for (const p of parts) {
-    if (p === "x") pos.push(null);
-    else {
-      const [qs, rs] = p.split(",");
-      pos.push({ q: Number(qs), r: Number(rs) });
-    }
-  }
-  return { pos };
+  return null;
 }
 
 function generateFullyFilledCandidate(seed: number, radius: number): Omit<Level, 'shortestMoves'> {
@@ -205,28 +136,10 @@ function generateFullyFilledCandidate(seed: number, radius: number): Omit<Level,
 
   const tiles: TileDef[] = cells.map((c, i) => {
     const dir = Math.floor(rnd() * 6) as Dir;
-    return { 
-      id: String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""), 
-      q: c.q, 
-      r: c.r, 
-      dir 
-    };
+    return { id: `tile_${i}`, q: c.q, r: c.r, dir };
   });
 
   return { id: 0, radius, tiles };
-}
-
-function getMinSolutionLength(radius: number): number {
-  if (radius === 3) return 10;
-  if (radius === 4) return 18;
-  if (radius === 5) return 28;
-  return 5;
-}
-
-function getMaxImmediateExitFraction(radius: number): number {
-  if (radius === 4) return 0.08;
-  if (radius === 5) return 0.06;
-  return 0.15;
 }
 
 interface TierConfig {
@@ -234,19 +147,18 @@ interface TierConfig {
   target: Tier;
   minSolution: number;
   maxSolution: number;
+  nodeCap: number;
+  maxImmediateMoves: number;
 }
 
 const configs: TierConfig[] = [
-  { radius: 3, target: "easy", minSolution: 10, maxSolution: 20 },
-  { radius: 3, target: "easy", minSolution: 12, maxSolution: 25 },
-  { radius: 4, target: "easy", minSolution: 10, maxSolution: 22 },
+  { radius: 1, target: "easy", minSolution: 4, maxSolution: 7, nodeCap: 50000, maxImmediateMoves: 2 },
   
-  { radius: 4, target: "medium", minSolution: 18, maxSolution: 35 },
-  { radius: 4, target: "medium", minSolution: 20, maxSolution: 40 },
-  { radius: 5, target: "medium", minSolution: 18, maxSolution: 35 },
+  { radius: 1, target: "medium", minSolution: 5, maxSolution: 7, nodeCap: 50000, maxImmediateMoves: 1 },
+  { radius: 2, target: "medium", minSolution: 8, maxSolution: 14, nodeCap: 500000, maxImmediateMoves: 3 },
   
-  { radius: 5, target: "hard", minSolution: 28, maxSolution: 60 },
-  { radius: 5, target: "hard", minSolution: 30, maxSolution: 70 },
+  { radius: 2, target: "hard", minSolution: 10, maxSolution: 19, nodeCap: 1000000, maxImmediateMoves: 3 },
+  { radius: 2, target: "hard", minSolution: 14, maxSolution: 19, nodeCap: 1000000, maxImmediateMoves: 2 },
 ];
 
 function main() {
@@ -254,18 +166,12 @@ function main() {
   const medium: Level[] = [];
   const hard: Level[] = [];
 
-  let idCounter = 1;
-
-  const nodeCapEasy = 200000;
-  const nodeCapMed = 500000;
-  const nodeCapHard = 1000000;
-
   let seed = 12345;
   let attempts = 0;
   const maxAttempts = 500000;
 
   console.log("Generating 300 solver-verified fully-filled hexagonal levels...");
-  console.log("Tile counts: R3=37, R4=61, R5=91 (every cell filled)\n");
+  console.log("Tile counts: R1=7, R2=19 (every cell filled)\n");
 
   while ((easy.length < 100 || medium.length < 100 || hard.length < 100) && attempts < maxAttempts) {
     seed += 1;
@@ -289,33 +195,25 @@ function main() {
 
     const startState: State = { pos: cand.tiles.map(t => ({ q: t.q, r: t.r })) };
     const startMoves = legalMoves(startState, cand.tiles, board).length;
-    const maxImmediate = getMaxImmediateExitFraction(cfg.radius);
-    if (startMoves > Math.floor(cand.tiles.length * maxImmediate)) continue;
+    if (startMoves === 0 || startMoves > cfg.maxImmediateMoves) continue;
 
-    const cap = cfg.target === "easy" ? nodeCapEasy : cfg.target === "medium" ? nodeCapMed : nodeCapHard;
-    const score = solveBFS(cand.tiles, board, cap);
-    if (!score) continue;
+    const shortest = solveBFS(cand.tiles, board, cfg.nodeCap);
+    if (shortest === null) continue;
+    if (shortest < cfg.minSolution || shortest > cfg.maxSolution) continue;
 
-    if (score.shortest < cfg.minSolution || score.shortest > cfg.maxSolution) continue;
-
-    const lvl: Level = { 
-      id: idCounter++, 
-      radius: cand.radius, 
-      tiles: cand.tiles, 
-      shortestMoves: score.shortest 
-    };
+    const lvl: Level = { id: 0, radius: cand.radius, tiles: cand.tiles, shortestMoves: shortest };
 
     if (cfg.target === "easy" && easy.length < 100) {
       easy.push(lvl);
-      if (easy.length % 20 === 0) console.log(`  Easy: ${easy.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${score.shortest} moves)`);
+      if (easy.length % 20 === 0) console.log(`  Easy: ${easy.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${shortest} moves)`);
     }
     if (cfg.target === "medium" && medium.length < 100) {
       medium.push(lvl);
-      if (medium.length % 20 === 0) console.log(`  Medium: ${medium.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${score.shortest} moves)`);
+      if (medium.length % 20 === 0) console.log(`  Medium: ${medium.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${shortest} moves)`);
     }
     if (cfg.target === "hard" && hard.length < 100) {
       hard.push(lvl);
-      if (hard.length % 20 === 0) console.log(`  Hard: ${hard.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${score.shortest} moves)`);
+      if (hard.length % 20 === 0) console.log(`  Hard: ${hard.length}/100 (R${cfg.radius}, ${cand.tiles.length} tiles, ${shortest} moves)`);
     }
   }
 
@@ -336,12 +234,8 @@ function main() {
       directions: ["E", "NE", "NW", "W", "SW", "SE"],
       counts: { easy: easy.length, medium: medium.length, hard: hard.length },
       fullyFilled: true,
-      tileCounts: {
-        R3: 37,
-        R4: 61,
-        R5: 91
-      },
-      note: "All levels fully filled (every cell has a tile), solver-verified solvable with BFS",
+      tileCounts: { R1: 7, R2: 19 },
+      note: "All levels fully filled (every cell has a tile), solver-verified",
     },
     easy,
     medium,
