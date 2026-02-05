@@ -14,17 +14,58 @@ function getDifficultyParams(levelNum: number) {
   } else if (levelNum <= 70) {
     return { targetCount, lockChance: 0.05, iceChance: 0.15, portalPairs: 0 };
   } else if (levelNum <= 150) {
-    return { targetCount, lockChance: 0.15, iceChance: 0.2, portalPairs: 0 };
+    return { targetCount, lockChance: 0.12, iceChance: 0.2, portalPairs: 0 };
   } else if (levelNum <= 200) {
-    return { targetCount, lockChance: 0.2, iceChance: 0.25, portalPairs: 0 };
+    return { targetCount, lockChance: 0.15, iceChance: 0.25, portalPairs: 0 };
   } else {
     const portalPairs = Math.min(3, Math.floor((levelNum - 200) / 30) + 1);
-    return { targetCount, lockChance: 0.15, iceChance: 0.2, portalPairs };
+    return { targetCount, lockChance: 0.1, iceChance: 0.2, portalPairs };
   }
 }
 
-function getOppositeDirection(dir: Direction): Direction {
-  return ((dir + 3) % 6) as Direction;
+function canTileExit(tile: TileData, allTiles: TileData[], excludeIds: Set<number> = new Set()): boolean {
+  const direction = tile.direction ?? 0;
+  const dir = DIRECTIONS[direction];
+  let q = tile.q + dir.q;
+  let r = tile.r + dir.r;
+  
+  for (let step = 0; step < 20; step++) {
+    const blockingIdx = allTiles.findIndex((t, i) => !excludeIds.has(i) && t.q === q && t.r === r);
+    if (blockingIdx !== -1) {
+      return false;
+    }
+    q += dir.q;
+    r += dir.r;
+  }
+  return true;
+}
+
+function isSolvable(tiles: TileData[]): boolean {
+  const remaining = tiles.filter(t => !t.isLocked);
+  if (remaining.length === 0) return true;
+  
+  const removedIndices = new Set<number>();
+  const lockedIndices = new Set<number>();
+  tiles.forEach((t, i) => {
+    if (t.isLocked) lockedIndices.add(i);
+  });
+  
+  let changed = true;
+  while (changed && remaining.length > removedIndices.size) {
+    changed = false;
+    for (let i = 0; i < tiles.length; i++) {
+      if (lockedIndices.has(i) || removedIndices.has(i)) continue;
+      
+      const tile = tiles[i];
+      const excludeSet = new Set([...removedIndices]);
+      if (canTileExit(tile, tiles, excludeSet)) {
+        removedIndices.add(i);
+        changed = true;
+      }
+    }
+  }
+  
+  return removedIndices.size === remaining.length;
 }
 
 function generateProceduralLevel(levelNum: number): LevelData {
@@ -46,7 +87,7 @@ function generateProceduralLevel(levelNum: number): LevelData {
   occupied.add(hexKey(0, 0));
   
   let attempts = 0;
-  const maxAttempts = params.targetCount * 50;
+  const maxAttempts = params.targetCount * 100;
   
   while (tiles.length < params.targetCount && attempts < maxAttempts) {
     attempts++;
@@ -63,66 +104,55 @@ function generateProceduralLevel(levelNum: number): LevelData {
     
     if (occupied.has(newKey)) continue;
     
-    const exitDir = getOppositeDirection(neighborDir as Direction);
-    
-    let blocked = false;
-    const dirVec = DIRECTIONS[exitDir];
-    let checkQ = newQ + dirVec.q;
-    let checkR = newR + dirVec.r;
-    for (let step = 0; step < 20; step++) {
-      if (occupied.has(hexKey(checkQ, checkR))) {
-        blocked = true;
-        break;
-      }
-      checkQ += dirVec.q;
-      checkR += dirVec.r;
-    }
-    
-    if (blocked) {
-      const altDirSeed = seededRandom(tileSeed + 2);
-      const altDir = Math.floor(altDirSeed * 6) as Direction;
-      const altDirVec = DIRECTIONS[altDir];
-      let altBlocked = false;
-      checkQ = newQ + altDirVec.q;
-      checkR = newR + altDirVec.r;
+    for (let dirAttempt = 0; dirAttempt < 6; dirAttempt++) {
+      const testDir = ((neighborDir + 3 + dirAttempt) % 6) as Direction;
+      const dirVec = DIRECTIONS[testDir];
+      
+      let blocked = false;
+      let checkQ = newQ + dirVec.q;
+      let checkR = newR + dirVec.r;
       for (let step = 0; step < 20; step++) {
         if (occupied.has(hexKey(checkQ, checkR))) {
-          altBlocked = true;
+          blocked = true;
           break;
         }
-        checkQ += altDirVec.q;
-        checkR += altDirVec.r;
+        checkQ += dirVec.q;
+        checkR += dirVec.r;
       }
       
-      if (!altBlocked) {
-        const rand1 = seededRandom(tileSeed + 3);
+      if (!blocked) {
         const rand2 = seededRandom(tileSeed + 4);
-        const isLocked = tiles.length >= 2 && rand1 < params.lockChance;
-        const isIce = !isLocked && rand2 < params.iceChance;
+        const isIce = rand2 < params.iceChance;
         
         tiles.push({
           q: newQ,
           r: newR,
-          direction: altDir,
+          direction: testDir,
           hits: isIce ? 2 : 1,
-          isLocked,
+          isLocked: false,
         });
         occupied.add(newKey);
+        break;
       }
-    } else {
-      const rand1 = seededRandom(tileSeed + 3);
-      const rand2 = seededRandom(tileSeed + 4);
-      const isLocked = tiles.length >= 2 && rand1 < params.lockChance;
-      const isIce = !isLocked && rand2 < params.iceChance;
-      
-      tiles.push({
-        q: newQ,
-        r: newR,
-        direction: exitDir,
-        hits: isIce ? 2 : 1,
-        isLocked,
-      });
-      occupied.add(newKey);
+    }
+  }
+  
+  if (params.lockChance > 0) {
+    const lockCount = Math.floor(tiles.length * params.lockChance);
+    let lockedSoFar = 0;
+    
+    for (let i = 2; i < tiles.length && lockedSoFar < lockCount; i++) {
+      const lockSeed = seed + i * 999;
+      if (seededRandom(lockSeed) < 0.5) {
+        tiles[i].isLocked = true;
+        tiles[i].hits = 1;
+        
+        if (!isSolvable(tiles)) {
+          tiles[i].isLocked = false;
+        } else {
+          lockedSoFar++;
+        }
+      }
     }
   }
   
