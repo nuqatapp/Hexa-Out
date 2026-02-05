@@ -81,7 +81,7 @@ export function useGameState({
       if (!gameState || animMode !== "none" || isGameOver) return;
 
       const tile = gameState.tilesById.get(tileId);
-      if (!tile || tile.removed) return;
+      if (!tile || tile.removed || tile.isLocked) return;
 
       const result = canTileExit(tile, gameState.boardCells, gameState.occupancy);
 

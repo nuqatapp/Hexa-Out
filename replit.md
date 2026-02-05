@@ -65,12 +65,19 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - No lives lost bonus: +1 coin
   - Optimal moves bonus: +1 coin (if moves <= shortestMoves)
   - Total possible: 2-4 coins per level
+- **Locked Tile System**: Impassable obstacle tiles that cannot be moved
+  - Locked tiles have `isLocked: true` property
+  - Tapping locked tiles has NO effect (no life loss, no animation)
+  - Locked tiles block other tiles from passing through
+  - Locked tiles excluded from win condition (win when all non-locked tiles removed)
+  - Rendered with dark grey gradient (#4B5563 to #374151) and lock icon
+  - Difficulty scaling: 0% (levels 1-20), 5% (21-70), 15% (71-150), 25% (151-300)
 - **Ice Tile System**: Special tiles requiring two taps to remove
   - Ice tiles have `hits: 2` property (normal tiles have `hits: 1`)
   - First tap triggers crack animation (400ms with scale pulse and opacity fade)
   - Second tap removes the tile normally
   - Rendered with cyan gradient (#67E8F9) and shimmer/crack visual effects
-  - Gradually introduced from level 21 onward
+  - Difficulty scaling: 0% (levels 1-14), 10% (15-20), 15-25% (21-300)
 - **Lives System**: 3 lives per level (tightened from 5)
   - START_LIVES = 3, MAX_LIVES = 5
   - Wrong moves (clicking blocked tiles) lose 1 life and trigger bump animation
