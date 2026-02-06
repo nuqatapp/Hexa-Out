@@ -58,7 +58,7 @@ function CircleButton({ icon, onPress, disabled = false }: CircleButtonProps) {
         animatedStyle,
       ]}
     >
-      <Feather name={icon} size={22} color="#FFFFFF" />
+      <Feather name={icon} size={22} color="rgba(255,255,255,0.85)" />
     </AnimatedPressable>
   );
 }
@@ -104,7 +104,7 @@ export function GameHUD({
         <View style={styles.shopPillInner}>
           <View style={styles.shopIcons}>
             <View style={styles.shopIconItem}>
-              <Feather name="help-circle" size={16} color="#FFFFFF" />
+              <Feather name="help-circle" size={16} color="#FBBF24" />
             </View>
             <View style={styles.shopIconItem}>
               <Feather name="heart" size={16} color="#FF6B8A" />
@@ -143,27 +143,27 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    backgroundColor: "rgba(15, 23, 42, 0.7)",
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.25)",
   },
   shopPill: {
     flex: 1,
     marginLeft: Spacing.lg,
     borderRadius: 28,
     overflow: "hidden",
-    backgroundColor: "rgba(34, 211, 238, 0.25)",
-    borderWidth: 1,
-    borderColor: "rgba(34, 211, 238, 0.5)",
+    backgroundColor: "rgba(251, 146, 60, 0.2)",
+    borderWidth: 1.5,
+    borderColor: "rgba(251, 146, 60, 0.6)",
     ...Platform.select({
       web: {
-        boxShadow: "0 0 12px 2px rgba(34, 211, 238, 0.2)",
+        boxShadow: "0 0 14px 3px rgba(251, 146, 60, 0.25)",
       },
       default: {
-        shadowColor: "#22D3EE",
+        shadowColor: "#FB923C",
         shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
+        shadowOpacity: 0.4,
+        shadowRadius: 10,
       },
     }),
   },
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: "#FBBF24",
   },
   shopLabelSection: {
     flexDirection: "row",
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: "#FB923C",
     letterSpacing: 2,
   },
 });
