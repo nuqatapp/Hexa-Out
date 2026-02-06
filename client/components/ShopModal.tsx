@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: Spacing.xl,
-    height: "75%",
+    maxHeight: "80%",
     borderWidth: 1,
     borderColor: "rgba(34, 211, 238, 0.3)",
     ...Platform.select({

@@ -3,7 +3,6 @@ import { View, StyleSheet, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
 import { HexBoard } from "@/components/HexBoard";
@@ -212,12 +211,7 @@ export default function GameScreen() {
         onClose={handleCloseShop}
       />
 
-      <LinearGradient
-        colors={["rgba(8, 145, 178, 0.9)", "rgba(34, 211, 238, 0.9)"]}
-        style={styles.footer}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
+      <View style={styles.footer}>
         <GameHUD
           moveCount={gameState.moveCount}
           optimalMoves={level.shortestMoves}
@@ -229,7 +223,7 @@ export default function GameScreen() {
           bottomInset={0}
           inventory={inventory}
         />
-      </LinearGradient>
+      </View>
 
       <View style={[styles.adBanner, { paddingBottom: insets.bottom }]}>
         <View style={styles.adPlaceholder}>
@@ -330,11 +324,8 @@ const styles = StyleSheet.create({
     color: "#22D3EE",
   },
   footer: {
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    paddingTop: Spacing.xl,
-    paddingBottom: Spacing.md,
-    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm,
   },
   adBanner: {
     backgroundColor: "#1E293B",
