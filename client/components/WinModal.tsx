@@ -136,6 +136,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
+    lineHeight: 44,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#FFFFFF",
@@ -186,6 +187,7 @@ const styles = StyleSheet.create({
   },
   rewardText: {
     fontSize: 28,
+    lineHeight: 44,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#FBBF24",
@@ -216,6 +218,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: 18,
+    lineHeight: 28,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FFFFFF",

@@ -72,12 +72,14 @@ const styles = StyleSheet.create({
   },
   levelText: {
     fontSize: 14,
+    lineHeight: 22,
     fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
     color: "rgba(255,255,255,0.7)",
   },
   progressText: {
     fontSize: 22,
+    lineHeight: 34,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FFFFFF",

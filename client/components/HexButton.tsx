@@ -120,11 +120,13 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
+    lineHeight: 32,
     textAlign: "center",
     color: "#FFFFFF",
   },
   subLabel: {
     fontSize: 12,
+    lineHeight: 20,
     fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
     color: "rgba(255,255,255,0.8)",

@@ -289,6 +289,7 @@ const styles = StyleSheet.create({
   },
   levelLabel: {
     fontSize: 13,
+    lineHeight: 22,
     fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
     letterSpacing: 1,
@@ -296,6 +297,7 @@ const styles = StyleSheet.create({
   },
   movesLabel: {
     fontSize: 18,
+    lineHeight: 28,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FFFFFF",
@@ -306,6 +308,7 @@ const styles = StyleSheet.create({
   },
   stuckText: {
     fontSize: 13,
+    lineHeight: 22,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FB923C",
@@ -321,6 +324,7 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 16,
+    lineHeight: 26,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#22D3EE",

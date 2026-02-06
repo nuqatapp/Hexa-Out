@@ -82,6 +82,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
+    lineHeight: 42,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     marginBottom: Spacing.md,
@@ -94,6 +95,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
+    lineHeight: 24,
     fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
     textAlign: "center",
@@ -126,6 +128,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: "#0F172A",
     fontSize: 16,
+    lineHeight: 26,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
   },

@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
   levelNumber: {
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
+    lineHeight: 28,
   },
   starsContainer: {
     flexDirection: "row",

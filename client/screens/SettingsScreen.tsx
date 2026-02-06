@@ -177,6 +177,7 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 15,
+    lineHeight: 24,
     fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
     color: "#FFFFFF",
@@ -195,11 +196,13 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 15,
+    lineHeight: 24,
     fontFamily: "Nunito_400Regular",
     color: "rgba(255,255,255,0.7)",
   },
   statValue: {
     fontSize: 15,
+    lineHeight: 24,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#22D3EE",
@@ -217,6 +220,7 @@ const styles = StyleSheet.create({
   },
   resetText: {
     fontSize: 15,
+    lineHeight: 24,
     fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
     color: "#EF4444",
@@ -227,6 +231,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 13,
+    lineHeight: 22,
     fontFamily: "Nunito_400Regular",
     color: "rgba(255, 255, 255, 0.4)",
   },
