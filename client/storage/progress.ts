@@ -10,7 +10,7 @@ const defaultProgress: PlayerProgress = {
   hintsUsed: 0,
   soundEnabled: true,
   hapticEnabled: true,
-  coins: 0,
+  coins: 25,
 };
 
 export async function loadProgress(): Promise<PlayerProgress> {
