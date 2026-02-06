@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#FFFFFF",
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     marginRight: Spacing.sm,
   },
   coinsText: {
-    fontSize: 24,
+    fontSize: 20,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FBBF24",
@@ -229,6 +229,7 @@ const styles = StyleSheet.create({
   },
   itemDescription: {
     fontSize: 12,
+    fontFamily: "Nunito_400Regular",
     color: "rgba(255, 255, 255, 0.6)",
     marginBottom: 4,
   },
@@ -238,8 +239,9 @@ const styles = StyleSheet.create({
   },
   ownedText: {
     fontSize: 12,
-    color: "#22D3EE",
+    fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
+    color: "#22D3EE",
   },
   buySection: {
     alignItems: "center",
@@ -286,6 +288,8 @@ const styles = StyleSheet.create({
   },
   notEnoughText: {
     fontSize: 9,
+    fontFamily: "Nunito_600SemiBold",
+    fontWeight: "600",
     color: "#EF4444",
     marginTop: 2,
   },

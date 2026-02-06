@@ -176,7 +176,9 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   settingLabel: {
-    fontSize: 16,
+    fontSize: 15,
+    fontFamily: "Nunito_600SemiBold",
+    fontWeight: "600",
     color: "#FFFFFF",
   },
   divider: {
@@ -192,12 +194,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
   statLabel: {
-    fontSize: 16,
+    fontSize: 15,
+    fontFamily: "Nunito_400Regular",
     color: "rgba(255,255,255,0.7)",
   },
   statValue: {
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 15,
+    fontFamily: "Nunito_700Bold",
+    fontWeight: "700",
     color: "#22D3EE",
   },
   resetButton: {
@@ -212,8 +216,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(239, 68, 68, 0.3)",
   },
   resetText: {
-    fontSize: 16,
-    fontWeight: "500",
+    fontSize: 15,
+    fontFamily: "Nunito_600SemiBold",
+    fontWeight: "600",
     color: "#EF4444",
   },
   footer: {
@@ -221,7 +226,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   footerText: {
-    fontSize: 14,
+    fontSize: 13,
+    fontFamily: "Nunito_400Regular",
     color: "rgba(255, 255, 255, 0.4)",
   },
 });

@@ -65,7 +65,7 @@ export function WinModal({ visible, rewardCoins, onNext }: WinModalProps) {
             resizeMode="cover"
           />
           <View style={styles.contentOverlay}>
-            <ThemedText style={styles.title}>CONGRATS!!</ThemedText>
+            <ThemedText style={styles.title} adjustsFontSizeToFit numberOfLines={1}>CONGRATS!</ThemedText>
 
             <Animated.View style={[styles.rewardContainer, coinAnimatedStyle]}>
               <View style={styles.coinStack}>
@@ -73,7 +73,7 @@ export function WinModal({ visible, rewardCoins, onNext }: WinModalProps) {
                 <View style={[styles.coin, styles.coin2]} />
                 <View style={[styles.coin, styles.coin3]} />
               </View>
-              <ThemedText style={styles.rewardText}>+{rewardCoins}</ThemedText>
+              <ThemedText style={styles.rewardText} adjustsFontSizeToFit numberOfLines={1}>+{rewardCoins}</ThemedText>
             </Animated.View>
 
             <Animated.View style={[styles.buttonWrapper, buttonAnimatedStyle]}>
@@ -135,12 +135,13 @@ const styles = StyleSheet.create({
     padding: Spacing["2xl"],
   },
   title: {
-    fontSize: 32,
+    fontSize: 28,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#FFFFFF",
-    marginBottom: Spacing.xl,
-    letterSpacing: 3,
+    marginBottom: Spacing.lg,
+    letterSpacing: 2,
+    textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 1)",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 10,
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
     top: 8,
   },
   rewardText: {
-    fontSize: 36,
+    fontSize: 28,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#FBBF24",
@@ -214,9 +215,9 @@ const styles = StyleSheet.create({
     }),
   },
   buttonText: {
-    fontSize: 20,
-    fontFamily: "Nunito_800ExtraBold",
-    fontWeight: "800",
+    fontSize: 18,
+    fontFamily: "Nunito_700Bold",
+    fontWeight: "700",
     color: "#FFFFFF",
     letterSpacing: 2,
   },

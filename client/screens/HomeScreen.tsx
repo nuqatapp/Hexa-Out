@@ -129,13 +129,13 @@ const styles = StyleSheet.create({
     marginBottom: Spacing["2xl"],
   },
   titlePart: {
-    fontSize: 36,
+    fontSize: 30,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#FFFFFF",
   },
   titlePartAccent: {
-    fontSize: 36,
+    fontSize: 30,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#22D3EE",

@@ -98,44 +98,44 @@ export const BorderRadius = {
 
 export const Typography = {
   headline: {
-    fontSize: 36,
-    lineHeight: 44,
-    fontFamily: "Nunito_800ExtraBold",
-    fontWeight: "800" as const,
-  },
-  title: {
-    fontSize: 24,
-    lineHeight: 32,
-    fontFamily: "Nunito_700Bold",
-    fontWeight: "700" as const,
-  },
-  subtitle: {
-    fontSize: 18,
-    lineHeight: 26,
-    fontFamily: "Nunito_600SemiBold",
-    fontWeight: "600" as const,
-  },
-  h1: {
-    fontSize: 32,
+    fontSize: 30,
     lineHeight: 40,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800" as const,
   },
-  h2: {
-    fontSize: 28,
-    lineHeight: 36,
+  title: {
+    fontSize: 22,
+    lineHeight: 30,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700" as const,
   },
-  h3: {
+  subtitle: {
+    fontSize: 17,
+    lineHeight: 24,
+    fontFamily: "Nunito_600SemiBold",
+    fontWeight: "600" as const,
+  },
+  h1: {
+    fontSize: 28,
+    lineHeight: 36,
+    fontFamily: "Nunito_800ExtraBold",
+    fontWeight: "800" as const,
+  },
+  h2: {
     fontSize: 24,
     lineHeight: 32,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700" as const,
   },
-  h4: {
+  h3: {
     fontSize: 20,
     lineHeight: 28,
+    fontFamily: "Nunito_700Bold",
+    fontWeight: "700" as const,
+  },
+  h4: {
+    fontSize: 18,
+    lineHeight: 26,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700" as const,
   },

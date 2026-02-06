@@ -20,8 +20,8 @@ export function GameOverOverlay({ onRestart }: GameOverOverlayProps) {
           resizeMode="cover"
         />
         <View style={styles.contentOverlay}>
-          <ThemedText style={styles.title}>OUT OF LIVES!</ThemedText>
-          <ThemedText style={styles.subtitle}>
+          <ThemedText style={styles.title} adjustsFontSizeToFit numberOfLines={1}>OUT OF LIVES!</ThemedText>
+          <ThemedText style={styles.subtitle} adjustsFontSizeToFit numberOfLines={1}>
             You've run out of lives. Try again?
           </ThemedText>
 
@@ -42,7 +42,7 @@ export function GameOverOverlay({ onRestart }: GameOverOverlayProps) {
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 23, 42, 0.85)",
+    backgroundColor: "rgba(10, 15, 30, 0.97)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 100,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     padding: Spacing["2xl"],
   },
   title: {
-    fontSize: 30,
+    fontSize: 26,
     fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     marginBottom: Spacing.md,
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 10,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Nunito_600SemiBold",
     fontWeight: "600",
     textAlign: "center",
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#0F172A",
-    fontSize: 18,
+    fontSize: 16,
     fontFamily: "Nunito_700Bold",
     fontWeight: "700",
   },
