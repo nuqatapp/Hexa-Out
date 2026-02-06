@@ -97,7 +97,7 @@ export function WinModal({ visible, rewardCoins, onNext }: WinModalProps) {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.9)",
+    backgroundColor: "rgba(10, 15, 30, 0.97)",
     alignItems: "center",
     justifyContent: "center",
   },
