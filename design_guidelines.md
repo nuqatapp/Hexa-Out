@@ -1,4 +1,4 @@
-# Hexa Away - Design Guidelines
+# Hexa Out - Design Guidelines
 
 ## Brand Identity
 
