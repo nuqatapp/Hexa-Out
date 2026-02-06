@@ -24,23 +24,13 @@ interface GameHUDProps {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-interface HUDButtonProps {
+interface CircleButtonProps {
   icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
   disabled?: boolean;
-  accent?: boolean;
-  locked?: boolean;
-  count?: number;
 }
 
-function HUDButton({
-  icon,
-  onPress,
-  disabled = false,
-  accent = false,
-  locked = false,
-  count,
-}: HUDButtonProps) {
+function CircleButton({ icon, onPress, disabled = false }: CircleButtonProps) {
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -63,30 +53,12 @@ function HUDButton({
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={[
-        styles.hudButton,
-        accent ? styles.accentButton : styles.defaultButton,
-        { opacity: disabled && !locked ? 0.4 : 1 },
+        styles.circleButton,
+        { opacity: disabled ? 0.4 : 1 },
         animatedStyle,
       ]}
     >
-      <Feather
-        name={icon}
-        size={22}
-        color={accent ? "#0F172A" : "#FFFFFF"}
-        style={locked ? { opacity: 0.4 } : undefined}
-      />
-      {locked ? (
-        <View style={styles.lockOverlay}>
-          <View style={styles.plusBadge}>
-            <Feather name="plus" size={12} color="#FFFFFF" />
-          </View>
-        </View>
-      ) : null}
-      {count !== undefined && count > 0 ? (
-        <View style={styles.countBadge}>
-          <ThemedText style={styles.countText}>{count}</ThemedText>
-        </View>
-      ) : null}
+      <Feather name={icon} size={22} color="#FFFFFF" />
     </AnimatedPressable>
   );
 }
@@ -99,95 +71,137 @@ export function GameHUD({
   onShopOpen,
   inventory,
 }: GameHUDProps) {
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePressIn = () => {
+    scale.value = withSpring(0.96, { damping: 15, stiffness: 150 });
+  };
+
+  const handlePressOut = () => {
+    scale.value = withSpring(1, { damping: 15, stiffness: 150 });
+  };
+
+  const hintCount = inventory?.hint ?? 0;
+  const lifeCount = inventory?.plus1 ?? 0;
+
   return (
     <View style={styles.container}>
-      <View style={styles.buttonsContainer}>
-        <HUDButton icon="rotate-ccw" onPress={onUndo} disabled={!canUndo} />
-        <HUDButton icon="refresh-cw" onPress={onRestart} />
-        <HUDButton icon="zap" onPress={onHint} accent />
-        <HUDButton
-          icon="shopping-bag"
-          onPress={onShopOpen}
-        />
+      <View style={styles.leftGroup}>
+        <CircleButton icon="rotate-ccw" onPress={onUndo} disabled={!canUndo} />
+        <CircleButton icon="refresh-cw" onPress={onRestart} />
       </View>
+
+      <AnimatedPressable
+        onPress={onShopOpen}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={[styles.shopPill, animatedStyle]}
+      >
+        <View style={styles.shopPillInner}>
+          <View style={styles.shopIcons}>
+            <View style={styles.shopIconItem}>
+              <Feather name="help-circle" size={16} color="#FFFFFF" />
+            </View>
+            <View style={styles.shopIconItem}>
+              <Feather name="heart" size={16} color="#FF6B8A" />
+              {lifeCount > 0 ? (
+                <ThemedText style={styles.itemCount}>+{lifeCount}</ThemedText>
+              ) : null}
+            </View>
+            <View style={styles.shopIconItem}>
+              <Feather name="crosshair" size={16} color="#22D3EE" />
+            </View>
+          </View>
+          <View style={styles.shopLabelSection}>
+            <ThemedText style={styles.shopText}>SHOP</ThemedText>
+            <Feather name="chevron-right" size={18} color="#FFFFFF" />
+          </View>
+        </View>
+      </AnimatedPressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: "center",
-  },
-  buttonsContainer: {
     flexDirection: "row",
-    gap: Spacing.lg,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: Spacing.lg,
   },
-  hudButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  leftGroup: {
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  circleButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
-  },
-  defaultButton: {
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: "rgba(255,255,255,0.12)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
   },
-  accentButton: {
-    backgroundColor: "#FB923C",
+  shopPill: {
+    flex: 1,
+    marginLeft: Spacing.lg,
+    borderRadius: 28,
+    overflow: "hidden",
+    backgroundColor: "rgba(34, 211, 238, 0.25)",
+    borderWidth: 1,
+    borderColor: "rgba(34, 211, 238, 0.5)",
     ...Platform.select({
       web: {
-        boxShadow: "0 0 15px 3px rgba(251, 146, 60, 0.4)",
+        boxShadow: "0 0 12px 2px rgba(34, 211, 238, 0.2)",
       },
       default: {
-        shadowColor: "#FB923C",
+        shadowColor: "#22D3EE",
         shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.5,
-        shadowRadius: 10,
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
       },
     }),
   },
-  lockOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  shopPillInner: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
   },
-  plusBadge: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#22C55E",
+  shopIcons: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#1E293B",
+    gap: 10,
   },
-  countBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "#22D3EE",
+  shopIconItem: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-    borderWidth: 2,
-    borderColor: "#1E293B",
+    gap: 2,
   },
-  countText: {
-    fontSize: 10,
+  itemCount: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontFamily: "Nunito_700Bold",
     fontWeight: "700",
-    color: "#0F172A",
+    color: "#FFFFFF",
+  },
+  shopLabelSection: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  shopText: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: "Nunito_800ExtraBold",
+    fontWeight: "800",
+    color: "#FFFFFF",
+    letterSpacing: 2,
   },
 });
