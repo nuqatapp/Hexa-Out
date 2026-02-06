@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BoosterInventory, DEFAULT_INVENTORY, BoosterType } from "@/constants/shop";
 
-const INVENTORY_KEY = "hexa_away_inventory";
+const INVENTORY_KEY = "hexa_out_inventory";
 
 export async function loadInventory(): Promise<BoosterInventory> {
   try {

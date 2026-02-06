@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { PlayerProgress } from "@/game/types";
 
-const STORAGE_KEY = "hexa_away_progress";
+const STORAGE_KEY = "hexa_out_progress";
 
 const defaultProgress: PlayerProgress = {
   completedLevelIds: [],
