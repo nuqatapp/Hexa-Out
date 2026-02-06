@@ -19,7 +19,7 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
 - **Cards/Surface**: Glassmorphism with semi-transparent backgrounds and blur effects
 - **Board Cells**: Semi-transparent cyan with subtle glow
 - **Tile Colors**: Cyan, Purple, Orange, Pink, Green (neon palette)
-- **Typography**: Poppins font family for modern tech feel
+- **Typography**: Nunito font family for clean, highly readable text
 - **Shape Language**: Hexagonal shapes throughout (120-degree angles, no rounded corners)
 - **Effects**: Neon glow on interactive elements, backdrop blur for glass cards
 

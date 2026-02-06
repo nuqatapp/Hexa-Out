@@ -120,6 +120,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   levelNumber: {
+    fontFamily: "Nunito_700Bold",
     fontWeight: "700",
   },
   starsContainer: {

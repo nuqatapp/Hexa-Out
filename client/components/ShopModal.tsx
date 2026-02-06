@@ -151,6 +151,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
+    fontFamily: "Nunito_800ExtraBold",
     fontWeight: "800",
     color: "#FFFFFF",
     letterSpacing: 2,
@@ -187,6 +188,7 @@ const styles = StyleSheet.create({
   },
   coinsText: {
     fontSize: 24,
+    fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FBBF24",
   },
@@ -220,6 +222,7 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 16,
+    fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FFFFFF",
     marginBottom: 2,
@@ -259,6 +262,7 @@ const styles = StyleSheet.create({
   },
   priceText: {
     fontSize: 14,
+    fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FBBF24",
   },
@@ -272,7 +276,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(100, 100, 100, 0.3)",
   },
   buyButtonText: {
-    fontSize: 12,
+    fontSize: 13,
+    fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FFFFFF",
   },

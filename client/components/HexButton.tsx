@@ -118,13 +118,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   label: {
-    fontWeight: "700",
+    fontFamily: "Nunito_800ExtraBold",
+    fontWeight: "800",
     textAlign: "center",
     color: "#FFFFFF",
   },
   subLabel: {
     fontSize: 12,
-    color: "rgba(255,255,255,0.7)",
+    fontFamily: "Nunito_600SemiBold",
+    fontWeight: "600",
+    color: "rgba(255,255,255,0.8)",
     marginTop: 2,
   },
 });

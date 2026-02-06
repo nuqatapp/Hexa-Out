@@ -130,12 +130,14 @@ const styles = StyleSheet.create({
   },
   titlePart: {
     fontSize: 36,
-    fontWeight: "700",
+    fontFamily: "Nunito_800ExtraBold",
+    fontWeight: "800",
     color: "#FFFFFF",
   },
   titlePartAccent: {
     fontSize: 36,
-    fontWeight: "700",
+    fontFamily: "Nunito_800ExtraBold",
+    fontWeight: "800",
     color: "#22D3EE",
     marginLeft: 8,
   },

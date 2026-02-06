@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
   },
   valueText: {
     fontSize: 16,
+    fontFamily: "Nunito_700Bold",
     fontWeight: "700",
     color: "#FFFFFF",
   },
