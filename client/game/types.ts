@@ -43,12 +43,18 @@ export interface LevelMetrics {
   forcedFraction: number;
 }
 
+export interface HistorySnapshot {
+  tiles: Tile[];
+  moveCount: number;
+}
+
 export interface GameState {
   levelId: string;
   tiles: Tile[];
   tilesById: Map<string, Tile>;
+  coordToId: Map<string, string>;
   adjacency: Map<string, string[]>;
-  history: GameState[];
+  history: HistorySnapshot[];
   moveCount: number;
   isWon: boolean;
   animating: boolean;

@@ -21,6 +21,9 @@ export function solveLevel(
   const initialState = initializeLevel(level);
   const tileCount = level.tiles.length;
   const iceTileCount = level.tiles.filter(t => (t.hits ?? 1) > 1).length;
+  const lockedTileCount = level.tiles.filter(t => t.isLocked).length;
+  const portalIds = new Set(level.tiles.filter(t => t.portalId).map(t => t.portalId));
+  const portalPairCount = portalIds.size;
   const startLegalMoves = getValidMoves(initialState).length;
 
   if (initialState.isWon) {
@@ -32,6 +35,8 @@ export function solveLevel(
       metrics: {
         tileCount,
         iceTileCount,
+        lockedTileCount,
+        portalPairCount,
         startLegalMoves,
         shortestSolutionLength: 0,
         avgBranch: 0,
@@ -61,7 +66,7 @@ export function solveLevel(
       const newPath = [...path, tileId];
 
       if (newState.isWon) {
-        const metrics = computeMetrics(level, newPath, tileCount, iceTileCount, startLegalMoves);
+        const metrics = computeMetrics(level, newPath, tileCount, iceTileCount, lockedTileCount, portalPairCount, startLegalMoves);
         return {
           solvable: true,
           shortestPath: newPath,
@@ -89,6 +94,8 @@ function computeMetrics(
   solutionPath: string[],
   tileCount: number,
   iceTileCount: number,
+  lockedTileCount: number,
+  portalPairCount: number,
   startLegalMoves: number
 ): LevelMetrics {
   let totalBranching = 0;
@@ -113,6 +120,8 @@ function computeMetrics(
   return {
     tileCount,
     iceTileCount,
+    lockedTileCount,
+    portalPairCount,
     startLegalMoves,
     shortestSolutionLength: solutionPath.length,
     avgBranch: Math.round(avgBranch * 100) / 100,
@@ -124,8 +133,7 @@ export function getHint(state: GameState, level: LevelData): string | null {
   const tempLevel: LevelData = {
     ...level,
     tiles: state.tiles
-      .filter((t) => !t.removed)
-      .map((t) => ({ q: t.q, r: t.r, dir: t.dir, hits: t.hits })),
+      .map((t) => ({ q: t.q, r: t.r, direction: t.direction, hits: t.hits, isLocked: t.isLocked, portalId: t.portalId })),
   };
 
   const result = solveLevel(tempLevel, 50000);
