@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Line, Text as SvgText } from "react-native-svg";
+import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Text as SvgText } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -15,15 +15,15 @@ import { GameSizes, TileColors } from "@/constants/theme";
 
 function getArrowParts(size: number): { shaft: { x1: number; y1: number; x2: number; y2: number; width: number }; head: string } {
   const s = size * 0.5;
-  const tipY = -s * 0.9;
-  const tailY = s * 0.6;
-  const headBaseY = -s * 0.3;
-  const wingX = s * 0.5;
-  const shaftWidth = s * 0.2;
+  const tipY = -s * 0.95;
+  const tailY = s * 0.55;
+  const headBaseY = -s * 0.25;
+  const wingX = s * 0.55;
+  const shaftWidth = s * 0.12;
   
   return {
     shaft: { x1: 0, y1: tailY, x2: 0, y2: headBaseY, width: shaftWidth * 2 },
-    head: `M 0 ${tipY} L ${-wingX} ${headBaseY} L ${wingX} ${headBaseY} Z`,
+    head: `M 0 ${tipY} L ${-wingX} ${headBaseY} L ${-shaftWidth} ${headBaseY} L ${-shaftWidth} ${tailY} L ${shaftWidth} ${tailY} L ${shaftWidth} ${headBaseY} L ${wingX} ${headBaseY} Z`,
   };
 }
 
@@ -242,15 +242,6 @@ export function TileView({
           )}
           {!isLocked && (
             <G transform={`rotate(${arrowAngle})`}>
-              <Line
-                x1={arrowParts.shaft.x1}
-                y1={arrowParts.shaft.y1}
-                x2={arrowParts.shaft.x2}
-                y2={arrowParts.shaft.y2}
-                stroke="#FFFFFF"
-                strokeWidth={arrowParts.shaft.width}
-                strokeLinecap="round"
-              />
               <Path d={arrowParts.head} fill="#FFFFFF" />
             </G>
           )}
