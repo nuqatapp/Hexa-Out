@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { GameState, LevelData } from "@/game/types";
 import {
   initializeLevel,
@@ -174,11 +174,16 @@ export function useGameState({
   }, [gameState]);
 
   const canUndo = gameState ? gameState.history.length > 0 : false;
-  const isStuck = gameState ? checkIsStuck(gameState) : false;
   
-  const { remaining: remainingCount } = gameState 
-    ? getRemainingCount(gameState) 
-    : { remaining: 0 };
+  const isStuck = useMemo(() => {
+    if (!gameState) return false;
+    return checkIsStuck(gameState);
+  }, [gameState]);
+  
+  const remainingCount = useMemo(() => {
+    if (!gameState) return 0;
+    return getRemainingCount(gameState).remaining;
+  }, [gameState]);
 
   return {
     gameState,
