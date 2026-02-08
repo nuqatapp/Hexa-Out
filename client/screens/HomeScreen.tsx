@@ -1,7 +1,7 @@
 import React from "react";
 import { View, StyleSheet, Image, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ThemedText } from "@/components/ThemedText";
 import { HexButton } from "@/components/HexButton";
@@ -19,7 +19,13 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
-  const { progress, loading } = useProgress();
+  const { progress, loading, refresh } = useProgress();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
 
   const completedCount = progress?.completedLevelIds.length || 0;
   const totalLevels = getTotalLevelCount();

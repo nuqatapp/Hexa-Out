@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { View, StyleSheet, Switch, Alert, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
+import { useFocusEffect } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
 import { StarfieldBackground } from "@/components/StarfieldBackground";
@@ -13,7 +14,13 @@ import { getTotalLevelCount } from "@/game/levels";
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const { progress, updateSettings, resetProgress } = useProgress();
+  const { progress, updateSettings, resetProgress, refresh } = useProgress();
+
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
 
   const [soundEnabled, setSoundEnabled] = useState(progress?.soundEnabled ?? true);
   const [hapticEnabled, setHapticEnabled] = useState(progress?.hapticEnabled ?? true);

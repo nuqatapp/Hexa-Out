@@ -2,7 +2,7 @@ import React from "react";
 import { View, StyleSheet, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ThemedText } from "@/components/ThemedText";
 import { LevelCard } from "@/components/LevelCard";
@@ -23,7 +23,13 @@ export default function LevelSelectScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const navigation = useNavigation<NavigationProp>();
-  const { isLevelUnlocked, isLevelCompleted, getStars } = useProgress();
+  const { isLevelUnlocked, isLevelCompleted, getStars, refresh } = useProgress();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
 
   const groupedLevels: LevelGroup[] = React.useMemo(() => {
     const groups: Record<string, typeof allLevels> = {};
