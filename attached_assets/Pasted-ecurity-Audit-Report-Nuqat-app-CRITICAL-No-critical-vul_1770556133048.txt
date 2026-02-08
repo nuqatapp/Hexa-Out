@@ -1,0 +1,53 @@
+ecurity Audit Report — Nuqat.app
+CRITICAL
+No critical vulnerabilities found. The app is a static portfolio site with no user authentication, no database writes, and no sensitive data handling in this codebase.
+HIGH
+No security headers (Helmet missing)
+File: server/index.ts (entire file)
+Risk: The server doesn't set security-related HTTP headers like X-Content-Type-Options, X-Frame-Options, Strict-Transport-Security, Content-Security-Policy, or Referrer-Policy. This makes the site more vulnerable to clickjacking, MIME sniffing attacks, and content injection.
+No rate limiting on API endpoints
+File: server/routes.ts, lines 11 and 37
+Risk: The /api/apps and /api/apps/:id endpoints have no rate limiting. An attacker could flood them with requests, causing a denial-of-service. While the data is static, excessive requests could still exhaust server resources.
+MEDIUM
+Email address exposed in client-side code
+File: shared/schema.ts, line 113 (nuqat.app@gmail.com)
+File: client/src/pages/privacy-policy.tsx, line 30 and lines 156/166/176 (Nuqat.app@gmail.com)
+Risk: The email is hardcoded in the frontend bundle, making it easily harvestable by spam bots. Consider loading it from the server or using obfuscation techniques.
+Full error details logged and potentially exposed
+File: server/index.ts, line 69 (console.error("Internal Server Error:", err))
+File: server/index.ts, line 75 (res.status(status).json({ message }))
+Risk: The raw error message from exceptions is sent to the client in the JSON response. In some edge cases, this could leak internal implementation details (file paths, stack traces, library versions) to an attacker.
+Full API response bodies logged to console
+File: server/index.ts, lines 42-56
+Risk: Every API response body is captured and logged via JSON.stringify(capturedJsonResponse). While harmless now with only static data, this becomes a data leakage risk if the app ever handles sensitive data (user info, tokens, etc.).
+No Content Security Policy (CSP)
+File: client/index.html (no CSP meta tag or header)
+Risk: Without a CSP, the browser allows loading scripts, images, and styles from any source. This increases the attack surface for XSS if any user-controlled content is ever introduced.
+Unused authentication/session dependencies installed
+File: package.json — passport, passport-local, express-session, connect-pg-simple, memorystore
+Risk: These packages are installed but not used anywhere in the code. Unused dependencies increase the attack surface — any vulnerability discovered in these packages affects your app even though you don't use them. They also add to the bundle size.
+LOW
+No input sanitization on search query
+File: server/storage.ts, lines 32-39 (the searchApps method)
+File: server/routes.ts, line 18 (search query parameter)
+Risk: The search query is used directly in string matching (includes()). Since the data is in-memory and not a database query, there's no SQL injection risk. However, if this data is ever rendered without escaping, it could open the door to stored XSS. React does escape by default, so the current risk is low.
+External resources loaded without Subresource Integrity (SRI)
+File: client/index.html, line 27 (Google Fonts)
+File: client/src/pages/app-landing.tsx, lines 247-248 (Apple App Store badge SVG from developer.apple.com)
+Risk: If these external CDNs are compromised, malicious code could be injected. SRI hashes would prevent tampered files from loading.
+No rel="noopener noreferrer" on all external links
+File: client/src/pages/home.tsx, line 252 (mailto link) — missing rel attribute
+Risk: While this is a mailto: link and not a browsing context, it's good practice to consistently apply rel="noopener noreferrer" on all external-facing anchor tags.
+target="_blank" links could be exploited in older browsers
+File: client/src/pages/app-landing.tsx, lines 129, 136, 251, 284
+Risk: Although rel="noopener noreferrer" is correctly used on these links (which prevents window.opener attacks in modern browsers), very old browsers may still be vulnerable. This is a minimal risk.
+Static file serving has no cache control headers
+File: server/static.ts, line 13 (express.static(distPath))
+Risk: No Cache-Control or ETag configuration is set, which means browsers may cache stale content or re-download unchanged files unnecessarily. While not a direct security issue, it can affect availability and bandwidth.
+SESSION_SECRET environment variable exists but sessions aren't used
+Environment: SESSION_SECRET secret is configured
+File: No reference to express-session setup in the server code
+Risk: A secret is provisioned but the session middleware isn't initialized. This is unused configuration clutter. If session support is ever added, someone might forget to properly configure it.
+Summary
+SeverityCountCritical0High2Medium5Low6
+The overall risk profile is low. This is a static portfolio website with read-only API endpoints and no user authentication, database writes, or sensitive data processing. The most impactful improvements would be adding security headers (Helmet) and rate limiting. Let me know which items you'd like me to address.
