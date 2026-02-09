@@ -176,9 +176,6 @@ export function useGameState({
           const newState = applyMove(gameState, tileId);
           if (newState) {
             setGameState(newState);
-            setExitingTileId(null);
-            setAnimMode("none");
-            setIsAnimating(false);
 
             if (newState.isWon) {
               if (hapticEnabled) {
@@ -189,6 +186,9 @@ export function useGameState({
               onWin?.(newState.moveCount);
             }
           }
+          setExitingTileId(null);
+          setAnimMode("none");
+          setIsAnimating(false);
         }, EXIT_DURATION);
       }
     },

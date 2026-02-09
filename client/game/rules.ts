@@ -233,9 +233,41 @@ export function resetLevel(state: GameState, level: LevelData): GameState {
 }
 
 export function getValidMoves(state: GameState): string[] {
-  return state.tiles
-    .filter(t => !t.isLocked && canTileExit(t, state.coordToId))
-    .map(t => t.id);
+  const validIds: string[] = [];
+  const checkedPortals = new Set<string>();
+
+  for (const tile of state.tiles) {
+    if (tile.isLocked) continue;
+
+    if (tile.portalId) {
+      if (checkedPortals.has(tile.portalId)) {
+        if (validIds.some(id => {
+          const t = state.tilesById.get(id);
+          return t && t.portalId === tile.portalId;
+        })) {
+          validIds.push(tile.id);
+        }
+        continue;
+      }
+      checkedPortals.add(tile.portalId);
+
+      const portalTiles = state.tiles.filter(
+        t => t.portalId === tile.portalId && !t.isLocked
+      );
+      const allCanExit = portalTiles.every(t => canTileExit(t, state.coordToId));
+      if (allCanExit) {
+        for (const pt of portalTiles) {
+          validIds.push(pt.id);
+        }
+      }
+    } else {
+      if (canTileExit(tile, state.coordToId)) {
+        validIds.push(tile.id);
+      }
+    }
+  }
+
+  return validIds;
 }
 
 export function isStuck(state: GameState): boolean {
