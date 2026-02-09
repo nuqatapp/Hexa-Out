@@ -55,7 +55,7 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - Master (151-300): Extreme challenge with all mechanics, 5 timed tiles
 - **Level Generator**: Procedural random-walk generation
   - Uses seeded random walk starting from (0,0) to place tiles
-  - Tile count scales with level: 35 + floor(level/2) tiles (max 60)
+  - Tile count scales with level: 30 + floor(level/2) tiles (max 55)
   - Dynamic zoom/scaling adjusts board to fit any size
 - **Star Rating**: Based on player performance vs optimal solution
   - 3 stars: moves <= optimal + 1
@@ -71,13 +71,14 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - Tapping locked tiles has NO effect
   - Locked tiles excluded from win condition (win when all non-locked tiles removed)
   - Rendered with dark grey gradient (#4B5563 to #374151) and lock icon
-  - Difficulty scaling: 12% (levels 1-15), 18% (16-40), 22% (41-80), 25% (81-150), 28% (151+)
+  - Difficulty scaling: 10% (levels 1-15), 14% (16-40), 18% (41-80), 20% (81-150), 22% (151+)
 - **Portal Tile System**: Paired tiles that exit together (non-local difficulty)
   - Portal tiles share the same `portalId` property
   - When tapping a portal tile, ALL tiles with same portalId exit together
   - All portal tiles must have clear exit paths for the move to work
+  - Portal pairs validated at generation time — if a pair breaks solvability it's removed
   - Rendered with purple gradient (#C084FC to #7C3AED) with portal icon
-  - Difficulty scaling: Introduced at level 41+, scaling up to 5 pairs at level 151+
+  - Difficulty scaling: Introduced at level 41+, scaling up to 4 pairs at level 151+
 - **Ice Tile System**: Special tiles requiring two taps to remove
   - Ice tiles have `hits: 2` property (normal tiles have `hits: 1`)
   - First tap triggers crack animation (400ms with scale pulse and opacity fade)
