@@ -13,17 +13,20 @@ import { Tile } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
 
-function getArrowParts(size: number): { shaft: { x1: number; y1: number; x2: number; y2: number; width: number }; head: string } {
-  const s = size * 0.55;
-  const tipY = -s * 0.98;
-  const tailY = s * 0.6;
-  const headBaseY = -s * 0.35;
-  const wingX = s * 0.65;
-  const shaftWidth = s * 0.16;
+function getArrowParts(size: number): { shaft: string; head: string } {
+  const s = size * 0.65;
+  
+  const tipY = -s * 1.0;
+  const headBaseY = -s * 0.3;
+  const headWidth = s * 0.6;
+  
+  const shaftWidth = s * 0.2;
+  const shaftTop = headBaseY;
+  const shaftBottom = s * 0.7;
   
   return {
-    shaft: { x1: 0, y1: tailY, x2: 0, y2: headBaseY, width: shaftWidth * 2 },
-    head: `M 0 ${tipY} L ${-wingX} ${headBaseY} L ${-shaftWidth} ${headBaseY} L ${-shaftWidth} ${tailY} L ${shaftWidth} ${tailY} L ${shaftWidth} ${headBaseY} L ${wingX} ${headBaseY} Z`,
+    shaft: `M ${-shaftWidth} ${shaftTop} L ${-shaftWidth} ${shaftBottom} L ${shaftWidth} ${shaftBottom} L ${shaftWidth} ${shaftTop} Z`,
+    head: `M 0 ${tipY} L ${headWidth} ${headBaseY} L ${-headWidth} ${headBaseY} Z`,
   };
 }
 
@@ -162,7 +165,7 @@ export function TileView({
   }));
 
   const scaledHexSize = hexSize * boardScale;
-  const tileSize = scaledHexSize * 0.95;
+  const tileSize = scaledHexSize * 1.05;
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
   const arrowParts = getArrowParts(tileSize);
@@ -252,14 +255,27 @@ export function TileView({
           {!isLocked && (
             <G transform={`rotate(${arrowAngle})`}>
               <Path 
-                d={arrowParts.head} 
-                fill="rgba(0,0,0,0.3)" 
-                transform="translate(0, 2)"
+                d={arrowParts.shaft} 
+                fill="rgba(0,0,0,0.5)" 
+                transform="translate(0, 3)"
               />
               <Path 
                 d={arrowParts.head} 
-                fill="#FFFFFF" 
-                opacity={0.95}
+                fill="rgba(0,0,0,0.5)" 
+                transform="translate(0, 3)"
+              />
+              <Path 
+                d={arrowParts.shaft} 
+                fill="#FFFFFF"
+              />
+              <Path 
+                d={arrowParts.head} 
+                fill="#FFFFFF"
+              />
+              <Path 
+                d={arrowParts.shaft} 
+                fill="rgba(255,255,255,0.4)" 
+                transform="scale(0.85)"
               />
               <Path 
                 d={arrowParts.head} 
