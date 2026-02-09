@@ -31,7 +31,20 @@ function getDifficultyParams(levelNum: number) {
   }
 }
 
-function isSolvableWithPortals(tiles: TileData[]): boolean {
+function canTileExitFromOccupied(tile: TileData, occupied: Set<string>): boolean {
+  const direction = tile.direction ?? 0;
+  const dir = DIRECTIONS[direction];
+  let q = tile.q + dir.q;
+  let r = tile.r + dir.r;
+  for (let step = 0; step < 20; step++) {
+    if (occupied.has(hexKey(q, r))) return false;
+    q += dir.q;
+    r += dir.r;
+  }
+  return true;
+}
+
+function isSolvable(tiles: TileData[]): boolean {
   const remaining = tiles.filter(t => !t.isLocked);
   if (remaining.length === 0) return true;
 
@@ -44,51 +57,36 @@ function isSolvableWithPortals(tiles: TileData[]): boolean {
     occupied.add(hexKey(t.q, t.r));
   });
 
-  function canExit(tile: TileData): boolean {
-    const direction = tile.direction ?? 0;
-    const dir = DIRECTIONS[direction];
-    let q = tile.q + dir.q;
-    let r = tile.r + dir.r;
-    for (let step = 0; step < 20; step++) {
-      if (occupied.has(hexKey(q, r))) return false;
-      q += dir.q;
-      r += dir.r;
+  const portalGroups = new Map<string, number[]>();
+  tiles.forEach((t, i) => {
+    if (t.portalId && !t.isLocked) {
+      if (!portalGroups.has(t.portalId)) portalGroups.set(t.portalId, []);
+      portalGroups.get(t.portalId)!.push(i);
     }
-    return true;
-  }
+  });
 
   let changed = true;
   while (changed && remaining.length > removedIndices.size) {
     changed = false;
-    
-    const portalGroups = new Map<string, number[]>();
-    for (let i = 0; i < tiles.length; i++) {
-      if (lockedIndices.has(i) || removedIndices.has(i)) continue;
-      const tile = tiles[i];
-      if (tile.portalId) {
-        if (!portalGroups.has(tile.portalId)) {
-          portalGroups.set(tile.portalId, []);
-        }
-        portalGroups.get(tile.portalId)!.push(i);
-      }
-    }
-
     for (let i = 0; i < tiles.length; i++) {
       if (lockedIndices.has(i) || removedIndices.has(i)) continue;
       const tile = tiles[i];
 
       if (tile.portalId) {
-        const group = portalGroups.get(tile.portalId)!;
-        const allCanExit = group.every(idx => canExit(tiles[idx]));
+        const group = portalGroups.get(tile.portalId);
+        if (!group) continue;
+        const activeGroup = group.filter(idx => !removedIndices.has(idx));
+        if (activeGroup.length === 0) continue;
+        const allCanExit = activeGroup.every(idx => canTileExitFromOccupied(tiles[idx], occupied));
         if (allCanExit) {
-          for (const idx of group) {
+          for (const idx of activeGroup) {
             removedIndices.add(idx);
             occupied.delete(hexKey(tiles[idx].q, tiles[idx].r));
           }
           changed = true;
         }
       } else {
-        if (canExit(tile)) {
+        if (canTileExitFromOccupied(tile, occupied)) {
           removedIndices.add(i);
           occupied.delete(hexKey(tile.q, tile.r));
           changed = true;
@@ -148,7 +146,6 @@ function generateProceduralLevel(levelNum: number): { tiles: TileData[], solvabl
     }
   }
   
-  // Add locks with solvability check (using basic check without portals, same as original)
   if (params.lockChance > 0) {
     const lockCount = Math.floor(tiles.length * params.lockChance);
     let lockedSoFar = 0;
@@ -157,7 +154,7 @@ function generateProceduralLevel(levelNum: number): { tiles: TileData[], solvabl
       if (seededRandom(lockSeed) < 0.5) {
         tiles[i].isLocked = true;
         tiles[i].hits = 1;
-        if (!isSolvableWithPortals(tiles)) {
+        if (!isSolvable(tiles)) {
           tiles[i].isLocked = false;
         } else {
           lockedSoFar++;
@@ -166,20 +163,24 @@ function generateProceduralLevel(levelNum: number): { tiles: TileData[], solvabl
     }
   }
   
-  // Add portals
   if (params.portalPairs > 0) {
     const available = tiles.filter(t => !t.isLocked && (t.hits ?? 1) === 1);
     for (let p = 0; p < params.portalPairs && available.length >= 2; p++) {
       const idx1 = p * 2;
       const idx2 = p * 2 + 1;
       if (idx1 < available.length && idx2 < available.length) {
-        available[idx1].portalId = `portal_${levelNum}_${p}`;
-        available[idx2].portalId = `portal_${levelNum}_${p}`;
+        const portalId = `portal_${levelNum}_${p}`;
+        available[idx1].portalId = portalId;
+        available[idx2].portalId = portalId;
+
+        if (!isSolvable(tiles)) {
+          available[idx1].portalId = undefined;
+          available[idx2].portalId = undefined;
+        }
       }
     }
   }
   
-  // Add timed tiles
   if (params.timedTileCount > 0) {
     const availableForTiming = tiles.filter(t => !t.isLocked && !t.portalId && (t.hits ?? 1) === 1);
     const timedCount = Math.min(params.timedTileCount, availableForTiming.length);
@@ -194,11 +195,10 @@ function generateProceduralLevel(levelNum: number): { tiles: TileData[], solvabl
     }
   }
   
-  const solvable = isSolvableWithPortals(tiles);
+  const solvable = isSolvable(tiles);
   return { tiles, solvable };
 }
 
-// Run validation
 const unsolvable: number[] = [];
 for (let i = 1; i <= 300; i++) {
   const { solvable } = generateProceduralLevel(i);

@@ -25,6 +25,19 @@ function getDifficultyParams(levelNum: number) {
   }
 }
 
+function canTileExitFromOccupied(tile: TileData, occupied: Set<string>): boolean {
+  const direction = tile.direction ?? 0;
+  const dir = DIRECTIONS[direction];
+  let q = tile.q + dir.q;
+  let r = tile.r + dir.r;
+  for (let step = 0; step < 20; step++) {
+    if (occupied.has(hexKey(q, r))) return false;
+    q += dir.q;
+    r += dir.r;
+  }
+  return true;
+}
+
 function isSolvable(tiles: TileData[]): boolean {
   const remaining = tiles.filter(t => !t.isLocked);
   if (remaining.length === 0) return true;
@@ -34,10 +47,16 @@ function isSolvable(tiles: TileData[]): boolean {
   const lockedIndices = new Set<number>();
 
   tiles.forEach((t, i) => {
-    if (t.isLocked) {
-      lockedIndices.add(i);
-    }
+    if (t.isLocked) lockedIndices.add(i);
     occupied.add(hexKey(t.q, t.r));
+  });
+
+  const portalGroups = new Map<string, number[]>();
+  tiles.forEach((t, i) => {
+    if (t.portalId && !t.isLocked) {
+      if (!portalGroups.has(t.portalId)) portalGroups.set(t.portalId, []);
+      portalGroups.get(t.portalId)!.push(i);
+    }
   });
 
   let changed = true;
@@ -47,26 +66,26 @@ function isSolvable(tiles: TileData[]): boolean {
       if (lockedIndices.has(i) || removedIndices.has(i)) continue;
 
       const tile = tiles[i];
-      const direction = tile.direction ?? 0;
-      const dir = DIRECTIONS[direction];
-      let q = tile.q + dir.q;
-      let r = tile.r + dir.r;
-      let blocked = false;
 
-      for (let step = 0; step < 20; step++) {
-        const key = hexKey(q, r);
-        if (occupied.has(key)) {
-          blocked = true;
-          break;
+      if (tile.portalId) {
+        const group = portalGroups.get(tile.portalId);
+        if (!group) continue;
+        const activeGroup = group.filter(idx => !removedIndices.has(idx));
+        if (activeGroup.length === 0) continue;
+        const allCanExit = activeGroup.every(idx => canTileExitFromOccupied(tiles[idx], occupied));
+        if (allCanExit) {
+          for (const idx of activeGroup) {
+            removedIndices.add(idx);
+            occupied.delete(hexKey(tiles[idx].q, tiles[idx].r));
+          }
+          changed = true;
         }
-        q += dir.q;
-        r += dir.r;
-      }
-
-      if (!blocked) {
-        removedIndices.add(i);
-        occupied.delete(hexKey(tile.q, tile.r));
-        changed = true;
+      } else {
+        if (canTileExitFromOccupied(tile, occupied)) {
+          removedIndices.add(i);
+          occupied.delete(hexKey(tile.q, tile.r));
+          changed = true;
+        }
       }
     }
   }
@@ -168,8 +187,14 @@ function generateProceduralLevel(levelNum: number): LevelData {
       const idx1 = p * 2;
       const idx2 = p * 2 + 1;
       if (idx1 < available.length && idx2 < available.length) {
-        available[idx1].portalId = `portal_${levelNum}_${p}`;
-        available[idx2].portalId = `portal_${levelNum}_${p}`;
+        const portalId = `portal_${levelNum}_${p}`;
+        available[idx1].portalId = portalId;
+        available[idx2].portalId = portalId;
+
+        if (!isSolvable(tiles)) {
+          available[idx1].portalId = undefined;
+          available[idx2].portalId = undefined;
+        }
       }
     }
   }
