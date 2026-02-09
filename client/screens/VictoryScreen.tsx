@@ -142,16 +142,9 @@ export default function VictoryScreen() {
 
         <GlassCard style={styles.statsCard}>
           <View style={styles.statRow}>
-            <ThemedText style={styles.statLabel}>Your Moves</ThemedText>
+            <ThemedText style={styles.statLabel}>Stars Earned</ThemedText>
             <ThemedText style={styles.statValue}>
-              {moveCount}
-            </ThemedText>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statRow}>
-            <ThemedText style={styles.statLabel}>Optimal</ThemedText>
-            <ThemedText style={styles.optimalValue}>
-              {optimalMoves}
+              {stars} / 3
             </ThemedText>
           </View>
         </GlassCard>

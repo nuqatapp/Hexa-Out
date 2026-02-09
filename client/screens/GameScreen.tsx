@@ -166,7 +166,6 @@ export default function GameScreen() {
 
         <View style={styles.levelInfo}>
           <ThemedText style={styles.levelLabel}>LEVEL {levelNumber}</ThemedText>
-          <ThemedText style={styles.movesLabel}>Moves: {gameState.moveCount}</ThemedText>
         </View>
 
         <TopHUD lives={lives} coins={coins} />
