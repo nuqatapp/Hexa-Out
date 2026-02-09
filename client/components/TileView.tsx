@@ -282,6 +282,28 @@ export function TileView({
               <Circle cx={0} cy={0} r={tileSize * 0.09} fill="rgba(255,255,255,0.6)" />
             </G>
           )}
+          {isTimed && !isLocked && tile.timerSeconds != null && (
+            <G>
+              <Circle
+                cx={tileSize * 0.45}
+                cy={-tileSize * 0.45}
+                r={tileSize * 0.24}
+                fill={tile.timerSeconds <= 5 ? "#EF4444" : "#991B1B"}
+                stroke="#FFFFFF"
+                strokeWidth={1.5}
+              />
+              <SvgText
+                x={tileSize * 0.45}
+                y={-tileSize * 0.37}
+                fontSize={tileSize * 0.24}
+                fontWeight="bold"
+                fill="#FFFFFF"
+                textAnchor="middle"
+              >
+                {tile.timerSeconds}
+              </SvgText>
+            </G>
+          )}
         </Svg>
       </Pressable>
     </Animated.View>
