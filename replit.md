@@ -42,23 +42,20 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
 
 ### Game Engine
 - **Hex Grid Math**: Axial coordinate system for hexagonal grid calculations (`client/game/hexMath.ts`)
-- **Game Rules**: Rotation validation, chain reaction logic, win condition checking (`client/game/rules.ts`)
-- **Rotation Mechanics**: 
-  - Tap tile → rotates +60° clockwise
-  - All neighbors rotate -60° counter-clockwise (chain reaction)
-  - Portal tiles: all tiles with same portalId rotate together
-  - Win condition: all non-locked tiles match their targetRotation
+- **Game Rules**: Exit validation, path checking, win condition checking (`client/game/rules.ts`)
+- **Slide Mechanics**: 
+  - Tap tile → slides off the board in its arrow direction
+  - Portal tiles: all tiles with same portalId exit together
+  - Win condition: all non-locked tiles removed from the board
 - **Level System**: 300 procedurally generated levels (`client/game/levels.ts`)
-  - Tutorial (1-10): Small boards, basic mechanics
-  - Easy (11-50): Growing board sizes
-  - Medium (51-100): Ice tiles introduced
-  - Hard (101-150): Locked tiles added
-  - Expert (151-200): Maximum complexity
-  - Master (201-300): Portal pairs for non-local puzzle difficulty
+  - Challenging (1-15): 35+ tiles, locks + ice from start, timed tiles from level 5
+  - Difficult (16-40): Higher lock/ice chance, 2 timed tiles
+  - Hard (41-80): Portals introduced, 3 timed tiles
+  - Expert (81-150): More portals, maximum complexity, 4 timed tiles
+  - Master (151-300): Extreme challenge with all mechanics, 5 timed tiles
 - **Level Generator**: Procedural random-walk generation
   - Uses seeded random walk starting from (0,0) to place tiles
-  - Tile count scales with level: 7 + floor(level/4) tiles
-  - Shuffles rotations to create puzzles (more shuffles at higher levels)
+  - Tile count scales with level: 35 + floor(level/2) tiles (max 60)
   - Dynamic zoom/scaling adjusts board to fit any size
 - **Star Rating**: Based on player performance vs optimal solution
   - 3 stars: moves <= optimal + 1
@@ -69,28 +66,32 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - No lives lost bonus: +1 coin
   - Optimal moves bonus: +1 coin (if moves <= shortestMoves)
   - Total possible: 2-4 coins per level
-- **Locked Tile System**: Impassable obstacle tiles that cannot rotate
+- **Locked Tile System**: Impassable obstacle tiles that block paths
   - Locked tiles have `isLocked: true` property
-  - Tapping locked tiles has NO effect (no rotation, no life loss)
-  - Locked tiles do NOT rotate when neighbors are tapped (chain reaction skips them)
-  - Locked tiles excluded from win condition (win when all non-locked tiles aligned)
+  - Tapping locked tiles has NO effect
+  - Locked tiles excluded from win condition (win when all non-locked tiles removed)
   - Rendered with dark grey gradient (#4B5563 to #374151) and lock icon
-  - Difficulty scaling: 0% (levels 1-20), 5% (21-70), 15% (71-150), 20% (151-200), 15% (201-300)
-- **Portal Tile System**: Paired tiles that rotate together (non-local difficulty)
+  - Difficulty scaling: 12% (levels 1-15), 18% (16-40), 22% (41-80), 25% (81-150), 28% (151+)
+- **Portal Tile System**: Paired tiles that exit together (non-local difficulty)
   - Portal tiles share the same `portalId` property
-  - When tapping a portal tile, ALL tiles with same portalId rotate together
-  - Creates "non-local" puzzle complexity - rotating one affects distant board positions
+  - When tapping a portal tile, ALL tiles with same portalId exit together
+  - All portal tiles must have clear exit paths for the move to work
   - Rendered with purple gradient (#C084FC to #7C3AED) with portal icon
-  - Difficulty scaling: Introduced at level 201+
-    - Levels 201-230: 1 portal pair (2 tiles)
-    - Levels 231-260: 2 portal pairs (4 tiles)
-    - Levels 261-300: 3 portal pairs (6 tiles)
-- **Ice Tile System**: Special tiles requiring two taps to activate rotation
+  - Difficulty scaling: Introduced at level 41+, scaling up to 5 pairs at level 151+
+- **Ice Tile System**: Special tiles requiring two taps to remove
   - Ice tiles have `hits: 2` property (normal tiles have `hits: 1`)
   - First tap triggers crack animation (400ms with scale pulse and opacity fade)
-  - Second tap performs the rotation normally
+  - Second tap allows the tile to exit normally
   - Rendered with cyan gradient (#67E8F9) and shimmer/crack visual effects
-  - Difficulty scaling: 0% (levels 1-14), 10% (15-20), 15-25% (21-300)
+  - Difficulty scaling: 20% (levels 1-15), 25% (16-40), 30-40% (41-300)
+- **Timed Tile System**: Tiles with countdown timers that must be removed before expiration
+  - Timed tiles have `isTimed: true` and `timerSeconds` properties
+  - Timer counts down every second during gameplay
+  - When timer reaches 0, tile becomes locked (can no longer be removed)
+  - Rendered with red gradient (#FB7185 to #BE123C) with countdown badge
+  - Badge turns bright red when 5 seconds or less remain
+  - Timer duration: 15-19s (early levels), 12-16s (mid), 10-14s (late)
+  - Difficulty scaling: 0 (levels 1-4), 1 (5-15), 2 (16-40), 3 (41-80), 4 (81-150), 5 (151+)
 - **Lives System**: 3 lives per level (tightened from 5)
   - START_LIVES = 3, MAX_LIVES = 5
   - Wrong moves (clicking blocked tiles) lose 1 life and trigger bump animation
