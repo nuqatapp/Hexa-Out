@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { GameState, LevelData } from "@/game/types";
 import {
   initializeLevel,
@@ -7,6 +7,7 @@ import {
   getValidMoves,
   isStuck as checkIsStuck,
   getRemainingCount,
+  expireTimedTile,
 } from "@/game/rules";
 import { getLevelById } from "@/game/levels";
 import * as Haptics from "expo-haptics";
@@ -15,6 +16,7 @@ const START_LIVES = 3;
 const MAX_LIVES = 5;
 const EXIT_DURATION = 300;
 const CRACK_DURATION = 400;
+const TIMER_INTERVAL = 1000;
 
 interface UseGameStateOptions {
   levelId: string;
@@ -42,6 +44,7 @@ interface UseGameStateReturn {
   livesLostThisLevel: number;
   remainingCount: number;
   totalCount: number;
+  activeTimers: Map<string, number>;
 }
 
 export function useGameState({
@@ -59,6 +62,7 @@ export function useGameState({
   const [isGameOver, setIsGameOver] = useState(false);
   const [livesLostThisLevel, setLivesLostThisLevel] = useState(0);
   const [initialTotal, setInitialTotal] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     const levelData = getLevelById(levelId);
@@ -75,6 +79,54 @@ export function useGameState({
       setInitialTotal(initialState.tiles.filter(t => !t.isLocked).length);
     }
   }, [levelId]);
+
+  useEffect(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (!gameState || gameState.isWon || isGameOver) return;
+    if (gameState.activeTimers.size === 0) return;
+
+    timerRef.current = setInterval(() => {
+      setGameState(prev => {
+        if (!prev || prev.isWon) return prev;
+        
+        const newTimers = new Map(prev.activeTimers);
+        const expiredTileIds: string[] = [];
+
+        for (const [tileId, remaining] of newTimers) {
+          const newRemaining = remaining - 1;
+          if (newRemaining <= 0) {
+            expiredTileIds.push(tileId);
+            newTimers.delete(tileId);
+          } else {
+            newTimers.set(tileId, newRemaining);
+          }
+        }
+
+        let newState = { ...prev, activeTimers: newTimers };
+
+        for (const tileId of expiredTileIds) {
+          newState = expireTimedTile(newState, tileId);
+        }
+
+        if (expiredTileIds.length > 0 && hapticEnabled) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        }
+
+        return newState;
+      });
+    }, TIMER_INTERVAL);
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [gameState?.activeTimers.size, gameState?.isWon, isGameOver, hapticEnabled]);
 
   const handleTilePress = useCallback(
     (tileId: string) => {
@@ -185,6 +237,8 @@ export function useGameState({
     return getRemainingCount(gameState).remaining;
   }, [gameState]);
 
+  const activeTimers = gameState?.activeTimers ?? new Map<string, number>();
+
   return {
     gameState,
     level,
@@ -203,5 +257,6 @@ export function useGameState({
     livesLostThisLevel,
     remainingCount,
     totalCount: initialTotal,
+    activeTimers,
   };
 }
