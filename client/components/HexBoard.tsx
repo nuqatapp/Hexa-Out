@@ -13,6 +13,7 @@ interface HexBoardProps {
   exitingTileId?: string | null;
   crackingTileId?: string | null;
   hintedTileId?: string | null;
+  activeTimers?: Map<string, number>;
 }
 
 export function HexBoard({
@@ -21,6 +22,7 @@ export function HexBoard({
   exitingTileId,
   crackingTileId,
   hintedTileId,
+  activeTimers,
 }: HexBoardProps) {
   const { width: screenWidth } = Dimensions.get("window");
   const boardSize = Math.min(screenWidth - 40, 400);
@@ -91,6 +93,7 @@ export function HexBoard({
               cy={screenY}
               size={hexSize}
               isHinted={tile.id === hintedTileId}
+              timerRemaining={activeTimers?.get(tile.id)}
             />
           );
         })}

@@ -73,6 +73,7 @@ export default function GameScreen() {
     livesLostThisLevel,
     remainingCount,
     totalCount,
+    activeTimers,
   } = useGameState({
     levelId,
     onWin: (moveCount: number) => {
@@ -191,6 +192,7 @@ export default function GameScreen() {
             exitingTileId={exitingTileId}
             crackingTileId={crackingTileId}
             hintedTileId={hintedTileId}
+            activeTimers={activeTimers}
           />
         </View>
       </View>

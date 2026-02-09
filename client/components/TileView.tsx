@@ -57,7 +57,7 @@ interface TileViewProps {
   boardOffsetY: number;
 }
 
-function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean, isPortal: boolean) {
+function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean, isPortal: boolean, isTimed: boolean) {
   if (isLocked) {
     return { fill: "#4B5563", shadow: "#1F2937" };
   }
@@ -66,6 +66,9 @@ function getTileColor(tileId: string, direction: number, isIce: boolean, isLocke
   }
   if (isIce) {
     return { fill: "#67E8F9", shadow: "#0891B2" };
+  }
+  if (isTimed) {
+    return { fill: "#F43F5E", shadow: "#BE123C" };
   }
   const hash = tileId.split('_').pop() || '0';
   const index = (parseInt(hash, 10) + direction) % TileColors.length;
@@ -99,7 +102,8 @@ export function TileView({
   const isIce = tile.hits > 1;
   const isLocked = tile.isLocked;
   const isPortal = !!tile.portalId;
-  const tileColor = useMemo(() => getTileColor(tile.id, tile.direction, isIce, isLocked, isPortal), [tile.id, tile.direction, isIce, isLocked, isPortal]);
+  const isTimed = !!tile.isTimed;
+  const tileColor = useMemo(() => getTileColor(tile.id, tile.direction, isIce, isLocked, isPortal, isTimed), [tile.id, tile.direction, isIce, isLocked, isPortal, isTimed]);
 
   useEffect(() => {
     if (isExiting) {
@@ -211,11 +215,16 @@ export function TileView({
               <Stop offset="0%" stopColor="#6B7280" />
               <Stop offset="100%" stopColor="#374151" />
             </RadialGradient>
+            <RadialGradient id="timedGradient" cx="30%" cy="30%">
+              <Stop offset="0%" stopColor="#FB7185" />
+              <Stop offset="50%" stopColor="#F43F5E" />
+              <Stop offset="100%" stopColor="#BE123C" />
+            </RadialGradient>
           </Defs>
           <Path d={shadowHexPath} fill={shadowColor} />
           <Path
             d={hexPath}
-            fill={isLocked ? "url(#lockedGradient)" : isPortal ? "url(#portalGradient)" : isIce ? "url(#iceGradient)" : fillColor}
+            fill={isLocked ? "url(#lockedGradient)" : isPortal ? "url(#portalGradient)" : isIce ? "url(#iceGradient)" : isTimed ? "url(#timedGradient)" : fillColor}
           />
           {isIce && !isLocked && (
             <>
