@@ -24,8 +24,8 @@ export function HexBoard({
   hintedTileId,
   activeTimers,
 }: HexBoardProps) {
-  const { width: screenWidth } = Dimensions.get("window");
-  const boardSize = Math.min(screenWidth - 40, 400);
+  const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
+  const boardSize = Math.min(screenWidth - 20, screenHeight * 0.55);
   const baseHexSize = GameSizes.hexSize;
 
   const initialLayoutRef = useRef<{ scale: number; offsetX: number; offsetY: number; hexSize: number } | null>(null);
@@ -62,7 +62,7 @@ export function HexBoard({
     const boardWidth = maxX - minX + padding * 2;
     const boardHeight = maxY - minY + padding * 2;
     
-    const s = Math.min(boardSize / boardWidth, boardSize / boardHeight) * 0.85;
+    const s = Math.min(boardSize / boardWidth, boardSize / boardHeight) * 0.92;
     const scaledHexSize = baseHexSize * s;
     
     const centerX = (minX + maxX) / 2;
