@@ -14,12 +14,12 @@ import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
 
 function getArrowParts(size: number): { shaft: { x1: number; y1: number; x2: number; y2: number; width: number }; head: string } {
-  const s = size * 0.5;
-  const tipY = -s * 0.95;
-  const tailY = s * 0.55;
-  const headBaseY = -s * 0.25;
-  const wingX = s * 0.55;
-  const shaftWidth = s * 0.12;
+  const s = size * 0.55;
+  const tipY = -s * 0.98;
+  const tailY = s * 0.6;
+  const headBaseY = -s * 0.35;
+  const wingX = s * 0.65;
+  const shaftWidth = s * 0.16;
   
   return {
     shaft: { x1: 0, y1: tailY, x2: 0, y2: headBaseY, width: shaftWidth * 2 },
@@ -162,7 +162,7 @@ export function TileView({
   }));
 
   const scaledHexSize = hexSize * boardScale;
-  const tileSize = scaledHexSize * 0.88;
+  const tileSize = scaledHexSize * 0.95;
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
   const arrowParts = getArrowParts(tileSize);
@@ -251,7 +251,21 @@ export function TileView({
           )}
           {!isLocked && (
             <G transform={`rotate(${arrowAngle})`}>
-              <Path d={arrowParts.head} fill="#FFFFFF" />
+              <Path 
+                d={arrowParts.head} 
+                fill="rgba(0,0,0,0.3)" 
+                transform="translate(0, 2)"
+              />
+              <Path 
+                d={arrowParts.head} 
+                fill="#FFFFFF" 
+                opacity={0.95}
+              />
+              <Path 
+                d={arrowParts.head} 
+                fill="rgba(255,255,255,0.4)" 
+                transform="scale(0.85)"
+              />
             </G>
           )}
           {isLocked && (
