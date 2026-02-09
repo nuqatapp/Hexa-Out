@@ -79,7 +79,7 @@ function checkWinCondition(tiles: Tile[]): boolean {
   return tiles.filter(t => !t.isLocked).length === 0;
 }
 
-function canTileExit(tile: Tile, coordToId: Map<string, string>): boolean {
+function canTileExit(tile: Tile, coordToId: Map<string, string>, ignorePositions?: Set<string>): boolean {
   if (tile.isLocked) return false;
   
   const dir = DIRECTIONS[tile.direction];
@@ -87,7 +87,8 @@ function canTileExit(tile: Tile, coordToId: Map<string, string>): boolean {
   let r = tile.r + dir.r;
   
   for (let step = 0; step < 20; step++) {
-    if (coordToId.has(hexKey(q, r))) {
+    const key = hexKey(q, r);
+    if (coordToId.has(key) && !(ignorePositions && ignorePositions.has(key))) {
       return false;
     }
     q += dir.q;
@@ -139,7 +140,8 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
     const portalTiles = state.tiles.filter(
       t => t.portalId === tile.portalId && !t.isLocked
     );
-    const allCanExit = portalTiles.every(t => canTileExit(t, state.coordToId));
+    const portalPositions = new Set(portalTiles.map(t => hexKey(t.q, t.r)));
+    const allCanExit = portalTiles.every(t => canTileExit(t, state.coordToId, portalPositions));
     if (!allCanExit) {
       return null;
     }
@@ -254,7 +256,8 @@ export function getValidMoves(state: GameState): string[] {
       const portalTiles = state.tiles.filter(
         t => t.portalId === tile.portalId && !t.isLocked
       );
-      const allCanExit = portalTiles.every(t => canTileExit(t, state.coordToId));
+      const portalPositions = new Set(portalTiles.map(t => hexKey(t.q, t.r)));
+      const allCanExit = portalTiles.every(t => canTileExit(t, state.coordToId, portalPositions));
       if (allCanExit) {
         for (const pt of portalTiles) {
           validIds.push(pt.id);
