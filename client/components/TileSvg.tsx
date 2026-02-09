@@ -1,5 +1,5 @@
 import React from "react";
-import { G, Path, Circle, Defs, RadialGradient, Stop, Line, Text } from "react-native-svg";
+import { G, Path, Circle, Defs, RadialGradient, Stop, Text } from "react-native-svg";
 import { hexagonPath, directionAngle } from "@/game/hexMath";
 import { Tile } from "@/game/types";
 import { TileColors } from "@/constants/theme";
@@ -32,41 +32,32 @@ function getTileColor(tileId: string, direction: number, isIce: boolean, isLocke
 }
 
 function getArrowIndicator(cx: number, cy: number, size: number, direction: number): React.ReactNode {
-  const s = size * 0.5;
+  const s = size * 0.65;
   const angle = directionAngle(direction as 0 | 1 | 2 | 3 | 4 | 5);
-  const angleRad = (angle - 90) * (Math.PI / 180);
-  
-  const tipX = cx + Math.cos(angleRad) * s * 0.9;
-  const tipY = cy + Math.sin(angleRad) * s * 0.9;
-  
-  const tailX = cx - Math.cos(angleRad) * s * 0.6;
-  const tailY = cy - Math.sin(angleRad) * s * 0.6;
-  
-  const leftAngle = (angle - 90 + 135) * (Math.PI / 180);
-  const leftX = tipX + Math.cos(leftAngle) * s * 0.5;
-  const leftY = tipY + Math.sin(leftAngle) * s * 0.5;
-  
-  const rightAngle = (angle - 90 - 135) * (Math.PI / 180);
-  const rightX = tipX + Math.cos(rightAngle) * s * 0.5;
-  const rightY = tipY + Math.sin(rightAngle) * s * 0.5;
-  
-  const perpAngle = angleRad + Math.PI / 2;
-  const shaftWidth = s * 0.2;
-  
+
+  const tipY2 = -s * 1.0;
+  const headBaseY = -s * 0.3;
+  const headWidth = s * 0.6;
+  const shaftWidth = s * 0.18;
+  const shaftBottom = s * 0.7;
+
+  const arrowPath = `M 0 ${tipY2} L ${headWidth} ${headBaseY} L ${shaftWidth} ${headBaseY} L ${shaftWidth} ${shaftBottom} L ${-shaftWidth} ${shaftBottom} L ${-shaftWidth} ${headBaseY} L ${-headWidth} ${headBaseY} Z`;
+
   return (
-    <G>
-      <Line
-        x1={tailX}
-        y1={tailY}
-        x2={cx + Math.cos(angleRad) * s * 0.3}
-        y2={cy + Math.sin(angleRad) * s * 0.3}
-        stroke="#FFFFFF"
-        strokeWidth={shaftWidth * 2}
-        strokeLinecap="round"
+    <G transform={`translate(${cx}, ${cy}) rotate(${angle})`}>
+      <Path
+        d={arrowPath}
+        fill="rgba(0,0,0,0.5)"
+        transform="translate(0, 3)"
       />
       <Path
-        d={`M ${tipX} ${tipY} L ${leftX} ${leftY} L ${rightX} ${rightY} Z`}
+        d={arrowPath}
         fill="#FFFFFF"
+      />
+      <Path
+        d={arrowPath}
+        fill="rgba(255,255,255,0.4)"
+        transform="scale(0.85)"
       />
     </G>
   );
@@ -156,8 +147,8 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false, timerRemaining }
   const isTimed = !!tile.isTimed;
   const tileColor = getTileColor(tile.id, tile.direction, isIce, isLocked, isPortal, isTimed);
   
-  const shadowHexPath = hexagonPath(cx, cy + 3, size * 0.9);
-  const hexPath = hexagonPath(cx, cy, size * 0.88);
+  const shadowHexPath = hexagonPath(cx, cy + 3, size * 0.95);
+  const hexPath = hexagonPath(cx, cy, size * 1.05);
 
   const fillColor = isHinted ? "#FBBF24" : tileColor.fill;
   const shadowColor = isHinted ? "#D97706" : tileColor.shadow;
