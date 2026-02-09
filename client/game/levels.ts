@@ -7,21 +7,21 @@ function seededRandom(seed: number): number {
 }
 
 function getDifficultyParams(levelNum: number) {
-  const targetCount = Math.min(35 + Math.floor(levelNum / 2), 60);
+  const targetCount = Math.min(30 + Math.floor(levelNum / 2), 55);
   
   if (levelNum <= 15) {
-    return { targetCount, lockChance: 0.12, iceChance: 0.2, portalPairs: 0, timedTileCount: levelNum >= 5 ? 1 : 0 };
+    return { targetCount, lockChance: 0.10, iceChance: 0.18, portalPairs: 0, timedTileCount: levelNum >= 5 ? 1 : 0 };
   } else if (levelNum <= 40) {
-    return { targetCount, lockChance: 0.18, iceChance: 0.25, portalPairs: 0, timedTileCount: 2 };
+    return { targetCount, lockChance: 0.14, iceChance: 0.22, portalPairs: 0, timedTileCount: 2 };
   } else if (levelNum <= 80) {
     const portalPairs = Math.min(2, Math.floor((levelNum - 40) / 20) + 1);
-    return { targetCount, lockChance: 0.22, iceChance: 0.3, portalPairs, timedTileCount: 3 };
+    return { targetCount, lockChance: 0.18, iceChance: 0.25, portalPairs, timedTileCount: 3 };
   } else if (levelNum <= 150) {
-    const portalPairs = Math.min(4, Math.floor((levelNum - 80) / 20) + 2);
-    return { targetCount, lockChance: 0.25, iceChance: 0.35, portalPairs, timedTileCount: 4 };
+    const portalPairs = Math.min(3, Math.floor((levelNum - 80) / 25) + 1);
+    return { targetCount, lockChance: 0.20, iceChance: 0.28, portalPairs, timedTileCount: 4 };
   } else {
-    const portalPairs = Math.min(5, Math.floor((levelNum - 150) / 25) + 3);
-    return { targetCount, lockChance: 0.28, iceChance: 0.4, portalPairs, timedTileCount: 5 };
+    const portalPairs = Math.min(4, Math.floor((levelNum - 150) / 30) + 2);
+    return { targetCount, lockChance: 0.22, iceChance: 0.30, portalPairs, timedTileCount: 5 };
   }
 }
 
@@ -60,8 +60,11 @@ function isSolvable(tiles: TileData[]): boolean {
   });
 
   let changed = true;
-  while (changed && remaining.length > removedIndices.size) {
+  let iterations = 0;
+  const maxIterations = 1000;
+  while (changed && remaining.length > removedIndices.size && iterations < maxIterations) {
     changed = false;
+    iterations++;
     for (let i = 0; i < tiles.length; i++) {
       if (lockedIndices.has(i) || removedIndices.has(i)) continue;
 

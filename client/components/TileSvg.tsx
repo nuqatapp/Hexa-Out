@@ -147,8 +147,8 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false, timerRemaining }
   const isTimed = !!tile.isTimed;
   const tileColor = getTileColor(tile.id, tile.direction, isIce, isLocked, isPortal, isTimed);
   
-  const shadowHexPath = hexagonPath(cx, cy + 3, size * 1.035);
-  const hexPath = hexagonPath(cx, cy, size * 1.14);
+  const shadowHexPath = hexagonPath(cx, cy + 3, size * 0.91);
+  const hexPath = hexagonPath(cx, cy, size * 1.0);
 
   const fillColor = isHinted ? "#FBBF24" : tileColor.fill;
   const shadowColor = isHinted ? "#D97706" : tileColor.shadow;

@@ -194,7 +194,7 @@ export const Fonts = Platform.select({
 });
 
 export const GameSizes = {
-  hexSize: 40,
+  hexSize: 52,
   tileSize: 35,
   arrowSize: 18,
   exitDuration: 250,
