@@ -13,21 +13,16 @@ import { Tile } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
 
-function getArrowParts(size: number): { shaft: string; head: string } {
+function getArrowPath(size: number): string {
   const s = size * 0.65;
   
   const tipY = -s * 1.0;
   const headBaseY = -s * 0.3;
   const headWidth = s * 0.6;
-  
-  const shaftWidth = s * 0.2;
-  const shaftTop = headBaseY;
+  const shaftWidth = s * 0.18;
   const shaftBottom = s * 0.7;
   
-  return {
-    shaft: `M ${-shaftWidth} ${shaftTop} L ${-shaftWidth} ${shaftBottom} L ${shaftWidth} ${shaftBottom} L ${shaftWidth} ${shaftTop} Z`,
-    head: `M 0 ${tipY} L ${headWidth} ${headBaseY} L ${-headWidth} ${headBaseY} Z`,
-  };
+  return `M 0 ${tipY} L ${headWidth} ${headBaseY} L ${shaftWidth} ${headBaseY} L ${shaftWidth} ${shaftBottom} L ${-shaftWidth} ${shaftBottom} L ${-shaftWidth} ${headBaseY} L ${-headWidth} ${headBaseY} Z`;
 }
 
 function getIceCrackPath(size: number): string {
@@ -168,7 +163,7 @@ export function TileView({
   const tileSize = scaledHexSize * 1.05;
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
-  const arrowParts = getArrowParts(tileSize);
+  const arrowPath = getArrowPath(tileSize);
   const crackPath = getIceCrackPath(tileSize);
 
   const screenX = pixelX * boardScale + boardOffsetX;
@@ -255,30 +250,16 @@ export function TileView({
           {!isLocked && (
             <G transform={`rotate(${arrowAngle})`}>
               <Path 
-                d={arrowParts.shaft} 
+                d={arrowPath} 
                 fill="rgba(0,0,0,0.5)" 
                 transform="translate(0, 3)"
               />
               <Path 
-                d={arrowParts.head} 
-                fill="rgba(0,0,0,0.5)" 
-                transform="translate(0, 3)"
-              />
-              <Path 
-                d={arrowParts.shaft} 
+                d={arrowPath} 
                 fill="#FFFFFF"
               />
               <Path 
-                d={arrowParts.head} 
-                fill="#FFFFFF"
-              />
-              <Path 
-                d={arrowParts.shaft} 
-                fill="rgba(255,255,255,0.4)" 
-                transform="scale(0.85)"
-              />
-              <Path 
-                d={arrowParts.head} 
+                d={arrowPath} 
                 fill="rgba(255,255,255,0.4)" 
                 transform="scale(0.85)"
               />
