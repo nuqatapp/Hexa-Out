@@ -44,12 +44,21 @@ export function initializeLevel(level: LevelData): GameState {
     hits: t.hits ?? 1,
     isLocked: t.isLocked ?? false,
     portalId: t.portalId,
+    isTimed: t.isTimed,
+    timerSeconds: t.timerSeconds,
   }));
 
   const tilesById = buildTilesById(tiles);
   const coordToId = buildCoordToId(tiles);
   const adjacency = buildAdjacency(tiles, coordToId);
   const isWon = checkWinCondition(tiles);
+
+  const activeTimers = new Map<string, number>();
+  for (const tile of tiles) {
+    if (tile.isTimed && tile.timerSeconds) {
+      activeTimers.set(tile.id, tile.timerSeconds);
+    }
+  }
 
   return {
     levelId: level.id,
@@ -62,6 +71,7 @@ export function initializeLevel(level: LevelData): GameState {
     isWon,
     animating: false,
     animatingTileId: null,
+    activeTimers,
   };
 }
 
@@ -91,6 +101,7 @@ function createSnapshot(state: GameState): HistorySnapshot {
   return {
     tiles: state.tiles.map(t => ({ ...t })),
     moveCount: state.moveCount,
+    activeTimers: new Map(state.activeTimers),
   };
 }
 
@@ -153,6 +164,11 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
   const history = [...state.history, snapshot];
   if (history.length > MAX_HISTORY) history.shift();
 
+  const newActiveTimers = new Map(state.activeTimers);
+  for (const id of tilesToRemove) {
+    newActiveTimers.delete(id);
+  }
+
   return {
     ...state,
     tiles: newTiles,
@@ -162,6 +178,30 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
     history,
     moveCount: state.moveCount + 1,
     isWon,
+    activeTimers: newActiveTimers,
+  };
+}
+
+export function expireTimedTile(state: GameState, tileId: string): GameState {
+  const tile = state.tilesById.get(tileId);
+  if (!tile) return state;
+
+  const newTile: Tile = { ...tile, isLocked: true, isTimed: false, timerSeconds: undefined };
+  const newTiles = state.tiles.map(t => t.id === tileId ? newTile : t);
+  const newTilesById = buildTilesById(newTiles);
+  const newCoordToId = buildCoordToId(newTiles);
+  const newAdjacency = buildAdjacency(newTiles, newCoordToId);
+
+  const newActiveTimers = new Map(state.activeTimers);
+  newActiveTimers.delete(tileId);
+
+  return {
+    ...state,
+    tiles: newTiles,
+    tilesById: newTilesById,
+    coordToId: newCoordToId,
+    adjacency: newAdjacency,
+    activeTimers: newActiveTimers,
   };
 }
 
@@ -184,6 +224,7 @@ export function undoMove(state: GameState): GameState | null {
     history: state.history.slice(0, -1),
     moveCount: snapshot.moveCount,
     isWon: false,
+    activeTimers: snapshot.activeTimers ?? new Map(),
   };
 }
 
