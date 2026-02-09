@@ -160,7 +160,7 @@ export function TileView({
   }));
 
   const scaledHexSize = hexSize * boardScale;
-  const tileSize = scaledHexSize * 1.15;
+  const tileSize = scaledHexSize * 1.265;
   const hexPath = hexagonPath(0, 0, tileSize);
   const shadowHexPath = hexagonPath(0, 3, tileSize * 0.95);
   const arrowPath = getArrowPath(tileSize);
