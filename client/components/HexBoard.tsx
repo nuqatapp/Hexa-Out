@@ -25,7 +25,7 @@ export function HexBoard({
   activeTimers,
 }: HexBoardProps) {
   const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
-  const boardSize = Math.min(screenWidth - 20, screenHeight * 0.55);
+  const boardSize = Math.min(screenWidth - 16, screenHeight * 0.65);
   const baseHexSize = GameSizes.hexSize;
 
   const initialLayoutRef = useRef<{ scale: number; offsetX: number; offsetY: number; hexSize: number } | null>(null);
