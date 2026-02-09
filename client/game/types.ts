@@ -13,6 +13,8 @@ export interface Tile {
   hits: number;
   isLocked: boolean;
   portalId?: string;
+  isTimed?: boolean;
+  timerSeconds?: number;
 }
 
 export interface TileData {
@@ -22,6 +24,8 @@ export interface TileData {
   hits?: number;
   isLocked?: boolean;
   portalId?: string;
+  isTimed?: boolean;
+  timerSeconds?: number;
 }
 
 export interface LevelData {
@@ -29,7 +33,7 @@ export interface LevelData {
   name: string;
   tier: number;
   tiles: TileData[];
-  shortestMoves?: number;
+  shortestMoves: number;
 }
 
 export interface LevelMetrics {
@@ -46,6 +50,7 @@ export interface LevelMetrics {
 export interface HistorySnapshot {
   tiles: Tile[];
   moveCount: number;
+  activeTimers?: Map<string, number>;
 }
 
 export interface GameState {
@@ -59,6 +64,7 @@ export interface GameState {
   isWon: boolean;
   animating: boolean;
   animatingTileId: string | null;
+  activeTimers: Map<string, number>;
 }
 
 export interface MoveResult {

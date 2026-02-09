@@ -7,19 +7,21 @@ function seededRandom(seed: number): number {
 }
 
 function getDifficultyParams(levelNum: number) {
-  const targetCount = Math.min(7 + Math.floor(levelNum / 4), 50);
+  const targetCount = Math.min(35 + Math.floor(levelNum / 2), 60);
   
-  if (levelNum <= 20) {
-    return { targetCount, lockChance: 0, iceChance: levelNum >= 15 ? 0.1 : 0, portalPairs: 0 };
-  } else if (levelNum <= 70) {
-    return { targetCount, lockChance: 0.05, iceChance: 0.15, portalPairs: 0 };
+  if (levelNum <= 15) {
+    return { targetCount, lockChance: 0.12, iceChance: 0.2, portalPairs: 0, timedTileCount: levelNum >= 5 ? 1 : 0 };
+  } else if (levelNum <= 40) {
+    return { targetCount, lockChance: 0.18, iceChance: 0.25, portalPairs: 0, timedTileCount: 2 };
+  } else if (levelNum <= 80) {
+    const portalPairs = Math.min(2, Math.floor((levelNum - 40) / 20) + 1);
+    return { targetCount, lockChance: 0.22, iceChance: 0.3, portalPairs, timedTileCount: 3 };
   } else if (levelNum <= 150) {
-    return { targetCount, lockChance: 0.12, iceChance: 0.2, portalPairs: 0 };
-  } else if (levelNum <= 200) {
-    return { targetCount, lockChance: 0.15, iceChance: 0.25, portalPairs: 0 };
+    const portalPairs = Math.min(4, Math.floor((levelNum - 80) / 20) + 2);
+    return { targetCount, lockChance: 0.25, iceChance: 0.35, portalPairs, timedTileCount: 4 };
   } else {
-    const portalPairs = Math.min(3, Math.floor((levelNum - 200) / 30) + 1);
-    return { targetCount, lockChance: 0.1, iceChance: 0.2, portalPairs };
+    const portalPairs = Math.min(5, Math.floor((levelNum - 150) / 25) + 3);
+    return { targetCount, lockChance: 0.28, iceChance: 0.4, portalPairs, timedTileCount: 5 };
   }
 }
 
@@ -168,6 +170,26 @@ function generateProceduralLevel(levelNum: number): LevelData {
     }
   }
   
+  if (params.timedTileCount > 0) {
+    const availableForTiming = tiles.filter(t => 
+      !t.isLocked && 
+      !t.portalId && 
+      (t.hits ?? 1) === 1
+    );
+    
+    const timedCount = Math.min(params.timedTileCount, availableForTiming.length);
+    for (let i = 0; i < timedCount; i++) {
+      const timedSeed = seed + i * 777;
+      const idx = Math.floor(seededRandom(timedSeed) * availableForTiming.length);
+      
+      if (availableForTiming[idx] && !availableForTiming[idx].isTimed) {
+        availableForTiming[idx].isTimed = true;
+        const baseTime = levelNum <= 40 ? 15 : levelNum <= 100 ? 12 : 10;
+        availableForTiming[idx].timerSeconds = baseTime + Math.floor(seededRandom(timedSeed + 1) * 5);
+      }
+    }
+  }
+  
   return {
     id: `level_${levelNum}`,
     name: `Level ${levelNum}`,
@@ -234,10 +256,11 @@ export function logLevelMetrics(levelId: string): void {
   const idx = getLevelIndex(levelId);
   const iceTileCount = level.tiles.filter(t => (t.hits ?? 1) > 1).length;
   const lockedTileCount = level.tiles.filter(t => t.isLocked).length;
+  const timedTileCount = level.tiles.filter(t => t.isTimed).length;
   const portalIds = new Set(level.tiles.filter(t => t.portalId).map(t => t.portalId));
   
   console.log(`[DEV] Level ${idx + 1}: ${level.name}`);
-  console.log(`  Tiles: ${level.tiles.length}, Ice: ${iceTileCount}, Locked: ${lockedTileCount}, Portals: ${portalIds.size * 2}`);
+  console.log(`  Tiles: ${level.tiles.length}, Ice: ${iceTileCount}, Locked: ${lockedTileCount}, Timed: ${timedTileCount}, Portals: ${portalIds.size * 2}`);
 }
 
 export function calculateStars(playerMoves: number, shortestMoves: number): 1 | 2 | 3 {
@@ -258,11 +281,10 @@ export function getLevelCategory(levelId: string): string {
   const index = getLevelIndex(levelId);
   const levelNum = index + 1;
   
-  if (levelNum <= 10) return "Tutorial";
-  if (levelNum <= 50) return "Easy";
-  if (levelNum <= 100) return "Medium";
-  if (levelNum <= 150) return "Hard";
-  if (levelNum <= 200) return "Expert";
+  if (levelNum <= 15) return "Challenging";
+  if (levelNum <= 40) return "Difficult";
+  if (levelNum <= 80) return "Hard";
+  if (levelNum <= 150) return "Expert";
   return "Master";
 }
 
