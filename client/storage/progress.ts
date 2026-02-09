@@ -17,25 +17,28 @@ export async function loadProgress(): Promise<PlayerProgress> {
   try {
     const json = await AsyncStorage.getItem(STORAGE_KEY);
     if (json) {
-      return { ...defaultProgress, ...JSON.parse(json) };
+      const parsed = JSON.parse(json);
+      return { ...defaultProgress, ...parsed };
     }
   } catch (error) {
-    console.warn("Failed to load progress:", error);
+    console.error("Failed to load progress:", error);
   }
-  return defaultProgress;
+  return { ...defaultProgress };
 }
 
 export async function saveProgress(progress: PlayerProgress): Promise<void> {
   try {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    const json = JSON.stringify(progress);
+    await AsyncStorage.setItem(STORAGE_KEY, json);
   } catch (error) {
-    console.warn("Failed to save progress:", error);
+    console.error("Failed to save progress:", error);
   }
 }
 
-export async function completeLevel(
+export async function completeLevelWithReward(
   levelId: string,
-  moveCount: number
+  moveCount: number,
+  coinReward: number
 ): Promise<PlayerProgress> {
   const progress = await loadProgress();
 
@@ -48,11 +51,18 @@ export async function completeLevel(
     progress.bestMovesByLevel[levelId] = moveCount;
   }
 
-  const levelIndex = progress.completedLevelIds.length;
-  progress.currentLevelIndex = levelIndex;
+  progress.currentLevelIndex = progress.completedLevelIds.length;
+  progress.coins += coinReward;
 
   await saveProgress(progress);
   return progress;
+}
+
+export async function completeLevel(
+  levelId: string,
+  moveCount: number
+): Promise<PlayerProgress> {
+  return completeLevelWithReward(levelId, moveCount, 0);
 }
 
 export async function addCoins(amount: number): Promise<PlayerProgress> {

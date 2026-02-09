@@ -4,6 +4,7 @@ import {
   loadProgress,
   saveProgress,
   completeLevel as completeLevelStorage,
+  completeLevelWithReward as completeLevelWithRewardStorage,
   recordHintUsed as recordHintUsedStorage,
   updateSettings as updateSettingsStorage,
   resetProgress as resetProgressStorage,
@@ -15,6 +16,7 @@ interface UseProgressReturn {
   progress: PlayerProgress | null;
   loading: boolean;
   completeLevel: (levelId: string, moveCount: number) => Promise<void>;
+  completeLevelWithReward: (levelId: string, moveCount: number, coinReward: number) => Promise<void>;
   recordHintUsed: () => Promise<void>;
   updateSettings: (
     settings: Partial<Pick<PlayerProgress, "soundEnabled" | "hapticEnabled">>
@@ -46,6 +48,14 @@ export function useProgress(): UseProgressReturn {
   const completeLevel = useCallback(
     async (levelId: string, moveCount: number) => {
       const updatedProgress = await completeLevelStorage(levelId, moveCount);
+      setProgress(updatedProgress);
+    },
+    []
+  );
+
+  const completeLevelWithReward = useCallback(
+    async (levelId: string, moveCount: number, coinReward: number) => {
+      const updatedProgress = await completeLevelWithRewardStorage(levelId, moveCount, coinReward);
       setProgress(updatedProgress);
     },
     []
@@ -132,6 +142,7 @@ export function useProgress(): UseProgressReturn {
     progress,
     loading,
     completeLevel,
+    completeLevelWithReward,
     recordHintUsed,
     updateSettings,
     resetProgress: resetProgressHandler,

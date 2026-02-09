@@ -30,7 +30,7 @@ export default function GameScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteType>();
-  const { completeLevel, progress, addCoins, refresh: refreshProgress } = useProgress();
+  const { completeLevelWithReward, progress, addCoins, refresh: refreshProgress } = useProgress();
   const { inventory, coins, buyBooster, refresh: refreshInventory } = useInventory();
   const [hintedTileId, setHintedTileId] = useState<string | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
@@ -47,14 +47,13 @@ export default function GameScreen() {
       const parBonus = moveCount <= optimalMoves ? 1 : 0;
       const reward = base + noLifeLostBonus + parBonus;
 
-      await completeLevel(levelId, moveCount);
-      await addCoins(reward);
+      await completeLevelWithReward(levelId, moveCount, reward);
 
       setWinMoveCount(moveCount);
       setPendingReward(reward);
       setShowWinModal(true);
     },
-    [levelId, completeLevel, addCoins]
+    [levelId, completeLevelWithReward]
   );
 
   const {
