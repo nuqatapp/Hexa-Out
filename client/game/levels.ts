@@ -25,48 +25,52 @@ function getDifficultyParams(levelNum: number) {
   }
 }
 
-function canTileExit(tile: TileData, allTiles: TileData[], excludeIds: Set<number> = new Set()): boolean {
-  const direction = tile.direction ?? 0;
-  const dir = DIRECTIONS[direction];
-  let q = tile.q + dir.q;
-  let r = tile.r + dir.r;
-  
-  for (let step = 0; step < 20; step++) {
-    const blockingIdx = allTiles.findIndex((t, i) => !excludeIds.has(i) && t.q === q && t.r === r);
-    if (blockingIdx !== -1) {
-      return false;
-    }
-    q += dir.q;
-    r += dir.r;
-  }
-  return true;
-}
-
 function isSolvable(tiles: TileData[]): boolean {
   const remaining = tiles.filter(t => !t.isLocked);
   if (remaining.length === 0) return true;
-  
+
+  const occupied = new Set<string>();
   const removedIndices = new Set<number>();
   const lockedIndices = new Set<number>();
+
   tiles.forEach((t, i) => {
-    if (t.isLocked) lockedIndices.add(i);
+    if (t.isLocked) {
+      lockedIndices.add(i);
+    }
+    occupied.add(hexKey(t.q, t.r));
   });
-  
+
   let changed = true;
   while (changed && remaining.length > removedIndices.size) {
     changed = false;
     for (let i = 0; i < tiles.length; i++) {
       if (lockedIndices.has(i) || removedIndices.has(i)) continue;
-      
+
       const tile = tiles[i];
-      const excludeSet = new Set([...removedIndices]);
-      if (canTileExit(tile, tiles, excludeSet)) {
+      const direction = tile.direction ?? 0;
+      const dir = DIRECTIONS[direction];
+      let q = tile.q + dir.q;
+      let r = tile.r + dir.r;
+      let blocked = false;
+
+      for (let step = 0; step < 20; step++) {
+        const key = hexKey(q, r);
+        if (occupied.has(key)) {
+          blocked = true;
+          break;
+        }
+        q += dir.q;
+        r += dir.r;
+      }
+
+      if (!blocked) {
         removedIndices.add(i);
+        occupied.delete(hexKey(tile.q, tile.r));
         changed = true;
       }
     }
   }
-  
+
   return removedIndices.size === remaining.length;
 }
 
