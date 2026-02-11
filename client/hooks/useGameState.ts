@@ -8,6 +8,7 @@ import {
   isStuck as checkIsStuck,
   getRemainingCount,
   expireTimedTile,
+  getMoveFailReason,
 } from "@/game/rules";
 import { getLevelById } from "@/game/levels";
 import * as Haptics from "expo-haptics";
@@ -17,6 +18,8 @@ const MAX_LIVES = 5;
 const EXIT_DURATION = 300;
 const CRACK_DURATION = 400;
 const TIMER_INTERVAL = 1000;
+const BUMP_DURATION = 320;
+const ERROR_FLASH_DURATION = 1200;
 
 interface UseGameStateOptions {
   levelId: string;
@@ -45,6 +48,8 @@ interface UseGameStateReturn {
   remainingCount: number;
   totalCount: number;
   activeTimers: Map<string, number>;
+  bumpingTileId: string | null;
+  errorFlash: string | null;
 }
 
 export function useGameState({
@@ -62,7 +67,11 @@ export function useGameState({
   const [isGameOver, setIsGameOver] = useState(false);
   const [livesLostThisLevel, setLivesLostThisLevel] = useState(0);
   const [initialTotal, setInitialTotal] = useState(0);
+  const [bumpingTileId, setBumpingTileId] = useState<string | null>(null);
+  const [errorFlash, setErrorFlash] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const bumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const levelData = getLevelById(levelId);
@@ -77,6 +86,8 @@ export function useGameState({
       setIsGameOver(false);
       setLivesLostThisLevel(0);
       setInitialTotal(initialState.tiles.filter(t => !t.isLocked).length);
+      setBumpingTileId(null);
+      setErrorFlash(null);
     }
   }, [levelId]);
 
@@ -128,23 +139,54 @@ export function useGameState({
     };
   }, [gameState?.activeTimers.size, gameState?.isWon, isGameOver, hapticEnabled]);
 
+  const showBump = useCallback((tileId: string) => {
+    if (bumpTimerRef.current) clearTimeout(bumpTimerRef.current);
+    setBumpingTileId(tileId);
+    bumpTimerRef.current = setTimeout(() => {
+      setBumpingTileId(null);
+      bumpTimerRef.current = null;
+    }, BUMP_DURATION);
+  }, []);
+
+  const showError = useCallback((message: string) => {
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    setErrorFlash(message);
+    errorTimerRef.current = setTimeout(() => {
+      setErrorFlash(null);
+      errorTimerRef.current = null;
+    }, ERROR_FLASH_DURATION);
+  }, []);
+
   const handleTilePress = useCallback(
     (tileId: string) => {
       if (!gameState || animMode !== "none" || isGameOver) return;
+      if (bumpingTileId) return;
 
       const tile = gameState.tilesById.get(tileId);
       if (!tile || tile.isLocked) return;
 
       const validMoves = getValidMoves(gameState);
       if (!validMoves.includes(tileId)) {
-        if (hapticEnabled) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        }
-        const newLives = lives - 1;
-        setLives(newLives);
-        setLivesLostThisLevel(livesLostThisLevel + 1);
-        if (newLives <= 0) {
-          setIsGameOver(true);
+        const reason = getMoveFailReason(gameState, tileId);
+
+        showBump(tileId);
+
+        if (reason === "portal_partner_blocked") {
+          if (hapticEnabled) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          }
+          showError("Portal partner blocked!");
+        } else {
+          if (hapticEnabled) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          }
+          showError("Path blocked!");
+          const newLives = lives - 1;
+          setLives(newLives);
+          setLivesLostThisLevel(livesLostThisLevel + 1);
+          if (newLives <= 0) {
+            setIsGameOver(true);
+          }
         }
         return;
       }
@@ -192,7 +234,7 @@ export function useGameState({
         }, EXIT_DURATION);
       }
     },
-    [gameState, animMode, isGameOver, hapticEnabled, onWin, lives, livesLostThisLevel]
+    [gameState, animMode, isGameOver, hapticEnabled, onWin, lives, livesLostThisLevel, bumpingTileId, showBump, showError]
   );
 
   const handleUndo = useCallback(() => {
@@ -217,6 +259,8 @@ export function useGameState({
     setLivesLostThisLevel(0);
     setIsAnimating(false);
     setInitialTotal(initialState.tiles.filter(t => !t.isLocked).length);
+    setBumpingTileId(null);
+    setErrorFlash(null);
   }, [level]);
 
   const handleHint = useCallback((): string | null => {
@@ -258,5 +302,7 @@ export function useGameState({
     remainingCount,
     totalCount: initialTotal,
     activeTimers,
+    bumpingTileId,
+    errorFlash,
   };
 }

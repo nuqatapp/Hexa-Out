@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect } from "react";
+import React, { useMemo, useRef } from "react";
 import { View, StyleSheet, Dimensions, Pressable } from "react-native";
 import Svg from "react-native-svg";
 import { GameState, Tile } from "@/game/types";
@@ -14,6 +14,7 @@ interface HexBoardProps {
   crackingTileId?: string | null;
   hintedTileId?: string | null;
   activeTimers?: Map<string, number>;
+  bumpingTileId?: string | null;
 }
 
 export function HexBoard({
@@ -23,6 +24,7 @@ export function HexBoard({
   crackingTileId,
   hintedTileId,
   activeTimers,
+  bumpingTileId,
 }: HexBoardProps) {
   const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
   const boardSize = Math.min(screenWidth - 16, screenHeight * 0.65);
@@ -75,7 +77,7 @@ export function HexBoard({
     return layout;
   }, [gameState.levelId, gameState.tiles.length === 0, baseHexSize, boardSize]);
 
-  const animatingTileIds = new Set([exitingTileId, crackingTileId].filter(Boolean));
+  const animatingTileIds = new Set([exitingTileId, crackingTileId, bumpingTileId].filter(Boolean));
 
   return (
     <View style={[styles.container, { width: boardSize, height: boardSize }]}>
@@ -148,6 +150,21 @@ export function HexBoard({
           boardScale={scale}
           boardOffsetX={offsetX}
           boardOffsetY={offsetY}
+        />
+      ) : null}
+      {bumpingTileId && gameState.tilesById.get(bumpingTileId) ? (
+        <TileView
+          key={`bump-${bumpingTileId}`}
+          tile={gameState.tilesById.get(bumpingTileId)!}
+          hexSize={baseHexSize}
+          canMove={false}
+          isExiting={false}
+          isBumping={true}
+          isHinted={false}
+          boardScale={scale}
+          boardOffsetX={offsetX}
+          boardOffsetY={offsetY}
+          onPress={() => onTilePress(bumpingTileId)}
         />
       ) : null}
     </View>

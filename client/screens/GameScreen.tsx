@@ -73,6 +73,8 @@ export default function GameScreen() {
     remainingCount,
     totalCount,
     activeTimers,
+    bumpingTileId,
+    errorFlash,
   } = useGameState({
     levelId,
     onWin: (moveCount: number) => {
@@ -186,7 +188,15 @@ export default function GameScreen() {
             crackingTileId={crackingTileId}
             hintedTileId={hintedTileId}
             activeTimers={activeTimers}
+            bumpingTileId={bumpingTileId}
           />
+          {errorFlash ? (
+            <View style={styles.errorFlashContainer}>
+              <View style={styles.errorFlashBubble}>
+                <ThemedText style={styles.errorFlashText}>{errorFlash}</ThemedText>
+              </View>
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -328,5 +338,28 @@ const styles = StyleSheet.create({
     backgroundColor: "#1E293B",
     alignItems: "center",
     justifyContent: "center",
+  },
+  errorFlashContainer: {
+    position: "absolute",
+    bottom: 8,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 20,
+  },
+  errorFlashBubble: {
+    backgroundColor: "rgba(244, 63, 94, 0.9)",
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(251, 113, 133, 0.6)",
+  },
+  errorFlashText: {
+    fontSize: 13,
+    lineHeight: 20,
+    fontFamily: "Nunito_700Bold",
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
 });

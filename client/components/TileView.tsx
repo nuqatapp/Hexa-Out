@@ -48,6 +48,7 @@ interface TileViewProps {
   canMove: boolean;
   isExiting: boolean;
   isCracking?: boolean;
+  isBumping?: boolean;
   isHinted?: boolean;
   onPress?: () => void;
   boardScale: number;
@@ -76,12 +77,15 @@ function getTileColor(tileId: string, direction: number, isIce: boolean, isLocke
 const EXIT_DURATION = 300;
 const CRACK_DURATION = 400;
 
+const BUMP_DURATION = 320;
+
 export function TileView({
   tile,
   hexSize,
   canMove,
   isExiting,
   isCracking = false,
+  isBumping = false,
   isHinted = false,
   onPress,
   boardScale,
@@ -130,6 +134,23 @@ export function TileView({
         withTiming(0.95, { duration: 150 }),
         withTiming(1, { duration: 150 })
       );
+    } else if (isBumping) {
+      const dir = DIRECTIONS[tile.direction];
+      const bumpDist = 12 * boardScale;
+      const pixelDx = Math.sqrt(3) * dir.q + (Math.sqrt(3) / 2) * dir.r;
+      const pixelDy = (3 / 2) * dir.r;
+      const mag = Math.sqrt(pixelDx * pixelDx + pixelDy * pixelDy);
+      const normX = mag > 0 ? pixelDx / mag : 0;
+      const normY = mag > 0 ? pixelDy / mag : 0;
+
+      translateX.value = withSequence(
+        withTiming(normX * bumpDist, { duration: 140, easing: Easing.out(Easing.cubic) }),
+        withTiming(0, { duration: 180, easing: Easing.in(Easing.cubic) })
+      );
+      translateY.value = withSequence(
+        withTiming(normY * bumpDist, { duration: 140, easing: Easing.out(Easing.cubic) }),
+        withTiming(0, { duration: 180, easing: Easing.in(Easing.cubic) })
+      );
     } else {
       translateX.value = 0;
       translateY.value = 0;
@@ -137,7 +158,7 @@ export function TileView({
       opacity.value = 1;
       crackOpacity.value = 0;
     }
-  }, [isExiting, isCracking, tile.direction, translateX, translateY, opacity, scale, crackOpacity]);
+  }, [isExiting, isCracking, isBumping, tile.direction, translateX, translateY, opacity, scale, crackOpacity, boardScale]);
 
   useEffect(() => {
     if (isHinted) {
