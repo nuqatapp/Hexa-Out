@@ -331,26 +331,6 @@ for (let i = 1; i <= 300; i++) {
   });
 }
 
-export function getLevelMetrics(levelId: string) {
-  return undefined;
-}
-
-export function logLevelMetrics(levelId: string): void {
-  const level = getLevelById(levelId);
-  if (!level) {
-    console.log(`[DEV] Level ${levelId} not found`);
-    return;
-  }
-  
-  const idx = getLevelIndex(levelId);
-  const iceTileCount = level.tiles.filter(t => (t.hits ?? 1) > 1).length;
-  const lockedTileCount = level.tiles.filter(t => t.isLocked).length;
-  const timedTileCount = level.tiles.filter(t => t.isTimed).length;
-  const portalIds = new Set(level.tiles.filter(t => t.portalId).map(t => t.portalId));
-  
-  console.log(`[DEV] Level ${idx + 1}: ${level.name}`);
-  console.log(`  Tiles: ${level.tiles.length}, Ice: ${iceTileCount}, Locked: ${lockedTileCount}, Timed: ${timedTileCount}, Portals: ${portalIds.size * 2}`);
-}
 
 export function calculateStars(playerMoves: number, shortestMoves: number): 1 | 2 | 3 {
   if (playerMoves <= shortestMoves + 1) return 3;

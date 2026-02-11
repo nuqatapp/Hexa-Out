@@ -13,11 +13,27 @@ const defaultProgress: PlayerProgress = {
   coins: 25,
 };
 
+function isValidProgress(data: unknown): data is Partial<PlayerProgress> {
+  if (typeof data !== "object" || data === null) return false;
+  const d = data as Record<string, unknown>;
+  if ("completedLevelIds" in d && !Array.isArray(d.completedLevelIds)) return false;
+  if ("currentLevelIndex" in d && typeof d.currentLevelIndex !== "number") return false;
+  if ("bestMovesByLevel" in d && (typeof d.bestMovesByLevel !== "object" || d.bestMovesByLevel === null)) return false;
+  if ("hintsUsed" in d && typeof d.hintsUsed !== "number") return false;
+  if ("soundEnabled" in d && typeof d.soundEnabled !== "boolean") return false;
+  if ("hapticEnabled" in d && typeof d.hapticEnabled !== "boolean") return false;
+  if ("coins" in d && typeof d.coins !== "number") return false;
+  return true;
+}
+
 export async function loadProgress(): Promise<PlayerProgress> {
   try {
     const json = await AsyncStorage.getItem(STORAGE_KEY);
     if (json) {
       const parsed = JSON.parse(json);
+      if (!isValidProgress(parsed)) {
+        return { ...defaultProgress };
+      }
       return { ...defaultProgress, ...parsed };
     }
   } catch (error) {

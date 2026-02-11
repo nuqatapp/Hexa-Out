@@ -3,16 +3,31 @@ import { BoosterInventory, DEFAULT_INVENTORY, BoosterType } from "@/constants/sh
 
 const INVENTORY_KEY = "hexa_out_inventory";
 
+const BOOSTER_KEYS: BoosterType[] = ["hint", "plus1", "drill", "hammer", "bomb"];
+
+function isValidInventory(data: unknown): data is Partial<BoosterInventory> {
+  if (typeof data !== "object" || data === null) return false;
+  const d = data as Record<string, unknown>;
+  for (const key of BOOSTER_KEYS) {
+    if (key in d && (typeof d[key] !== "number" || d[key] < 0)) return false;
+  }
+  return true;
+}
+
 export async function loadInventory(): Promise<BoosterInventory> {
   try {
     const json = await AsyncStorage.getItem(INVENTORY_KEY);
     if (json) {
-      return { ...DEFAULT_INVENTORY, ...JSON.parse(json) };
+      const parsed = JSON.parse(json);
+      if (!isValidInventory(parsed)) {
+        return { ...DEFAULT_INVENTORY };
+      }
+      return { ...DEFAULT_INVENTORY, ...parsed };
     }
   } catch (error) {
     console.warn("Failed to load inventory:", error);
   }
-  return DEFAULT_INVENTORY;
+  return { ...DEFAULT_INVENTORY };
 }
 
 export async function saveInventory(inventory: BoosterInventory): Promise<void> {
