@@ -22,8 +22,6 @@ interface GameHUDProps {
   inventory?: BoosterInventory;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 interface CircleButtonProps {
   icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
@@ -48,18 +46,22 @@ function CircleButton({ icon, onPress, disabled = false }: CircleButtonProps) {
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      style={[
-        styles.circleButton,
-        { opacity: disabled ? 0.4 : 1 },
-        animatedStyle,
-      ]}
+      disabled={disabled}
     >
-      <Feather name={icon} size={22} color="rgba(255,255,255,0.85)" />
-    </AnimatedPressable>
+      <Animated.View
+        style={[
+          styles.circleButton,
+          { opacity: disabled ? 0.4 : 1 },
+          animatedStyle,
+        ]}
+      >
+        <Feather name={icon} size={22} color="rgba(255,255,255,0.85)" />
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -95,33 +97,35 @@ export function GameHUD({
         <CircleButton icon="refresh-cw" onPress={onRestart} />
       </View>
 
-      <AnimatedPressable
+      <Pressable
         onPress={onShopOpen}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        style={[styles.shopPill, animatedStyle]}
+        style={styles.shopPillPressable}
       >
-        <View style={styles.shopPillInner}>
-          <View style={styles.shopIcons}>
-            <View style={styles.shopIconItem}>
-              <Feather name="help-circle" size={16} color="#FBBF24" />
+        <Animated.View style={[styles.shopPill, animatedStyle]}>
+          <View style={styles.shopPillInner}>
+            <View style={styles.shopIcons}>
+              <View style={styles.shopIconItem}>
+                <Feather name="help-circle" size={16} color="#FBBF24" />
+              </View>
+              <View style={styles.shopIconItem}>
+                <Feather name="heart" size={16} color="#FF6B8A" />
+                {lifeCount > 0 ? (
+                  <ThemedText style={styles.itemCount}>+{lifeCount}</ThemedText>
+                ) : null}
+              </View>
+              <View style={styles.shopIconItem}>
+                <Feather name="crosshair" size={16} color="#22D3EE" />
+              </View>
             </View>
-            <View style={styles.shopIconItem}>
-              <Feather name="heart" size={16} color="#FF6B8A" />
-              {lifeCount > 0 ? (
-                <ThemedText style={styles.itemCount}>+{lifeCount}</ThemedText>
-              ) : null}
-            </View>
-            <View style={styles.shopIconItem}>
-              <Feather name="crosshair" size={16} color="#22D3EE" />
+            <View style={styles.shopLabelSection}>
+              <ThemedText style={styles.shopText}>SHOP</ThemedText>
+              <Feather name="chevron-right" size={18} color="#FFFFFF" />
             </View>
           </View>
-          <View style={styles.shopLabelSection}>
-            <ThemedText style={styles.shopText}>SHOP</ThemedText>
-            <Feather name="chevron-right" size={18} color="#FFFFFF" />
-          </View>
-        </View>
-      </AnimatedPressable>
+        </Animated.View>
+      </Pressable>
     </View>
   );
 }
@@ -147,11 +151,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "rgba(255,255,255,0.25)",
   },
-  shopPill: {
+  shopPillPressable: {
     flex: 1,
     marginLeft: Spacing.lg,
+  },
+  shopPill: {
     borderRadius: 28,
-    overflow: "hidden",
     backgroundColor: "rgba(251, 146, 60, 0.2)",
     borderWidth: 1.5,
     borderColor: "rgba(251, 146, 60, 0.6)",
