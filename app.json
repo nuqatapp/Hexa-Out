@@ -35,7 +35,14 @@
           "backgroundColor": "#0F172A"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-4872368743040147~5489056709",
+          "androidAppId": "ca-app-pub-4872368743040147~5489056709"
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": true
