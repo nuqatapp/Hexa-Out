@@ -106,6 +106,29 @@ function createSnapshot(state: GameState): HistorySnapshot {
   };
 }
 
+export type MoveFailReason = "blocked" | "portal_partner_blocked" | null;
+
+export function getMoveFailReason(state: GameState, tileId: string): MoveFailReason {
+  const tile = state.tilesById.get(tileId);
+  if (!tile || tile.isLocked) return "blocked";
+
+  if (tile.portalId) {
+    const ownPathClear = canTileExit(tile, state.coordToId, new Set([hexKey(tile.q, tile.r)]));
+    if (!ownPathClear) return "blocked";
+
+    const portalTiles = state.tiles.filter(
+      t => t.portalId === tile.portalId && !t.isLocked
+    );
+    const portalPositions = new Set(portalTiles.map(t => hexKey(t.q, t.r)));
+    const allCanExit = portalTiles.every(t => canTileExit(t, state.coordToId, portalPositions));
+    if (!allCanExit) return "portal_partner_blocked";
+    return null;
+  }
+
+  if (!canTileExit(tile, state.coordToId)) return "blocked";
+  return null;
+}
+
 export function applyMove(state: GameState, tileId: string): GameState | null {
   const tile = state.tilesById.get(tileId);
   if (!tile || tile.isLocked) {
@@ -275,9 +298,26 @@ export function getValidMoves(state: GameState): string[] {
 
 export function isStuck(state: GameState): boolean {
   if (state.isWon) return false;
+  
+  const checkedPortals = new Set<string>();
+
   for (const tile of state.tiles) {
-    if (!tile.isLocked && canTileExit(tile, state.coordToId)) {
-      return false;
+    if (tile.isLocked) continue;
+
+    if (tile.portalId) {
+      if (checkedPortals.has(tile.portalId)) continue;
+      checkedPortals.add(tile.portalId);
+
+      const portalTiles = state.tiles.filter(
+        t => t.portalId === tile.portalId && !t.isLocked
+      );
+      const portalPositions = new Set(portalTiles.map(t => hexKey(t.q, t.r)));
+      const allCanExit = portalTiles.every(t => canTileExit(t, state.coordToId, portalPositions));
+      if (allCanExit) return false;
+    } else {
+      if (canTileExit(tile, state.coordToId)) {
+        return false;
+      }
     }
   }
   return true;
