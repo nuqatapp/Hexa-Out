@@ -20,6 +20,7 @@ import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { recordHintUsed } from "@/storage/progress";
 import { getNextLevel, logLevelMetrics } from "@/game/levels";
 import { BoosterType } from "@/constants/shop";
+import { HexaBannerAd } from "@/utils/ads";
 
 const DEV_MODE = __DEV__;
 
@@ -201,6 +202,10 @@ export default function GameScreen() {
         visible={showWinModal}
         rewardCoins={pendingReward}
         onNext={handleNextLevel}
+        onAdReward={async (coins) => {
+          await addCoins(coins);
+          await refreshInventory();
+        }}
       />
 
       <ShopModal
@@ -226,9 +231,7 @@ export default function GameScreen() {
       </View>
 
       <View style={[styles.adBanner, { paddingBottom: insets.bottom }]}>
-        <View style={styles.adPlaceholder}>
-          <ThemedText style={styles.adText}>Ad Space</ThemedText>
-        </View>
+        <HexaBannerAd />
       </View>
     </View>
   );
@@ -331,19 +334,5 @@ const styles = StyleSheet.create({
     backgroundColor: "#1E293B",
     alignItems: "center",
     justifyContent: "center",
-  },
-  adPlaceholder: {
-    height: 50,
-    width: "100%",
-    backgroundColor: "rgba(30, 41, 59, 0.9)",
-    alignItems: "center",
-    justifyContent: "center",
-    borderTopWidth: 1,
-    borderTopColor: "rgba(34, 211, 238, 0.2)",
-  },
-  adText: {
-    fontSize: 12,
-    color: "rgba(255, 255, 255, 0.3)",
-    fontWeight: "500",
   },
 });

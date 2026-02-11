@@ -8,6 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { ThemedText } from "@/components/ThemedText";
 import { Spacing } from "@/constants/theme";
+import { WatchAdForCoinsButton } from "@/utils/ads";
 
 import winCelebrationImage from "../../assets/images/win-celebration.jpg";
 
@@ -15,9 +16,10 @@ interface WinModalProps {
   visible: boolean;
   rewardCoins: number;
   onNext: () => void;
+  onAdReward?: (coins: number) => void;
 }
 
-export function WinModal({ visible, rewardCoins, onNext }: WinModalProps) {
+export function WinModal({ visible, rewardCoins, onNext, onAdReward }: WinModalProps) {
   const scale = useSharedValue(0);
   const coinScale = useSharedValue(0);
   const buttonScale = useSharedValue(1);
@@ -75,6 +77,10 @@ export function WinModal({ visible, rewardCoins, onNext }: WinModalProps) {
               </View>
               <ThemedText style={styles.rewardText} adjustsFontSizeToFit numberOfLines={1}>+{rewardCoins}</ThemedText>
             </Animated.View>
+
+            {onAdReward ? (
+              <WatchAdForCoinsButton onReward={onAdReward} style={styles.watchAdBtn} />
+            ) : null}
 
             <Animated.View style={[styles.buttonWrapper, buttonAnimatedStyle]}>
               <Pressable
@@ -194,6 +200,10 @@ const styles = StyleSheet.create({
     textShadowColor: "rgba(0, 0, 0, 0.9)",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
+  },
+  watchAdBtn: {
+    marginBottom: Spacing.md,
+    width: "100%",
   },
   buttonWrapper: {
     width: "100%",
