@@ -91,7 +91,7 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - When timer reaches 0, tile becomes locked (can no longer be removed)
   - Rendered with red gradient (#FB7185 to #BE123C) with countdown badge
   - Badge turns bright red when 5 seconds or less remain
-  - Timer duration: 15-19s (early levels), 12-16s (mid), 10-14s (late)
+  - Timer duration: 60-70s (early levels), 50-60s (mid), 40-50s (late)
   - Difficulty scaling: 0 (levels 1-4), 1 (5-15), 2 (16-40), 3 (41-80), 4 (81-150), 5 (151+)
 - **Lives System**: 3 lives per level (tightened from 5)
   - START_LIVES = 3, MAX_LIVES = 5

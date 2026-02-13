@@ -260,7 +260,7 @@ function generateProceduralLevel(levelNum: number): LevelData {
       
       if (availableForTiming[idx] && !availableForTiming[idx].isTimed) {
         availableForTiming[idx].isTimed = true;
-        const baseTime = levelNum <= 40 ? 30 : levelNum <= 100 ? 25 : 20;
+        const baseTime = levelNum <= 40 ? 60 : levelNum <= 100 ? 50 : 40;
         availableForTiming[idx].timerSeconds = baseTime + Math.floor(seededRandom(timedSeed + 1) * 10);
       }
     }
