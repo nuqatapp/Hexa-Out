@@ -11,6 +11,7 @@ interface TileSvgProps {
   size: number;
   isHinted?: boolean;
   timerRemaining?: number;
+  isPortalHighlighted?: boolean;
 }
 
 function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean, isPortal: boolean, isTimed: boolean) {
@@ -140,7 +141,7 @@ function getTimerBadge(cx: number, cy: number, size: number, remaining: number):
   );
 }
 
-export function TileSvg({ tile, cx, cy, size, isHinted = false, timerRemaining }: TileSvgProps) {
+export function TileSvg({ tile, cx, cy, size, isHinted = false, timerRemaining, isPortalHighlighted = false }: TileSvgProps) {
   const isIce = tile.hits > 1;
   const isLocked = tile.isLocked;
   const isPortal = !!tile.portalId;
@@ -188,10 +189,19 @@ export function TileSvg({ tile, cx, cy, size, isHinted = false, timerRemaining }
         )}
       </Defs>
       <Path d={shadowHexPath} fill={shadowColor} />
+      {isPortalHighlighted ? (
+        <>
+          <Path d={hexagonPath(cx, cy, size * 1.15)} fill="rgba(192, 132, 252, 0.3)" />
+          <Path d={hexagonPath(cx, cy, size * 1.12)} fill="none" stroke="#E9D5FF" strokeWidth={2.5} opacity={0.9} />
+        </>
+      ) : null}
       <Path 
         d={hexPath} 
         fill={hasGradient ? `url(#${gradientId})` : fillColor} 
       />
+      {isPortalHighlighted ? (
+        <Path d={hexPath} fill="none" stroke="#FFFFFF" strokeWidth={2} opacity={0.8} />
+      ) : null}
       {isIce && !isLocked && !isPortal && (
         <>
           <Circle cx={cx - size * 0.25} cy={cy - size * 0.15} r={size * 0.06} fill="rgba(255,255,255,0.6)" />

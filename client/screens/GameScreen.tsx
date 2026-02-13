@@ -75,6 +75,7 @@ export default function GameScreen() {
     activeTimers,
     bumpingTileId,
     errorFlash,
+    highlightedPortalIds,
   } = useGameState({
     levelId,
     onWin: (moveCount: number) => {
@@ -189,6 +190,7 @@ export default function GameScreen() {
             hintedTileId={hintedTileId}
             activeTimers={activeTimers}
             bumpingTileId={bumpingTileId}
+            highlightedPortalIds={highlightedPortalIds}
           />
           {errorFlash ? (
             <View style={styles.errorFlashContainer}>

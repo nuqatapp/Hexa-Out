@@ -50,6 +50,7 @@ interface UseGameStateReturn {
   activeTimers: Map<string, number>;
   bumpingTileId: string | null;
   errorFlash: string | null;
+  highlightedPortalIds: Set<string>;
 }
 
 export function useGameState({
@@ -69,9 +70,11 @@ export function useGameState({
   const [initialTotal, setInitialTotal] = useState(0);
   const [bumpingTileId, setBumpingTileId] = useState<string | null>(null);
   const [errorFlash, setErrorFlash] = useState<string | null>(null);
+  const [highlightedPortalIds, setHighlightedPortalIds] = useState<Set<string>>(new Set());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const bumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const portalHighlightRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const levelData = getLevelById(levelId);
@@ -88,6 +91,7 @@ export function useGameState({
       setInitialTotal(initialState.tiles.filter(t => !t.isLocked).length);
       setBumpingTileId(null);
       setErrorFlash(null);
+      setHighlightedPortalIds(new Set());
     }
   }, [levelId]);
 
@@ -157,6 +161,16 @@ export function useGameState({
     }, ERROR_FLASH_DURATION);
   }, []);
 
+  const highlightPortalGroup = useCallback((portalId: string, tiles: readonly { id: string; portalId?: string }[]) => {
+    if (portalHighlightRef.current) clearTimeout(portalHighlightRef.current);
+    const ids = new Set(tiles.filter(t => t.portalId === portalId).map(t => t.id));
+    setHighlightedPortalIds(ids);
+    portalHighlightRef.current = setTimeout(() => {
+      setHighlightedPortalIds(new Set());
+      portalHighlightRef.current = null;
+    }, 1500);
+  }, []);
+
   const handleTilePress = useCallback(
     (tileId: string) => {
       if (!gameState || animMode !== "none" || isGameOver) return;
@@ -164,6 +178,10 @@ export function useGameState({
 
       const tile = gameState.tilesById.get(tileId);
       if (!tile || tile.isLocked) return;
+
+      if (tile.portalId) {
+        highlightPortalGroup(tile.portalId, gameState.tiles);
+      }
 
       const validMoves = getValidMoves(gameState);
       if (!validMoves.includes(tileId)) {
@@ -234,7 +252,7 @@ export function useGameState({
         }, EXIT_DURATION);
       }
     },
-    [gameState, animMode, isGameOver, hapticEnabled, onWin, lives, livesLostThisLevel, bumpingTileId, showBump, showError]
+    [gameState, animMode, isGameOver, hapticEnabled, onWin, lives, livesLostThisLevel, bumpingTileId, showBump, showError, highlightPortalGroup]
   );
 
   const handleUndo = useCallback(() => {
@@ -261,6 +279,7 @@ export function useGameState({
     setInitialTotal(initialState.tiles.filter(t => !t.isLocked).length);
     setBumpingTileId(null);
     setErrorFlash(null);
+    setHighlightedPortalIds(new Set());
   }, [level]);
 
   const handleHint = useCallback((): string | null => {
@@ -304,5 +323,6 @@ export function useGameState({
     activeTimers,
     bumpingTileId,
     errorFlash,
+    highlightedPortalIds,
   };
 }
