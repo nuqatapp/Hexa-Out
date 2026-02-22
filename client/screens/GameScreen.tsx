@@ -150,7 +150,7 @@ export default function GameScreen() {
     <View style={styles.container}>
       <StarfieldBackground />
       
-      <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}>
+      <View style={[styles.topBar, { marginTop: insets.top }]}>
         <Pressable
           style={styles.backButton}
           onPress={() => navigation.navigate("LevelSelect")}
