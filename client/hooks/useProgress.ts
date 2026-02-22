@@ -94,8 +94,21 @@ export function useProgress(): UseProgressReturn {
       
       if (levelIndex === 0) return true;
       
+      // Unlock if previous level is completed
       const previousLevelId = allLevels[levelIndex - 1]?.id;
       if (previousLevelId && progress.completedLevelIds.includes(previousLevelId)) {
+        return true;
+      }
+      
+      // Find the highest completed level index to unlock everything up to it + 1
+      let highestCompletedIndex = -1;
+      for (const completedId of progress.completedLevelIds) {
+        const idx = allLevels.findIndex((l) => l.id === completedId);
+        if (idx > highestCompletedIndex) {
+          highestCompletedIndex = idx;
+        }
+      }
+      if (levelIndex <= highestCompletedIndex + 1) {
         return true;
       }
       
