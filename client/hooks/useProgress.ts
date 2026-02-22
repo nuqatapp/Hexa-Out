@@ -92,8 +92,14 @@ export function useProgress(): UseProgressReturn {
       const levelIndex = allLevels.findIndex((l) => l.id === levelId);
       if (levelIndex === -1) return false;
       
+      if (levelIndex === 0) return true;
+      
+      const previousLevelId = allLevels[levelIndex - 1]?.id;
+      if (previousLevelId && progress.completedLevelIds.includes(previousLevelId)) {
+        return true;
+      }
+      
       // First 5 of each tier are always unlocked
-      // Tutorial: 0-9, Easy: 10-109, Medium: 110-209, Hard: 210+
       const tierStarts = [0, 10, 110, 210];
       for (const start of tierStarts) {
         if (levelIndex >= start && levelIndex < start + 5) {
@@ -101,8 +107,7 @@ export function useProgress(): UseProgressReturn {
         }
       }
       
-      // Otherwise, unlock if previous level is completed
-      return levelIndex <= progress.completedLevelIds.length;
+      return false;
     },
     [progress]
   );
