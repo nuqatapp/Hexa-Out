@@ -29,26 +29,19 @@ try {
   mobileAds = AdMob.default;
   isAdsAvailable = true;
 } catch (e) {
-  console.log('[Ads] Native ads not available (Expo Go). Ads will work in production build.');
 }
 
 export async function initializeAds() {
   if (!isAdsAvailable || !mobileAds) return;
   try {
     await mobileAds().initialize();
-    console.log('[Ads] AdMob initialized successfully');
   } catch (e) {
-    console.log('[Ads] AdMob initialization failed:', e);
   }
 }
 
 export function HexaBannerAd() {
   if (!isAdsAvailable || !BannerAd) {
-    return (
-      <View style={styles.bannerPlaceholder}>
-        <Text style={styles.placeholderText}>Ad Space (visible in production)</Text>
-      </View>
-    );
+    return null;
   }
 
   return (
@@ -64,23 +57,39 @@ export function HexaBannerAd() {
 
 let rewardedAd: any = null;
 let isRewardedLoading = false;
+let rewardListenerUnsub: (() => void) | null = null;
+let closedListenerUnsub: (() => void) | null = null;
+
+function cleanupRewardedListeners() {
+  if (rewardListenerUnsub) {
+    rewardListenerUnsub();
+    rewardListenerUnsub = null;
+  }
+  if (closedListenerUnsub) {
+    closedListenerUnsub();
+    closedListenerUnsub = null;
+  }
+}
 
 export function loadRewardedAd() {
   if (!isAdsAvailable || !RewardedAd) return;
   if (isRewardedLoading) return;
+
+  cleanupRewardedListeners();
 
   isRewardedLoading = true;
   rewardedAd = RewardedAd.createForAdRequest(AD_UNITS.REWARDED, {
     requestNonPersonalizedAdsOnly: true,
   });
 
-  rewardedAd.addAdEventListener(AdEventType.LOADED, () => {
+  const loadedUnsub = rewardedAd.addAdEventListener(AdEventType.LOADED, () => {
     isRewardedLoading = false;
+    loadedUnsub();
   });
 
-  rewardedAd.addAdEventListener(AdEventType.ERROR, (error: any) => {
+  const errorUnsub = rewardedAd.addAdEventListener(AdEventType.ERROR, () => {
     isRewardedLoading = false;
-    console.log('[Ads] Rewarded ad failed to load:', error);
+    errorUnsub();
   });
 
   rewardedAd.load();
@@ -103,14 +112,22 @@ export function showRewardedAd(onReward: (amount: number) => void): boolean {
     return false;
   }
 
-  rewardedAd.addAdEventListener(
+  cleanupRewardedListeners();
+
+  let rewarded = false;
+
+  rewardListenerUnsub = rewardedAd.addAdEventListener(
     RewardedAdEventType.EARNED_REWARD,
     (reward: { type: string; amount: number }) => {
-      onReward(reward.amount);
+      if (!rewarded) {
+        rewarded = true;
+        onReward(reward.amount);
+      }
     }
   );
 
-  rewardedAd.addAdEventListener(AdEventType.CLOSED, () => {
+  closedListenerUnsub = rewardedAd.addAdEventListener(AdEventType.CLOSED, () => {
+    cleanupRewardedListeners();
     loadRewardedAd();
   });
 
@@ -127,6 +144,8 @@ export function WatchAdForCoinsButton({ onReward, style }: WatchAdButtonProps) {
   const [adReady, setAdReady] = React.useState(!isAdsAvailable);
 
   React.useEffect(() => {
+    if (!isAdsAvailable) return;
+
     loadRewardedAd();
     const interval = setInterval(() => {
       if (rewardedAd?.loaded) {
@@ -136,6 +155,10 @@ export function WatchAdForCoinsButton({ onReward, style }: WatchAdButtonProps) {
     return () => clearInterval(interval);
   }, []);
 
+  if (!adReady) {
+    return null;
+  }
+
   const handlePress = () => {
     const shown = showRewardedAd((amount) => {
       onReward(amount);
@@ -143,37 +166,22 @@ export function WatchAdForCoinsButton({ onReward, style }: WatchAdButtonProps) {
     });
 
     if (!shown) {
-      console.log('[Ads] Ad not ready yet');
+      setAdReady(false);
     }
   };
 
   return (
     <Pressable
-      style={[styles.watchAdButton, !adReady ? styles.watchAdButtonDisabled : null, style]}
+      style={[styles.watchAdButton, style]}
       onPress={handlePress}
-      disabled={!adReady}
     >
       <Feather name="film" size={20} color="#0F172A" />
-      <Text style={styles.watchAdText}>
-        {adReady ? 'Watch Ad for 5 Coins' : 'Loading Ad...'}
-      </Text>
+      <Text style={styles.watchAdText}>Watch Ad for 5 Coins</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  bannerPlaceholder: {
-    height: 50,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.1)',
-  },
-  placeholderText: {
-    color: 'rgba(255,255,255,0.3)',
-    fontSize: 12,
-  },
   watchAdButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -183,9 +191,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 12,
     gap: 8,
-  },
-  watchAdButtonDisabled: {
-    backgroundColor: 'rgba(245, 158, 11, 0.4)',
   },
   watchAdText: {
     color: '#0F172A',
