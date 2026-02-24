@@ -6,6 +6,7 @@ import {
   Platform,
   Modal,
   ScrollView,
+  Dimensions,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: Spacing.xl,
-    maxHeight: "80%",
+    maxHeight: Dimensions.get("window").height * 0.8,
     borderWidth: 1,
     borderColor: "rgba(34, 211, 238, 0.3)",
     ...Platform.select({
@@ -195,7 +196,8 @@ const styles = StyleSheet.create({
     color: "#FBBF24",
   },
   itemsList: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
   },
   itemsContent: {
     gap: Spacing.md,
