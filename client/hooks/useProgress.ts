@@ -100,18 +100,6 @@ export function useProgress(): UseProgressReturn {
         return true;
       }
       
-      // Find the highest completed level index to unlock everything up to it + 1
-      let highestCompletedIndex = -1;
-      for (const completedId of progress.completedLevelIds) {
-        const idx = allLevels.findIndex((l) => l.id === completedId);
-        if (idx > highestCompletedIndex) {
-          highestCompletedIndex = idx;
-        }
-      }
-      if (levelIndex <= highestCompletedIndex + 1) {
-        return true;
-      }
-      
       // First 5 of each tier are always unlocked
       const tierStarts = [0, 10, 110, 210];
       for (const start of tierStarts) {
