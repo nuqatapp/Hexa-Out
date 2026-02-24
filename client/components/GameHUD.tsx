@@ -97,37 +97,49 @@ export function GameHUD({
         <CircleButton icon="refresh-cw" onPress={onRestart} />
       </View>
 
-      <View style={styles.rightGroup}>
-        <Pressable
-          onPress={hintCount > 0 ? onHint : undefined}
-          disabled={hintCount <= 0}
-        >
-          <View style={[styles.hintButton, { opacity: hintCount > 0 ? 1 : 0.4 }]}>
-            <Feather name="help-circle" size={20} color="#FBBF24" />
-            {hintCount > 0 ? (
-              <View style={styles.hintBadge}>
-                <ThemedText style={styles.hintBadgeText}>{hintCount}</ThemedText>
-              </View>
-            ) : null}
-          </View>
-        </Pressable>
+      <Pressable
+        onPress={hintCount > 0 ? onHint : undefined}
+        disabled={hintCount <= 0}
+      >
+        <View style={[styles.hintButton, { opacity: hintCount > 0 ? 1 : 0.4 }]}>
+          <Feather name="help-circle" size={20} color="#FBBF24" />
+          {hintCount > 0 ? (
+            <View style={styles.hintBadge}>
+              <ThemedText style={styles.hintBadgeText}>{hintCount}</ThemedText>
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
 
-        <Pressable
-          onPress={onShopOpen}
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-          style={styles.shopPillPressable}
-        >
-          <Animated.View style={[styles.shopPill, animatedStyle]}>
-            <View style={styles.shopPillInner}>
-              <View style={styles.shopLabelSection}>
-                <ThemedText style={styles.shopText}>SHOP</ThemedText>
-                <Feather name="chevron-right" size={18} color="#FFFFFF" />
+      <Pressable
+        onPress={onShopOpen}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={styles.shopPillPressable}
+      >
+        <Animated.View style={[styles.shopPill, animatedStyle]}>
+          <View style={styles.shopPillInner}>
+            <View style={styles.shopIcons}>
+              <View style={styles.shopIconItem}>
+                <Feather name="help-circle" size={16} color="#FBBF24" />
+              </View>
+              <View style={styles.shopIconItem}>
+                <Feather name="heart" size={16} color="#FF6B8A" />
+                {lifeCount > 0 ? (
+                  <ThemedText style={styles.itemCount}>+{lifeCount}</ThemedText>
+                ) : null}
+              </View>
+              <View style={styles.shopIconItem}>
+                <Feather name="crosshair" size={16} color="#22D3EE" />
               </View>
             </View>
-          </Animated.View>
-        </Pressable>
-      </View>
+            <View style={styles.shopLabelSection}>
+              <ThemedText style={styles.shopText}>SHOP</ThemedText>
+              <Feather name="chevron-right" size={18} color="#FFFFFF" />
+            </View>
+          </View>
+        </Animated.View>
+      </Pressable>
     </View>
   );
 }
@@ -152,11 +164,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(15, 23, 42, 0.7)",
     borderWidth: 1.5,
     borderColor: "rgba(255,255,255,0.25)",
-  },
-  rightGroup: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
   },
   hintButton: {
     width: 48,
@@ -189,6 +196,7 @@ const styles = StyleSheet.create({
   },
   shopPillPressable: {
     flex: 1,
+    marginLeft: Spacing.md,
   },
   shopPill: {
     borderRadius: 28,
@@ -213,6 +221,23 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 10,
     paddingHorizontal: 16,
+  },
+  shopIcons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  shopIconItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  itemCount: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontFamily: "Nunito_700Bold",
+    fontWeight: "700",
+    color: "#FBBF24",
   },
   shopLabelSection: {
     flexDirection: "row",
