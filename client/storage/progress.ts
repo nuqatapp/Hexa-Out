@@ -10,7 +10,7 @@ const defaultProgress: PlayerProgress = {
   hintsUsed: 0,
   soundEnabled: true,
   hapticEnabled: true,
-  coins: 25,
+  coins: 100,
 };
 
 function isValidProgress(data: unknown): data is Partial<PlayerProgress> {
