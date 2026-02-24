@@ -1,5 +1,7 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { HeaderButton } from "@react-navigation/elements";
+import { Feather } from "@expo/vector-icons";
 import HomeScreen from "@/screens/HomeScreen";
 import LevelSelectScreen from "@/screens/LevelSelectScreen";
 import GameScreen from "@/screens/GameScreen";
@@ -30,7 +32,14 @@ export default function RootStackNavigator() {
       <Stack.Screen
         name="LevelSelect"
         component={LevelSelectScreen}
-        options={{ headerTitle: "Select Level" }}
+        options={({ navigation }) => ({
+          headerTitle: "Select Level",
+          headerLeft: () => (
+            <HeaderButton onPress={() => navigation.navigate("Home")}>
+              <Feather name="arrow-left" size={24} color="#FFFFFF" />
+            </HeaderButton>
+          ),
+        })}
       />
       <Stack.Screen
         name="Game"
