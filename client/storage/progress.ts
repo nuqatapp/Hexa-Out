@@ -41,9 +41,7 @@ export async function loadProgress(): Promise<PlayerProgress> {
       }
       return progress;
     }
-  } catch (error) {
-    console.error("Failed to load progress:", error);
-  }
+  } catch (_) {}
   return { ...defaultProgress };
 }
 
@@ -51,9 +49,7 @@ export async function saveProgress(progress: PlayerProgress): Promise<void> {
   try {
     const json = JSON.stringify(progress);
     await AsyncStorage.setItem(STORAGE_KEY, json);
-  } catch (error) {
-    console.error("Failed to save progress:", error);
-  }
+  } catch (_) {}
 }
 
 export async function completeLevelWithReward(

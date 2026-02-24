@@ -24,18 +24,14 @@ export async function loadInventory(): Promise<BoosterInventory> {
       }
       return { ...DEFAULT_INVENTORY, ...parsed };
     }
-  } catch (error) {
-    console.warn("Failed to load inventory:", error);
-  }
+  } catch (_) {}
   return { ...DEFAULT_INVENTORY };
 }
 
 export async function saveInventory(inventory: BoosterInventory): Promise<void> {
   try {
     await AsyncStorage.setItem(INVENTORY_KEY, JSON.stringify(inventory));
-  } catch (error) {
-    console.warn("Failed to save inventory:", error);
-  }
+  } catch (_) {}
 }
 
 export async function addBooster(type: BoosterType): Promise<BoosterInventory> {
