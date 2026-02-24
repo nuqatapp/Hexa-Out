@@ -101,7 +101,7 @@ export function useProgress(): UseProgressReturn {
       }
       
       // First 5 of each tier are always unlocked
-      const tierStarts = [0, 10, 110, 210];
+      const tierStarts = [0, 15, 40, 80, 150];
       for (const start of tierStarts) {
         if (levelIndex >= start && levelIndex < start + 5) {
           return true;
