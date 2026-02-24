@@ -31,7 +31,7 @@ export default function GameScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteType>();
   const { completeLevelWithReward, progress, addCoins, refresh: refreshProgress } = useProgress();
-  const { inventory, coins, buyBooster, refresh: refreshInventory } = useInventory();
+  const { inventory, coins, buyBooster, useBooster, refresh: refreshInventory } = useInventory();
   const [hintedTileId, setHintedTileId] = useState<string | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
   const [showShopModal, setShowShopModal] = useState(false);
@@ -87,13 +87,17 @@ export default function GameScreen() {
 
 
   const onHint = useCallback(async () => {
+    if ((inventory?.hint ?? 0) <= 0) return;
     const tileId = handleHint();
     if (tileId) {
-      setHintedTileId(tileId);
-      await recordHintUsed();
-      setTimeout(() => setHintedTileId(null), 1500);
+      const used = await useBooster("hint");
+      if (used) {
+        setHintedTileId(tileId);
+        await recordHintUsed();
+        setTimeout(() => setHintedTileId(null), 1500);
+      }
     }
-  }, [handleHint]);
+  }, [handleHint, inventory, useBooster]);
 
   const handleNextLevel = useCallback(async () => {
     setShowWinModal(false);
