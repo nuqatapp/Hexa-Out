@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Image, Platform } from "react-native";
+import { View, StyleSheet, Image, Platform, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -19,7 +19,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
-  const { progress, loading, refresh } = useProgress();
+  const { progress, loading, refresh, addCoins } = useProgress();
 
   useFocusEffect(
     React.useCallback(() => {
@@ -84,6 +84,12 @@ export default function HomeScreen() {
         </GlassCard>
 
         <View style={styles.footer}>
+          <Pressable
+            onPress={async () => { await addCoins(100); await refresh(); }}
+            style={{ backgroundColor: "rgba(34,211,238,0.2)", borderRadius: 12, paddingVertical: 8, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(34,211,238,0.5)" }}
+          >
+            <ThemedText style={{ color: "#22D3EE", fontFamily: "Nunito_700Bold", fontSize: 14 }}>+100 Coins (Test)</ThemedText>
+          </Pressable>
           <View style={styles.settingsButton}>
             <IconButton icon="settings" onPress={handleSettings} />
           </View>
