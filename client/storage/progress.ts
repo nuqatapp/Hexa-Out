@@ -34,7 +34,12 @@ export async function loadProgress(): Promise<PlayerProgress> {
       if (!isValidProgress(parsed)) {
         return { ...defaultProgress };
       }
-      return { ...defaultProgress, ...parsed };
+      const progress = { ...defaultProgress, ...parsed };
+      if (progress.coins < 100) {
+        progress.coins = 100;
+        await saveProgress(progress);
+      }
+      return progress;
     }
   } catch (error) {
     console.error("Failed to load progress:", error);

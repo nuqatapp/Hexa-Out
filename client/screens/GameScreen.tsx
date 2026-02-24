@@ -116,14 +116,17 @@ export default function GameScreen() {
       const success = await buyBooster(type);
       if (success) {
         await refreshProgress();
+        await refreshInventory();
       }
     },
-    [buyBooster, refreshProgress]
+    [buyBooster, refreshProgress, refreshInventory]
   );
 
-  const handleOpenShop = useCallback(() => {
+  const handleOpenShop = useCallback(async () => {
+    await refreshInventory();
+    await refreshProgress();
     setShowShopModal(true);
-  }, []);
+  }, [refreshInventory, refreshProgress]);
 
   const handleCloseShop = useCallback(() => {
     setShowShopModal(false);
