@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.hexaout.app"
+      "bundleIdentifier": "sa.nuqat.hexaout"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.hexaout.app"
+      "package": "sa.nuqat.hexaout"
     },
     "web": {
       "output": "single",
