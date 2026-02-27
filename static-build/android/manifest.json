@@ -1,0 +1,115 @@
+{
+  "id": "5bbd7e38-383b-48f1-83e2-1001989da7f8",
+  "createdAt": "2026-02-27T11:09:15.558Z",
+  "runtimeVersion": "exposdk:54.0.0",
+  "launchAsset": {
+    "key": "bundle-1772190555558-4584",
+    "contentType": "application/javascript",
+    "url": "https://6ef92e99-a03a-476e-b484-10288fe4128b-00-23jwh4jtmmmo8.riker.replit.dev/1772190555558-4584/_expo/static/js/android/bundle.js"
+  },
+  "assets": [],
+  "metadata": {},
+  "extra": {
+    "eas": {
+      "projectId": "6b35f950-197d-4965-b591-447bb85dfd3a"
+    },
+    "expoClient": {
+      "name": "Hexa Out",
+      "slug": "hexaout",
+      "version": "1.2.0",
+      "orientation": "portrait",
+      "icon": "./assets/images/app-icon.png",
+      "scheme": "hexaout",
+      "userInterfaceStyle": "dark",
+      "newArchEnabled": true,
+      "ios": {
+        "supportsTablet": true,
+        "bundleIdentifier": "sa.nuqat.hexaout",
+        "infoPlist": {
+          "ITSAppUsesNonExemptEncryption": false
+        }
+      },
+      "android": {
+        "adaptiveIcon": {
+          "backgroundColor": "#0F172A",
+          "foregroundImage": "./assets/images/app-icon.png",
+          "foregroundImageUrl": "https://6ef92e99-a03a-476e-b484-10288fe4128b-00-23jwh4jtmmmo8.riker.replit.dev/assets/./assets/images/app-icon.png"
+        },
+        "edgeToEdgeEnabled": true,
+        "predictiveBackGestureEnabled": false,
+        "package": "sa.nuqat.hexaout"
+      },
+      "web": {
+        "output": "single",
+        "favicon": "./assets/images/app-icon.png"
+      },
+      "plugins": [
+        [
+          "expo-splash-screen",
+          {
+            "image": "./assets/images/app-icon.png",
+            "imageWidth": 200,
+            "resizeMode": "contain",
+            "backgroundColor": "#0F172A"
+          }
+        ],
+        "expo-web-browser",
+        [
+          "react-native-google-mobile-ads",
+          {
+            "iosAppId": "ca-app-pub-4872368743040147~5489056709",
+            "androidAppId": "ca-app-pub-4872368743040147~5489056709"
+          }
+        ]
+      ],
+      "experiments": {
+        "reactCompiler": true
+      },
+      "extra": {
+        "eas": {
+          "projectId": "6b35f950-197d-4965-b591-447bb85dfd3a"
+        }
+      },
+      "_internal": {
+        "isDebug": false,
+        "projectRoot": "/home/runner/workspace",
+        "dynamicConfigPath": {},
+        "staticConfigPath": "/home/runner/workspace/app.json",
+        "packageJsonPath": "/home/runner/workspace/package.json",
+        "pluginHistory": {
+          "expo-splash-screen": {
+            "name": "expo-splash-screen",
+            "version": "31.0.11"
+          },
+          "expo-web-browser": {
+            "name": "expo-web-browser",
+            "version": "15.0.9"
+          }
+        }
+      },
+      "sdkVersion": "54.0.0",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "androidStatusBar": {
+        "backgroundColor": "#0F172A"
+      },
+      "iconUrl": "https://6ef92e99-a03a-476e-b484-10288fe4128b-00-23jwh4jtmmmo8.riker.replit.dev/assets/./assets/images/app-icon.png",
+      "hostUri": "6ef92e99-a03a-476e-b484-10288fe4128b-00-23jwh4jtmmmo8.riker.replit.dev/android"
+    },
+    "expoGo": {
+      "debuggerHost": "6ef92e99-a03a-476e-b484-10288fe4128b-00-23jwh4jtmmmo8.riker.replit.dev/android",
+      "developer": {
+        "tool": "expo-cli",
+        "projectRoot": "/home/runner/workspace"
+      },
+      "packagerOpts": {
+        "dev": false
+      },
+      "mainModuleName": "client/index"
+    },
+    "scopeKey": "@anonymous/hexaout-79ad72f1-93e2-407a-aeae-b59843e766f5"
+  }
+}
