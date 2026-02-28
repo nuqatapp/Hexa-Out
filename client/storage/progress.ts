@@ -10,7 +10,7 @@ const defaultProgress: PlayerProgress = {
   hintsUsed: 0,
   soundEnabled: true,
   hapticEnabled: true,
-  coins: 100,
+  coins: 50,
 };
 
 function isValidProgress(data: unknown): data is Partial<PlayerProgress> {
@@ -34,12 +34,7 @@ export async function loadProgress(): Promise<PlayerProgress> {
       if (!isValidProgress(parsed)) {
         return { ...defaultProgress };
       }
-      const progress = { ...defaultProgress, ...parsed };
-      if (progress.coins < 100) {
-        progress.coins = 100;
-        await saveProgress(progress);
-      }
-      return progress;
+      return { ...defaultProgress, ...parsed };
     }
   } catch (_) {}
   return { ...defaultProgress };
