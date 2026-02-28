@@ -18,6 +18,7 @@ let RewardedAdEventType: any = null;
 let AdEventType: any = null;
 let mobileAds: any = null;
 let isAdsAvailable = false;
+let adsInitialized = false;
 
 try {
   const AdMob = require('react-native-google-mobile-ads');
@@ -35,7 +36,9 @@ export async function initializeAds() {
   if (!isAdsAvailable || !mobileAds) return;
   try {
     await mobileAds().initialize();
+    adsInitialized = true;
   } catch (_) {
+    isAdsAvailable = false;
   }
 }
 
@@ -77,7 +80,7 @@ function BannerAdInner() {
 }
 
 export function HexaBannerAd() {
-  if (!isAdsAvailable || !BannerAd) {
+  if (!isAdsAvailable || !adsInitialized || !BannerAd) {
     return null;
   }
 
@@ -90,68 +93,83 @@ export function HexaBannerAd() {
 
 let rewardedAd: any = null;
 let isRewardedLoading = false;
+let rewardedAdLoaded = false;
 let rewardListenerUnsub: (() => void) | null = null;
 let closedListenerUnsub: (() => void) | null = null;
+let loadedListenerUnsub: (() => void) | null = null;
+let errorListenerUnsub: (() => void) | null = null;
 
-function cleanupRewardedListeners() {
+function cleanupAllListeners() {
   if (rewardListenerUnsub) {
-    rewardListenerUnsub();
+    try { rewardListenerUnsub(); } catch (_) {}
     rewardListenerUnsub = null;
   }
   if (closedListenerUnsub) {
-    closedListenerUnsub();
+    try { closedListenerUnsub(); } catch (_) {}
     closedListenerUnsub = null;
+  }
+  if (loadedListenerUnsub) {
+    try { loadedListenerUnsub(); } catch (_) {}
+    loadedListenerUnsub = null;
+  }
+  if (errorListenerUnsub) {
+    try { errorListenerUnsub(); } catch (_) {}
+    errorListenerUnsub = null;
   }
 }
 
 export function loadRewardedAd() {
-  if (!isAdsAvailable || !RewardedAd) return;
+  if (!isAdsAvailable || !adsInitialized || !RewardedAd) return;
   if (isRewardedLoading) return;
 
   try {
-    cleanupRewardedListeners();
+    cleanupAllListeners();
+    rewardedAdLoaded = false;
 
     isRewardedLoading = true;
     rewardedAd = RewardedAd.createForAdRequest(AD_UNITS.REWARDED, {
       requestNonPersonalizedAdsOnly: true,
     });
 
-    const loadedUnsub = rewardedAd.addAdEventListener(AdEventType.LOADED, () => {
+    loadedListenerUnsub = rewardedAd.addAdEventListener(AdEventType.LOADED, () => {
       isRewardedLoading = false;
-      loadedUnsub();
+      rewardedAdLoaded = true;
+      if (loadedListenerUnsub) {
+        try { loadedListenerUnsub(); } catch (_) {}
+        loadedListenerUnsub = null;
+      }
     });
 
-    const errorUnsub = rewardedAd.addAdEventListener(AdEventType.ERROR, () => {
+    errorListenerUnsub = rewardedAd.addAdEventListener(AdEventType.ERROR, () => {
       isRewardedLoading = false;
-      errorUnsub();
+      rewardedAdLoaded = false;
+      rewardedAd = null;
+      if (errorListenerUnsub) {
+        try { errorListenerUnsub(); } catch (_) {}
+        errorListenerUnsub = null;
+      }
     });
 
     rewardedAd.load();
   } catch (_) {
     isRewardedLoading = false;
+    rewardedAdLoaded = false;
     rewardedAd = null;
   }
 }
 
 export function showRewardedAd(onReward: (amount: number) => void): boolean {
-  if (!isAdsAvailable) {
-    onReward(5);
-    return true;
+  if (!isAdsAvailable || !adsInitialized) {
+    return false;
   }
 
-  if (!rewardedAd) {
+  if (!rewardedAd || !rewardedAdLoaded) {
     loadRewardedAd();
     return false;
   }
 
   try {
-    const loaded = rewardedAd.loaded;
-    if (!loaded) {
-      loadRewardedAd();
-      return false;
-    }
-
-    cleanupRewardedListeners();
+    cleanupAllListeners();
 
     let rewarded = false;
 
@@ -160,20 +178,23 @@ export function showRewardedAd(onReward: (amount: number) => void): boolean {
       (reward: { type: string; amount: number }) => {
         if (!rewarded) {
           rewarded = true;
-          onReward(reward.amount);
+          try { onReward(reward.amount); } catch (_) {}
         }
       }
     );
 
     closedListenerUnsub = rewardedAd.addAdEventListener(AdEventType.CLOSED, () => {
-      cleanupRewardedListeners();
+      cleanupAllListeners();
+      rewardedAdLoaded = false;
+      rewardedAd = null;
       loadRewardedAd();
     });
 
     rewardedAd.show();
     return true;
   } catch (_) {
-    cleanupRewardedListeners();
+    cleanupAllListeners();
+    rewardedAdLoaded = false;
     rewardedAd = null;
     return false;
   }
@@ -185,15 +206,15 @@ interface WatchAdButtonProps {
 }
 
 export function WatchAdForCoinsButton({ onReward, style }: WatchAdButtonProps) {
-  const [adReady, setAdReady] = React.useState(!isAdsAvailable);
+  const [adReady, setAdReady] = React.useState(false);
 
   React.useEffect(() => {
-    if (!isAdsAvailable) return;
+    if (!isAdsAvailable || !adsInitialized) return;
 
     loadRewardedAd();
     const interval = setInterval(() => {
       try {
-        if (rewardedAd?.loaded) {
+        if (rewardedAdLoaded) {
           setAdReady(true);
         }
       } catch (_) {}
@@ -206,24 +227,30 @@ export function WatchAdForCoinsButton({ onReward, style }: WatchAdButtonProps) {
   }
 
   const handlePress = () => {
-    const shown = showRewardedAd((amount) => {
-      onReward(amount);
-      setAdReady(false);
-    });
+    try {
+      const shown = showRewardedAd((amount) => {
+        onReward(amount);
+        setAdReady(false);
+      });
 
-    if (!shown) {
+      if (!shown) {
+        setAdReady(false);
+      }
+    } catch (_) {
       setAdReady(false);
     }
   };
 
   return (
-    <Pressable
-      style={[styles.watchAdButton, style]}
-      onPress={handlePress}
-    >
-      <Feather name="film" size={20} color="#0F172A" />
-      <Text style={styles.watchAdText}>Watch Ad for 5 Coins</Text>
-    </Pressable>
+    <AdErrorBoundary>
+      <Pressable
+        style={[styles.watchAdButton, style]}
+        onPress={handlePress}
+      >
+        <Feather name="film" size={20} color="#0F172A" />
+        <Text style={styles.watchAdText}>Watch Ad for 5 Coins</Text>
+      </Pressable>
+    </AdErrorBoundary>
   );
 }
 
