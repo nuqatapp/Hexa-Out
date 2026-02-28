@@ -161,14 +161,21 @@ function serveLandingPage({
 }
 
 function configureExpoAndLanding(app: express.Application) {
-  const templatePath = path.resolve(
-    process.cwd(),
-    "server",
-    "templates",
-    "landing-page.html",
-  );
-  const landingPageTemplate = fs.readFileSync(templatePath, "utf-8");
+  let landingPageTemplate = "";
   const appName = getAppName();
+
+  try {
+    const templatePath = path.resolve(
+      process.cwd(),
+      "server",
+      "templates",
+      "landing-page.html",
+    );
+    landingPageTemplate = fs.readFileSync(templatePath, "utf-8");
+  } catch (_) {
+    log("Landing page template not found, using fallback");
+    landingPageTemplate = `<!doctype html><html><head><title>${appName}</title><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>${appName}</h1><p>Download Expo Go and scan the QR code to preview this app.</p></body></html>`;
+  }
 
   log("Serving static Expo files with dynamic manifest routing");
 
@@ -198,8 +205,14 @@ function configureExpoAndLanding(app: express.Application) {
     next();
   });
 
-  app.use("/assets", express.static(path.resolve(process.cwd(), "assets")));
-  app.use(express.static(path.resolve(process.cwd(), "static-build")));
+  const assetsDir = path.resolve(process.cwd(), "assets");
+  if (fs.existsSync(assetsDir)) {
+    app.use("/assets", express.static(assetsDir));
+  }
+  const staticDir = path.resolve(process.cwd(), "static-build");
+  if (fs.existsSync(staticDir)) {
+    app.use(express.static(staticDir));
+  }
 
   log("Expo routing: Checking expo-platform header on / and /manifest");
 }
