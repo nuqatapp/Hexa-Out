@@ -171,6 +171,9 @@ function setupErrorHandler(app2) {
   setupCors(app);
   setupBodyParsing(app);
   setupRequestLogging(app);
+  app.get("/status", (_req, res) => {
+    res.status(200).json({ status: "ok" });
+  });
   configureExpoAndLanding(app);
   const server = await registerRoutes(app);
   setupErrorHandler(app);
