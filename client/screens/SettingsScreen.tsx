@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { View, StyleSheet, Switch, Alert, Pressable } from "react-native";
+import { View, StyleSheet, Switch, Alert, Pressable, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useFocusEffect } from "@react-navigation/native";
@@ -148,6 +148,12 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.footer}>
+          <Pressable
+            onPress={() => Linking.openURL("https://nuqat.app/hexa-out/privacy-en")}
+            style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
+          >
+            <ThemedText style={styles.privacyLink}>Privacy Policy</ThemedText>
+          </Pressable>
           <ThemedText style={styles.footerText}>
             Hexa Out v1.2.1
           </ThemedText>
@@ -243,6 +249,15 @@ const styles = StyleSheet.create({
   footer: {
     marginTop: "auto",
     alignItems: "center",
+    gap: Spacing.sm,
+  },
+  privacyLink: {
+    fontSize: 14,
+    lineHeight: 22,
+    fontFamily: "Nunito_600SemiBold",
+    fontWeight: "600",
+    color: "#22D3EE",
+    textDecorationLine: "underline",
   },
   footerText: {
     fontSize: 13,
