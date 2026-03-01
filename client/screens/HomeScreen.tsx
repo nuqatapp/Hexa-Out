@@ -29,6 +29,7 @@ export default function HomeScreen() {
 
   const completedCount = progress?.completedLevelIds.length || 0;
   const totalLevels = getTotalLevelCount();
+  const currentLevel = Math.min(completedCount + 1, totalLevels);
 
   const handlePlay = () => {
     navigation.navigate("LevelSelect");
@@ -66,7 +67,7 @@ export default function HomeScreen() {
 
           <View style={styles.progressContainer}>
             <CircularProgress 
-              current={completedCount + 1} 
+              current={currentLevel} 
               total={totalLevels}
               size={140}
               strokeWidth={6}
