@@ -75,10 +75,10 @@ export function useProgress(): UseProgressReturn {
     async (
       settings: Partial<Pick<PlayerProgress, "soundEnabled" | "hapticEnabled">>
     ) => {
+      setProgress((prev) => (prev ? { ...prev, ...settings } : prev));
       await updateSettingsStorage(settings);
-      await refresh();
     },
-    [refresh]
+    []
   );
 
   const resetProgressHandler = useCallback(async () => {
