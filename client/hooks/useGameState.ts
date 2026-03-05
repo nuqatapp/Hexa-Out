@@ -238,7 +238,7 @@ export function useGameState({
           showError("Path blocked!");
           const newLives = lives - 1;
           setLives(newLives);
-          setLivesLostThisLevel(livesLostThisLevel + 1);
+          setLivesLostThisLevel(prev => prev + 1);
           if (newLives <= 0) {
             setIsGameOver(true);
           }

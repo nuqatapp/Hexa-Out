@@ -148,6 +148,41 @@ Then open in Expo Go on your device, or press `i` / `a` to launch in a simulator
 
 ---
 
+## Recent Fixes
+
+Changes applied to prepare the app for iOS App Store submission:
+
+1. **AdMob platform-specific IDs** — `app.json` now has separate `iosAppId` and `androidAppId` values (they must be registered as distinct apps in the AdMob console). `ads.native.tsx` now uses `Platform.OS === 'ios'` to select the correct banner and rewarded ad unit IDs at runtime, so iOS and Android each report revenue to the right ad unit.
+
+2. **NSUserTrackingUsageDescription added** — The `ios.infoPlist` section of `app.json` now includes `NSUserTrackingUsageDescription`. Apple requires this key in `Info.plist` for any app that includes an advertising SDK, or the app will be rejected at review.
+
+3. **ATT prompt wired into AdMob plugin** — `userTrackingUsageDescription` is now set in the `react-native-google-mobile-ads` plugin config inside `app.json`. This causes the plugin to automatically configure the App Tracking Transparency permission prompt at the native level during the EAS build, so the SDK can request tracking authorization before loading ads.
+
+4. **package.json name corrected** — The `name` field was changed from the placeholder `"my-app"` to `"hexa-out"`.
+
+5. **Server packages moved to devDependencies** — `express`, `pg`, `drizzle-orm`, `drizzle-zod`, `ws`, `http-proxy-middleware`, and `tsx` are server-only tools that were incorrectly listed under `dependencies`. Moving them to `devDependencies` prevents them from being considered part of the mobile bundle and avoids any risk of Node.js-only modules being accidentally resolved by Metro.
+
+6. **Stale-closure bug fixed in useGameState** — `setLivesLostThisLevel(livesLostThisLevel + 1)` was changed to `setLivesLostThisLevel(prev => prev + 1)`. The old form read `livesLostThisLevel` from a stale closure inside a `useCallback`, which could produce an incorrect count under rapid taps. The functional updater form always operates on the latest state value.
+
+---
+
+## Before You Build
+
+Pre-submission checklist for iOS App Store:
+
+- [ ] Confirm the correct iOS-specific AdMob App ID is set in `app.json` → `plugins` → `react-native-google-mobile-ads` → `iosAppId` (must differ from the Android ID)
+- [ ] Confirm `NSUserTrackingUsageDescription` is present in `app.json` → `ios.infoPlist`
+- [ ] Run `npx expo-doctor` to check SDK compatibility and verify the Privacy Manifest (`PrivacyInfo.xcprivacy`) is generated correctly for iOS 17+
+- [ ] Run `tsc --noEmit` and resolve any TypeScript errors
+- [ ] Run `npx expo lint` and resolve any ESLint warnings
+- [ ] Test on a physical iOS device using a production EAS build (`eas build --platform ios --profile production`)
+- [ ] Verify AdMob test ads appear in a development build before switching to live ad unit IDs
+- [ ] Confirm App Store Connect Privacy Nutrition Labels are filled in to cover data collected by the AdMob SDK (device identifiers, usage data)
+- [ ] Check that the app version (`1.2.1`) and build number in `eas.json` (`autoIncrement: true`) match what is set in App Store Connect
+- [ ] Verify the Privacy Policy URL in SettingsScreen (`https://nuqat.app/hexa-out/privacy-en`) is live and accessible
+
+---
+
 ## Version
 
 **1.2.1**

@@ -12,7 +12,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "sa.nuqat.hexaout",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSUserTrackingUsageDescription": "This identifier will be used to deliver ads to you."
       }
     },
     "android": {
@@ -43,7 +44,8 @@
         "react-native-google-mobile-ads",
         {
           "iosAppId": "ca-app-pub-4872368743040147~5489056709",
-          "androidAppId": "ca-app-pub-4872368743040147~5489056709"
+          "androidAppId": "ca-app-pub-4872368743040147~1554287337",
+          "userTrackingUsageDescription": "This identifier will be used to deliver ads to you."
         }
       ]
     ],

@@ -1,14 +1,18 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 const AD_UNITS = {
   BANNER: __DEV__
     ? 'ca-app-pub-3940256099942544/2934735716'
-    : 'ca-app-pub-4872368743040147/3812286609',
+    : Platform.OS === 'ios'
+      ? 'ca-app-pub-4872368743040147/3812286609'
+      : 'ca-app-pub-4872368743040147/3599160465',
   REWARDED: __DEV__
     ? 'ca-app-pub-3940256099942544/1712485313'
-    : 'ca-app-pub-4872368743040147/2955997366',
+    : Platform.OS === 'ios'
+      ? 'ca-app-pub-4872368743040147/2955997366'
+      : 'ca-app-pub-4872368743040147/7090373400',
 };
 
 let BannerAd: any = null;

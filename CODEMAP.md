@@ -8,6 +8,7 @@ A plain-English guide to every file in this project.
 
 | File | What it does |
 |------|-------------|
+| `app.json` | Expo app configuration. Defines app name, version, icon, splash screen, orientation, and plugin options. iOS section includes `infoPlist` with `ITSAppUsesNonExemptEncryption: false` and `NSUserTrackingUsageDescription` (required by Apple for apps using AdMob). The `react-native-google-mobile-ads` plugin entry holds separate iOS and Android AdMob App IDs and the `userTrackingUsageDescription` string used to trigger the App Tracking Transparency prompt. |
 | `tsconfig.json` | TypeScript compiler settings — path aliases (`@/` → `client/`), strict mode, target ES version. |
 | `babel.config.js` | Babel transpilation config for React Native / Expo, enabling module alias resolution. |
 | `eslint.config.js` | ESLint rules for code quality across the whole repo. |
@@ -75,7 +76,7 @@ A plain-English guide to every file in this project.
 
 | File | What it does |
 |------|-------------|
-| `client/hooks/useGameState.ts` | The central gameplay hook. Loads the level, manages `GameState`, runs the countdown timer for timed tiles, handles tile-press logic (animation sequencing, life deduction on blocked moves, portal highlights), undo, restart, hint, booster activation (drill / hammer / bomb / +1 life), haptic and sound feedback, and returns everything the GameScreen needs to render. |
+| `client/hooks/useGameState.ts` | The central gameplay hook. Loads the level, manages `GameState`, runs the countdown timer for timed tiles, handles tile-press logic (animation sequencing, life deduction on blocked moves, portal highlights), undo, restart, hint, booster activation (drill / hammer / bomb / +1 life), haptic and sound feedback, and returns everything the GameScreen needs to render. The lives-lost counter uses a functional state updater (`prev => prev + 1`) to avoid stale-closure bugs under rapid taps. |
 | `client/hooks/useProgress.ts` | Reads and writes `PlayerProgress` via `storage/progress`. Exposes reactive helpers: `isLevelUnlocked`, `isLevelCompleted`, `getStars`, `completeLevelWithReward`, `updateSettings`, `resetProgress`, `addCoins`, and `refresh`. |
 | `client/hooks/useInventory.ts` | Manages the player's booster inventory and coin count in React state, synced to `storage/inventory` and `storage/progress`. Provides `buyBooster`, `useBooster`, `canAfford`, and `refresh`. |
 | `client/hooks/useTheme.ts` | Returns the active theme colour object based on the current colour scheme. |
@@ -140,7 +141,7 @@ A plain-English guide to every file in this project.
 |------|-------------|
 | `client/utils/sound.ts` | Loads four audio files (tile-move, win, lose, game-start) using `expo-audio` and exposes `playTileMoveSound`, `playWinSound`, `playLoseSound`, and `playGameStartSound`. Uses a small pool of players for tile-move to avoid audio stuttering on rapid taps. |
 | `client/utils/ads.tsx` | Web/stub ad implementation. All functions are no-ops or stubs that immediately grant the reward — used in development and on web where real ads are not available. |
-| `client/utils/ads.native.tsx` | Native ad implementation wired to a real ad SDK for iOS/Android production builds. |
+| `client/utils/ads.native.tsx` | Native ad implementation wired to `react-native-google-mobile-ads` for iOS/Android production builds. Uses `Platform.OS` to select the correct platform-specific ad unit IDs at runtime (separate banner and rewarded IDs for iOS vs Android). In `__DEV__` mode, Google's official test unit IDs are used instead. Handles AdMob initialisation, banner rendering with error isolation, and rewarded ad loading/showing with full listener cleanup. |
 
 ---
 
