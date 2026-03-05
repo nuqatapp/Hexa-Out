@@ -46,7 +46,6 @@ export default function SettingsScreen() {
   const completedCount = progress?.completedLevelIds.length || 0;
   const totalLevels = getTotalLevelCount();
   const currentLevel = Math.min(completedCount + 1, totalLevels);
-  const hintsUsed = progress?.hintsUsed || 0;
 
   if (!progress) {
     return (
@@ -120,11 +119,6 @@ export default function SettingsScreen() {
               <ThemedText style={styles.statValue}>
                 {completedCount}
               </ThemedText>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.statRow}>
-              <ThemedText style={styles.statLabel}>Hints Used</ThemedText>
-              <ThemedText style={styles.statValue}>{hintsUsed}</ThemedText>
             </View>
           </GlassCard>
         </View>
