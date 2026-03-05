@@ -367,6 +367,34 @@ export function getNeighborTileIds(state: GameState, tileId: string): string[] {
   return ids;
 }
 
+export function getHalfTilesBFS(state: GameState, startTileId: string): string[] {
+  const nonLocked = state.tiles.filter(t => !t.isLocked);
+  const halfCount = Math.ceil(nonLocked.length / 2);
+  const visited = new Set<string>();
+  const queue: string[] = [startTileId];
+  visited.add(startTileId);
+
+  while (queue.length > 0 && visited.size < halfCount) {
+    const current = queue.shift()!;
+    for (const dir of DIRECTIONS) {
+      const tile = state.tilesById.get(current);
+      if (!tile) continue;
+      const key = hexKey(tile.q + dir.q, tile.r + dir.r);
+      const nId = state.coordToId.get(key);
+      if (nId !== undefined && !visited.has(nId)) {
+        const neighbor = state.tilesById.get(nId);
+        if (neighbor && !neighbor.isLocked) {
+          visited.add(nId);
+          queue.push(nId);
+          if (visited.size >= halfCount) break;
+        }
+      }
+    }
+  }
+
+  return Array.from(visited);
+}
+
 export function stateHash(state: GameState): string {
   const tileStates = state.tiles
     .filter((t) => !t.isLocked)

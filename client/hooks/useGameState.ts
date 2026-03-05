@@ -11,6 +11,7 @@ import {
   getMoveFailReason,
   forceRemoveTiles,
   getNeighborTileIds,
+  getHalfTilesBFS,
 } from "@/game/rules";
 import { getLevelById } from "@/game/levels";
 import * as Haptics from "expo-haptics";
@@ -322,14 +323,23 @@ export function useGameState({
 
     let tilesToRemove: string[] = [];
 
-    if (activeBooster === "drill" || activeBooster === "hammer") {
-      tilesToRemove = [tileId];
-    } else if (activeBooster === "bomb") {
+    if (activeBooster === "hammer") {
       const neighborIds = getNeighborTileIds(gameState, tileId);
-      tilesToRemove = [tileId, ...neighborIds.filter(id => {
+      const removable = neighborIds.filter(id => {
         const t = gameState.tilesById.get(id);
         return t && !t.isLocked;
-      })];
+      });
+      tilesToRemove = [tileId, ...removable.slice(0, 2)];
+    } else if (activeBooster === "drill") {
+      tilesToRemove = [tileId];
+      const neighborIds = getNeighborTileIds(gameState, tileId);
+      const lockedNeighbors = neighborIds.filter(id => {
+        const t = gameState.tilesById.get(id);
+        return t && t.isLocked;
+      });
+      tilesToRemove.push(...lockedNeighbors.slice(0, 1));
+    } else if (activeBooster === "bomb") {
+      tilesToRemove = getHalfTilesBFS(gameState, tileId);
     }
 
     if (tilesToRemove.length === 0) return false;
