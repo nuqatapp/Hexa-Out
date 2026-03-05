@@ -2,7 +2,9 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
 type Player = ReturnType<typeof createAudioPlayer>;
 
-let tileMovePlayer: Player | null = null;
+const TILE_POOL_SIZE = 4;
+let tileMovePool: Player[] = [];
+let tilePoolIndex = 0;
 let winPlayer: Player | null = null;
 let losePlayer: Player | null = null;
 let soundsLoaded = false;
@@ -18,29 +20,37 @@ export async function loadSounds() {
       playsInSilentMode: true,
       interruptionMode: 'mixWithOthers',
     });
-    tileMovePlayer = createAudioPlayer(tileMoveSrc);
+    for (let i = 0; i < TILE_POOL_SIZE; i++) {
+      tileMovePool.push(createAudioPlayer(tileMoveSrc));
+    }
     winPlayer = createAudioPlayer(winSrc);
     losePlayer = createAudioPlayer(loseSrc);
     soundsLoaded = true;
   } catch (_) {}
 }
 
-function playSound(player: Player | null) {
-  if (!soundsLoaded || !player) return;
+export function playTileMoveSound() {
+  if (!soundsLoaded || tileMovePool.length === 0) return;
   try {
+    const player = tileMovePool[tilePoolIndex];
+    tilePoolIndex = (tilePoolIndex + 1) % tileMovePool.length;
     player.seekTo(0);
     player.play();
   } catch (_) {}
 }
 
-export function playTileMoveSound() {
-  playSound(tileMovePlayer);
-}
-
 export function playWinSound() {
-  playSound(winPlayer);
+  if (!soundsLoaded || !winPlayer) return;
+  try {
+    winPlayer.seekTo(0);
+    winPlayer.play();
+  } catch (_) {}
 }
 
 export function playLoseSound() {
-  playSound(losePlayer);
+  if (!soundsLoaded || !losePlayer) return;
+  try {
+    losePlayer.seekTo(0);
+    losePlayer.play();
+  } catch (_) {}
 }
