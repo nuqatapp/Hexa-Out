@@ -108,12 +108,9 @@ export function HexBoard({
     }
   }, [rotationStep, gameState.levelId]);
 
-  const boardRotationStyle = useAnimatedStyle(() => {
-    'worklet';
-    return {
-      transform: [{ rotate: `${rotationDeg.value}deg` }],
-    };
-  });
+  const boardRotationStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: rotationDeg.value + 'deg' }],
+  }));
 
   const animatingTileIds = new Set([exitingTileId, crackingTileId, bumpingTileId].filter(Boolean));
 

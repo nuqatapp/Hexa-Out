@@ -162,9 +162,13 @@ export function TileView({
     }
   }, [isExiting, isCracking, isBumping, tile.direction, translateX, translateY, opacity, scale, crackOpacity, boardScale]);
 
+  const flashTier = isTimed && !isLocked && tile.timerSeconds != null && tile.timerSeconds > 0
+    ? (tile.timerSeconds <= 5 ? 3 : tile.timerSeconds <= 15 ? 2 : 1)
+    : 0;
+
   useEffect(() => {
-    if (isTimed && !isLocked && tile.timerSeconds != null && tile.timerSeconds > 0) {
-      const speed = tile.timerSeconds <= 5 ? 300 : tile.timerSeconds <= 15 ? 500 : 800;
+    if (flashTier > 0) {
+      const speed = flashTier === 3 ? 300 : flashTier === 2 ? 500 : 800;
       flashOpacity.value = withRepeat(
         withSequence(
           withTiming(0.4, { duration: speed, easing: Easing.inOut(Easing.ease) }),
@@ -173,10 +177,10 @@ export function TileView({
         -1,
         false
       );
-    } else if (isTimed && (isLocked || (tile.timerSeconds != null && tile.timerSeconds <= 0))) {
+    } else if (isTimed) {
       flashOpacity.value = withTiming(1, { duration: 200 });
     }
-  }, [isTimed, isLocked, tile.timerSeconds, flashOpacity]);
+  }, [flashTier]);
 
   useEffect(() => {
     if (isHinted) {
