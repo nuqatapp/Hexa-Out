@@ -47,7 +47,10 @@
           "androidAppId": "ca-app-pub-4872368743040147~1554287337",
           "userTrackingUsageDescription": "This identifier will be used to deliver ads to you."
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-audio",
+      "expo-font"
     ],
     "experiments": {
       "reactCompiler": true
