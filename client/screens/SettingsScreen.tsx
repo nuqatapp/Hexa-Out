@@ -1,5 +1,5 @@
-import React, { useCallback } from "react";
-import { View, StyleSheet, Switch, Alert, Pressable, Linking } from "react-native";
+import React, { useCallback, useState } from "react";
+import { View, StyleSheet, Switch, Pressable, Linking, Modal } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useFocusEffect } from "@react-navigation/native";
@@ -15,6 +15,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const { progress, updateSettings, resetProgress, refresh } = useProgress();
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -34,20 +35,12 @@ export default function SettingsScreen() {
   };
 
   const handleResetProgress = () => {
-    Alert.alert(
-      "Reset Progress",
-      "This will delete all your saved progress and start from the beginning. Are you sure?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Reset",
-          style: "destructive",
-          onPress: async () => {
-            await resetProgress();
-          },
-        },
-      ]
-    );
+    setShowResetConfirm(true);
+  };
+
+  const confirmReset = async () => {
+    setShowResetConfirm(false);
+    await resetProgress();
   };
 
   const completedCount = progress?.completedLevelIds.length || 0;
@@ -163,6 +156,35 @@ export default function SettingsScreen() {
           </ThemedText>
         </View>
       </View>
+      <Modal
+        visible={showResetConfirm}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowResetConfirm(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <ThemedText style={styles.modalTitle}>Reset Progress</ThemedText>
+            <ThemedText style={styles.modalMessage}>
+              This will delete all your saved progress and start from the beginning. Are you sure?
+            </ThemedText>
+            <View style={styles.modalButtons}>
+              <Pressable
+                style={[styles.modalButton, styles.modalCancel]}
+                onPress={() => setShowResetConfirm(false)}
+              >
+                <ThemedText style={styles.modalCancelText}>Cancel</ThemedText>
+              </Pressable>
+              <Pressable
+                style={[styles.modalButton, styles.modalConfirm]}
+                onPress={confirmReset}
+              >
+                <ThemedText style={styles.modalConfirmText}>Reset</ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
