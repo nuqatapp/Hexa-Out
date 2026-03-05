@@ -21,7 +21,7 @@ import { recordHintUsed } from "@/storage/progress";
 import { getNextLevel } from "@/game/levels";
 import { BoosterType } from "@/constants/shop";
 import { HexaBannerAd } from "@/utils/ads";
-import { playWinSound } from "@/utils/sound";
+import { playWinSound, playLoseSound } from "@/utils/sound";
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -90,6 +90,11 @@ export default function GameScreen() {
     soundEnabled: progress?.soundEnabled ?? true,
   });
 
+  useEffect(() => {
+    if (isGameOver && progress?.soundEnabled !== false) {
+      playLoseSound();
+    }
+  }, [isGameOver, progress?.soundEnabled]);
 
   const onHint = useCallback(async () => {
     if ((inventory?.hint ?? 0) <= 0) return;
