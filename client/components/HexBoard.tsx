@@ -81,11 +81,18 @@ export function HexBoard({
 
   const animatingTileIds = new Set([exitingTileId, crackingTileId, bumpingTileId].filter(Boolean));
 
+  const timedTileIds = new Set(
+    gameState.tiles
+      .filter((t) => t.isTimed && !t.isLocked && !animatingTileIds.has(t.id))
+      .map((t) => t.id)
+  );
+
   return (
     <View style={[styles.container, { width: boardSize, height: boardSize }]}>
       <Svg width={boardSize} height={boardSize}>
         {gameState.tiles.map((tile) => {
           if (animatingTileIds.has(tile.id)) return null;
+          if (timedTileIds.has(tile.id)) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, baseHexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
@@ -103,9 +110,31 @@ export function HexBoard({
           );
         })}
       </Svg>
+      {gameState.tiles.map((tile) => {
+        if (!timedTileIds.has(tile.id)) return null;
+        const remaining = activeTimers?.get(tile.id);
+        const tileWithTimer = remaining !== undefined
+          ? { ...tile, timerSeconds: remaining }
+          : tile;
+        return (
+          <TileView
+            key={`timed-${tile.id}`}
+            tile={tileWithTimer}
+            hexSize={baseHexSize}
+            canMove={true}
+            isExiting={false}
+            isHinted={tile.id === hintedTileId}
+            onPress={() => onTilePress(tile.id)}
+            boardScale={scale}
+            boardOffsetX={offsetX}
+            boardOffsetY={offsetY}
+          />
+        );
+      })}
       <View style={styles.tilesLayer}>
         {gameState.tiles.map((tile) => {
           if (animatingTileIds.has(tile.id)) return null;
+          if (timedTileIds.has(tile.id)) return null;
           const { x, y } = axialToPixel(tile.q, tile.r, baseHexSize);
           const screenX = x * scale + offsetX;
           const screenY = y * scale + offsetY;
