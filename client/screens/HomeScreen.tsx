@@ -110,9 +110,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing["2xl"],
     alignItems: "center",
+    justifyContent: "center",
   },
   logoContainer: {
-    marginTop: -60,
     marginBottom: Spacing.md,
     ...Platform.select({
       web: {
@@ -154,9 +154,8 @@ const styles = StyleSheet.create({
     marginVertical: Spacing["3xl"],
   },
   playContainer: {
-    flex: 1,
     alignItems: "center",
-    justifyContent: "center",
+    marginTop: Spacing["2xl"],
   },
   footer: {
     alignItems: "center",
