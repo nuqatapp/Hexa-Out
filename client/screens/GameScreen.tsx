@@ -21,6 +21,7 @@ import { recordHintUsed } from "@/storage/progress";
 import { getNextLevel } from "@/game/levels";
 import { BoosterType } from "@/constants/shop";
 import { HexaBannerAd } from "@/utils/ads";
+import { playWinSound } from "@/utils/sound";
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -52,8 +53,11 @@ export default function GameScreen() {
       setWinMoveCount(moveCount);
       setPendingReward(reward);
       setShowWinModal(true);
+      if (progress?.soundEnabled !== false) {
+        playWinSound();
+      }
     },
-    [levelId, completeLevelWithReward]
+    [levelId, completeLevelWithReward, progress?.soundEnabled]
   );
 
   const {
