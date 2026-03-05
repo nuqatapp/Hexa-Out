@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { G, Path, Circle, Defs, RadialGradient, Stop, Text as SvgText } from "react-native-svg";
 import Animated, {
   useSharedValue,
@@ -332,29 +332,17 @@ export function TileView({
               <Circle cx={0} cy={0} r={tileSize * 0.09} fill="rgba(255,255,255,0.6)" />
             </G>
           )}
-          {isTimed && !isLocked && tile.timerSeconds != null && (
-            <G>
-              <Circle
-                cx={tileSize * 0.45}
-                cy={-tileSize * 0.45}
-                r={tileSize * 0.24}
-                fill={tile.timerSeconds <= 5 ? "#EF4444" : "#991B1B"}
-                stroke="#FFFFFF"
-                strokeWidth={1.5}
-              />
-              <SvgText
-                x={tileSize * 0.45}
-                y={-tileSize * 0.37}
-                fontSize={tileSize * 0.24}
-                fontWeight="bold"
-                fill="#FFFFFF"
-                textAnchor="middle"
-              >
-                {tile.timerSeconds}
-              </SvgText>
-            </G>
-          )}
         </Svg>
+        {isTimed && !isLocked && tile.timerSeconds != null ? (
+          <View style={styles.timerOverlay}>
+            <View style={[
+              styles.timerBadge,
+              { backgroundColor: tile.timerSeconds <= 5 ? "#EF4444" : "#991B1B" },
+            ]}>
+              <Text style={styles.timerText}>{tile.timerSeconds}</Text>
+            </View>
+          </View>
+        ) : null}
       </Pressable>
     </Animated.View>
   );
@@ -370,5 +358,27 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  timerOverlay: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    zIndex: 20,
+  },
+  timerBadge: {
+    minWidth: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  timerText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "800",
+    textAlign: "center",
   },
 });
