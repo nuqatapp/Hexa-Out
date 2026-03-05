@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withSequence,
+  withRepeat,
   Easing,
 } from "react-native-reanimated";
 import { hexagonPath, axialToPixel, directionAngle, DIRECTIONS } from "@/game/hexMath";
@@ -100,6 +101,7 @@ export function TileView({
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
   const crackOpacity = useSharedValue(0);
+  const flashOpacity = useSharedValue(1);
 
   const isIce = tile.hits > 1;
   const isLocked = tile.isLocked;
@@ -161,6 +163,22 @@ export function TileView({
   }, [isExiting, isCracking, isBumping, tile.direction, translateX, translateY, opacity, scale, crackOpacity, boardScale]);
 
   useEffect(() => {
+    if (isTimed && !isLocked && tile.timerSeconds != null && tile.timerSeconds > 0) {
+      const speed = tile.timerSeconds <= 5 ? 300 : tile.timerSeconds <= 15 ? 500 : 800;
+      flashOpacity.value = withRepeat(
+        withSequence(
+          withTiming(0.4, { duration: speed, easing: Easing.inOut(Easing.ease) }),
+          withTiming(1, { duration: speed, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        false
+      );
+    } else if (isTimed && (isLocked || (tile.timerSeconds != null && tile.timerSeconds <= 0))) {
+      flashOpacity.value = withTiming(1, { duration: 200 });
+    }
+  }, [isTimed, isLocked, tile.timerSeconds, flashOpacity]);
+
+  useEffect(() => {
     if (isHinted) {
       scale.value = withSequence(
         withTiming(1.1, { duration: 200 }),
@@ -177,7 +195,7 @@ export function TileView({
       { translateY: translateY.value },
       { scale: scale.value },
     ],
-    opacity: opacity.value,
+    opacity: opacity.value * flashOpacity.value,
   }));
 
   const scaledHexSize = hexSize * boardScale;
