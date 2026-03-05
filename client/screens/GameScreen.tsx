@@ -19,7 +19,7 @@ import { Spacing } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { recordHintUsed } from "@/storage/progress";
 import { getNextLevel } from "@/game/levels";
-import { BoosterType } from "@/constants/shop";
+import { BoosterType, BoosterInventory } from "@/constants/shop";
 import { HexaBannerAd } from "@/utils/ads";
 import { playWinSound, playLoseSound } from "@/utils/sound";
 
@@ -80,6 +80,10 @@ export default function GameScreen() {
     bumpingTileId,
     errorFlash,
     highlightedPortalIds,
+    activeBooster,
+    setActiveBooster,
+    applyBoosterToTile,
+    addLife,
   } = useGameState({
     levelId,
     onWin: (moveCount: number) => {
@@ -95,6 +99,37 @@ export default function GameScreen() {
       playLoseSound();
     }
   }, [isGameOver, progress?.soundEnabled]);
+
+  const handleTilePressOrBooster = useCallback(async (tileId: string) => {
+    if (activeBooster) {
+      const success = applyBoosterToTile(tileId);
+      if (success) {
+        await useBooster(activeBooster);
+        await refreshInventory();
+      }
+    } else {
+      handleTilePress(tileId);
+    }
+  }, [activeBooster, applyBoosterToTile, handleTilePress, useBooster, refreshInventory]);
+
+  const handleActivateBooster = useCallback(async (type: "drill" | "hammer" | "bomb") => {
+    const count = inventory?.[type] ?? 0;
+    if (count <= 0) return;
+    if (activeBooster === type) {
+      setActiveBooster(null);
+      return;
+    }
+    setActiveBooster(type);
+  }, [inventory, activeBooster, setActiveBooster]);
+
+  const handleUseLifeBooster = useCallback(async () => {
+    if ((inventory?.plus1 ?? 0) <= 0) return;
+    const used = await useBooster("plus1");
+    if (used) {
+      addLife();
+      await refreshInventory();
+    }
+  }, [inventory, useBooster, addLife, refreshInventory]);
 
   const onHint = useCallback(async () => {
     if ((inventory?.hint ?? 0) <= 0) return;
@@ -201,7 +236,7 @@ export default function GameScreen() {
           </View>
           <HexBoard
             gameState={gameState}
-            onTilePress={handleTilePress}
+            onTilePress={handleTilePressOrBooster}
             exitingTileId={exitingTileId}
             crackingTileId={crackingTileId}
             hintedTileId={hintedTileId}
@@ -250,6 +285,9 @@ export default function GameScreen() {
           onShopOpen={handleOpenShop}
           bottomInset={0}
           inventory={inventory}
+          activeBooster={activeBooster}
+          onActivateBooster={handleActivateBooster}
+          onUseLife={handleUseLifeBooster}
         />
       </View>
 

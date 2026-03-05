@@ -107,6 +107,14 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - Shop constants defined in `client/constants/shop.ts`
   - Inventory storage in `client/storage/inventory.ts`
   - useInventory hook manages state and persistence
+- **Booster Activation System**: Purchased boosters appear as toolbar buttons during gameplay
+  - +1 Life: Instantly adds 1 life (max 5), consumed immediately on tap
+  - Drill: Enter target mode → tap any non-locked tile → force-remove it (ignores path blocks)
+  - Hammer: Same as drill — smash 1 selected tile regardless of path
+  - Bomb: Enter target mode → tap a tile → remove it plus all non-locked neighbors
+  - Active booster shows "Tap a tile to use [booster]" banner with Cancel option
+  - Booster buttons show count badges and highlight when active
+  - `forceRemoveTiles()` and `getNeighborTileIds()` in rules.ts handle removal logic
 
 ### Game Rendering
 - **Board Cells**: Semi-transparent cyan hexagons with subtle glow, rendered as SVG Path elements

@@ -323,6 +323,50 @@ export function isStuck(state: GameState): boolean {
   return true;
 }
 
+export function forceRemoveTiles(state: GameState, tileIds: string[]): GameState {
+  const removeSet = new Set(tileIds);
+  const snapshot = createSnapshot(state);
+  const history = [...state.history, snapshot];
+  if (history.length > MAX_HISTORY) history.shift();
+
+  const newTiles = state.tiles.filter(t => !removeSet.has(t.id));
+  const newTilesById = buildTilesById(newTiles);
+  const newCoordToId = buildCoordToId(newTiles);
+  const newAdjacency = buildAdjacency(newTiles, newCoordToId);
+  const isWon = checkWinCondition(newTiles);
+
+  const newActiveTimers = new Map(state.activeTimers);
+  for (const id of tileIds) {
+    newActiveTimers.delete(id);
+  }
+
+  return {
+    ...state,
+    tiles: newTiles,
+    tilesById: newTilesById,
+    coordToId: newCoordToId,
+    adjacency: newAdjacency,
+    history,
+    moveCount: state.moveCount,
+    isWon,
+    activeTimers: newActiveTimers,
+  };
+}
+
+export function getNeighborTileIds(state: GameState, tileId: string): string[] {
+  const tile = state.tilesById.get(tileId);
+  if (!tile) return [];
+  const ids: string[] = [];
+  for (const dir of DIRECTIONS) {
+    const key = hexKey(tile.q + dir.q, tile.r + dir.r);
+    const nId = state.coordToId.get(key);
+    if (nId !== undefined) {
+      ids.push(nId);
+    }
+  }
+  return ids;
+}
+
 export function stateHash(state: GameState): string {
   const tileStates = state.tiles
     .filter((t) => !t.isLocked)

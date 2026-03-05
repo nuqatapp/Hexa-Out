@@ -9,6 +9,8 @@ import {
   getRemainingCount,
   expireTimedTile,
   getMoveFailReason,
+  forceRemoveTiles,
+  getNeighborTileIds,
 } from "@/game/rules";
 import { getLevelById } from "@/game/levels";
 import * as Haptics from "expo-haptics";
@@ -29,7 +31,11 @@ interface UseGameStateOptions {
   soundEnabled?: boolean;
 }
 
+import { BoosterType } from "@/constants/shop";
+
 type AnimMode = "none" | "exit" | "crack";
+
+type ActiveBooster = "drill" | "hammer" | "bomb" | null;
 
 interface UseGameStateReturn {
   gameState: GameState | null;
@@ -53,6 +59,10 @@ interface UseGameStateReturn {
   bumpingTileId: string | null;
   errorFlash: string | null;
   highlightedPortalIds: Set<string>;
+  activeBooster: ActiveBooster;
+  setActiveBooster: (b: ActiveBooster) => void;
+  applyBoosterToTile: (tileId: string) => boolean;
+  addLife: () => void;
 }
 
 export function useGameState({
@@ -74,6 +84,7 @@ export function useGameState({
   const [bumpingTileId, setBumpingTileId] = useState<string | null>(null);
   const [errorFlash, setErrorFlash] = useState<string | null>(null);
   const [highlightedPortalIds, setHighlightedPortalIds] = useState<Set<string>>(new Set());
+  const [activeBooster, setActiveBooster] = useState<ActiveBooster>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const bumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,6 +106,7 @@ export function useGameState({
       setBumpingTileId(null);
       setErrorFlash(null);
       setHighlightedPortalIds(new Set());
+      setActiveBooster(null);
     }
   }, [levelId]);
 
@@ -287,6 +299,7 @@ export function useGameState({
     setBumpingTileId(null);
     setErrorFlash(null);
     setHighlightedPortalIds(new Set());
+    setActiveBooster(null);
   }, [level]);
 
   const handleHint = useCallback((): string | null => {
@@ -294,6 +307,50 @@ export function useGameState({
     const validMoves = getValidMoves(gameState);
     return validMoves.length > 0 ? validMoves[0] : null;
   }, [gameState]);
+
+  const applyBoosterToTile = useCallback((tileId: string): boolean => {
+    if (!gameState || !activeBooster || isAnimating || isGameOver) return false;
+    const tile = gameState.tilesById.get(tileId);
+    if (!tile) return false;
+
+    if (hapticEnabled) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    }
+    if (soundEnabled) {
+      playTileMoveSound();
+    }
+
+    let tilesToRemove: string[] = [];
+
+    if (activeBooster === "drill" || activeBooster === "hammer") {
+      tilesToRemove = [tileId];
+    } else if (activeBooster === "bomb") {
+      const neighborIds = getNeighborTileIds(gameState, tileId);
+      tilesToRemove = [tileId, ...neighborIds.filter(id => {
+        const t = gameState.tilesById.get(id);
+        return t && !t.isLocked;
+      })];
+    }
+
+    if (tilesToRemove.length === 0) return false;
+
+    const newState = forceRemoveTiles(gameState, tilesToRemove);
+    setGameState(newState);
+    setActiveBooster(null);
+
+    if (newState.isWon) {
+      if (hapticEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      onWin?.(newState.moveCount);
+    }
+
+    return true;
+  }, [gameState, activeBooster, isAnimating, isGameOver, hapticEnabled, soundEnabled, onWin]);
+
+  const addLife = useCallback(() => {
+    setLives(prev => Math.min(prev + 1, MAX_LIVES));
+  }, []);
 
   const canUndo = gameState ? gameState.history.length > 0 : false;
   
@@ -331,5 +388,9 @@ export function useGameState({
     bumpingTileId,
     errorFlash,
     highlightedPortalIds,
+    activeBooster,
+    setActiveBooster,
+    applyBoosterToTile,
+    addLife,
   };
 }
