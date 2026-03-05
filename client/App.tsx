@@ -21,6 +21,7 @@ import { queryClient } from "@/lib/query-client";
 import RootStackNavigator from "@/navigation/RootStackNavigator";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { initializeAds } from "@/utils/ads";
+import { loadSounds } from "@/utils/sound";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -42,6 +43,7 @@ export default function App() {
   useEffect(() => {
     onLayoutRootView();
     initializeAds();
+    loadSounds();
   }, [onLayoutRootView]);
 
   if (!fontsLoaded && !fontError) {

@@ -83,6 +83,7 @@ export default function GameScreen() {
       handleWin(moveCount, livesLostThisLevel, optimalMoves);
     },
     hapticEnabled: progress?.hapticEnabled ?? true,
+    soundEnabled: progress?.soundEnabled ?? true,
   });
 
 

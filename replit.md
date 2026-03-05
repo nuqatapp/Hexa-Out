@@ -159,6 +159,7 @@ shared/           # Shared types and schema (Drizzle)
 ### UI & Graphics
 - **react-native-svg**: Hexagon rendering and game board graphics
 - **expo-haptics**: Tactile feedback for game interactions
+- **expo-audio**: Sound effects for tile movements
 - **expo-blur**: Glass effect support
 - **@expo/vector-icons**: Feather icons throughout the app
 

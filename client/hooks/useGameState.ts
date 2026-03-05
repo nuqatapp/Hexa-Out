@@ -12,6 +12,7 @@ import {
 } from "@/game/rules";
 import { getLevelById } from "@/game/levels";
 import * as Haptics from "expo-haptics";
+import { playTileMoveSound } from "@/utils/sound";
 
 const START_LIVES = 3;
 const MAX_LIVES = 5;
@@ -25,6 +26,7 @@ interface UseGameStateOptions {
   levelId: string;
   onWin?: (moveCount: number) => void;
   hapticEnabled?: boolean;
+  soundEnabled?: boolean;
 }
 
 type AnimMode = "none" | "exit" | "crack";
@@ -57,6 +59,7 @@ export function useGameState({
   levelId,
   onWin,
   hapticEnabled = true,
+  soundEnabled = true,
 }: UseGameStateOptions): UseGameStateReturn {
   const [level, setLevel] = useState<LevelData | null>(null);
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -213,6 +216,10 @@ export function useGameState({
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
 
+      if (soundEnabled) {
+        playTileMoveSound();
+      }
+
       if (tile.hits > 1) {
         setIsAnimating(true);
         setAnimMode("crack");
@@ -252,7 +259,7 @@ export function useGameState({
         }, EXIT_DURATION);
       }
     },
-    [gameState, animMode, isGameOver, hapticEnabled, onWin, lives, livesLostThisLevel, bumpingTileId, showBump, showError, highlightPortalGroup]
+    [gameState, animMode, isGameOver, hapticEnabled, soundEnabled, onWin, lives, livesLostThisLevel, bumpingTileId, showBump, showError, highlightPortalGroup]
   );
 
   const handleUndo = useCallback(() => {
