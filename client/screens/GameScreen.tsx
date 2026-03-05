@@ -21,7 +21,7 @@ import { recordHintUsed } from "@/storage/progress";
 import { getNextLevel } from "@/game/levels";
 import { BoosterType, BoosterInventory } from "@/constants/shop";
 import { HexaBannerAd } from "@/utils/ads";
-import { playWinSound, playLoseSound, playGameStartSound } from "@/utils/sound";
+import { playWinSound, playLoseSound } from "@/utils/sound";
 
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -93,12 +93,6 @@ export default function GameScreen() {
     hapticEnabled: progress?.hapticEnabled ?? true,
     soundEnabled: progress?.soundEnabled ?? true,
   });
-
-  useEffect(() => {
-    if (level && progress?.soundEnabled !== false) {
-      playGameStartSound();
-    }
-  }, [levelId]);
 
   useEffect(() => {
     if (isGameOver && progress?.soundEnabled !== false) {
