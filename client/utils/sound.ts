@@ -26,6 +26,22 @@ export async function loadSounds() {
     winPlayer = createAudioPlayer(winSrc);
     losePlayer = createAudioPlayer(loseSrc);
     soundsLoaded = true;
+
+    setTimeout(() => {
+      try {
+        for (const p of tileMovePool) {
+          p.volume = 0;
+          p.play();
+        }
+        if (winPlayer) { winPlayer.volume = 0; winPlayer.play(); }
+        if (losePlayer) { losePlayer.volume = 0; losePlayer.play(); }
+        setTimeout(() => {
+          for (const p of tileMovePool) { p.volume = 1; }
+          if (winPlayer) winPlayer.volume = 1;
+          if (losePlayer) losePlayer.volume = 1;
+        }, 300);
+      } catch (_) {}
+    }, 500);
   } catch (_) {}
 }
 
