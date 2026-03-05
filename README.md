@@ -1,4 +1,36 @@
-# Hexa Out
+<p align="center">
+  <img src="assets/images/logo.png" width="120" alt="Hexa Out logo" />
+</p>
+
+<h1 align="center">Hexa Out</h1>
+
+<p align="center">A mobile hex-grid puzzle game built with React Native and Expo.</p>
+
+---
+
+## Screenshots
+
+> No gameplay screenshots are in the repo yet. Run the app, take a few screenshots (Home screen, a mid-game board, and the Win modal work well), save them to `assets/screenshots/`, and replace the placeholder below.
+
+```
+assets/screenshots/home.png
+assets/screenshots/gameplay.png
+assets/screenshots/win.png
+```
+
+<!--
+Once the files exist, swap the block above for something like:
+
+<p align="center">
+  <img src="assets/screenshots/home.png" width="28%" />
+  &nbsp;
+  <img src="assets/screenshots/gameplay.png" width="28%" />
+  &nbsp;
+  <img src="assets/screenshots/win.png" width="28%" />
+</p>
+-->
+
+---
 
 A mobile hex-grid puzzle game built with React Native and Expo. Slide tiles off the board, one at a time, by tapping them in the direction they face. Clear every non-locked tile to win.
 
