@@ -55,6 +55,14 @@ export default function SettingsScreen() {
   const currentLevel = Math.min(completedCount + 1, totalLevels);
   const hintsUsed = progress?.hintsUsed || 0;
 
+  if (!progress) {
+    return (
+      <View style={styles.container}>
+        <StarfieldBackground />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <StarfieldBackground />
