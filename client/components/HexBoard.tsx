@@ -40,6 +40,10 @@ export function HexBoard({
   const boardSize = Math.min(screenWidth - 16, screenHeight * 0.65);
   const baseHexSize = GameSizes.hexSize;
 
+  // ─── LAYOUT COMPUTATION ────────────────────────────────────────────────────
+  // On each new level, compute scale + offset to centre-fit all tiles.
+  // Cached so the board doesn't jump when tiles are removed mid-level.
+
   const initialLayoutRef = useRef<{ scale: number; offsetX: number; offsetY: number; hexSize: number } | null>(null);
   const levelIdRef = useRef<string | null>(null);
 
@@ -87,6 +91,9 @@ export function HexBoard({
     return layout;
   }, [gameState.levelId, gameState.tiles.length === 0, baseHexSize, boardSize]);
 
+  // ─── BOARD ROTATION ────────────────────────────────────────────────────────
+  // Rotates the entire board 60° for every 5 moves to add visual variety.
+
   const rotationDeg = useSharedValue(0);
   const prevRotationStep = useRef(0);
   const prevLevelId = useRef(gameState.levelId);
@@ -111,6 +118,10 @@ export function HexBoard({
   const boardRotationStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: rotationDeg.value + 'deg' }],
   }));
+
+  // ─── RENDER ────────────────────────────────────────────────────────────────
+  // Layer order: SVG static tiles → absolute TileView animated tiles →
+  // invisible Pressable hitboxes → special-state TileViews on top.
 
   const animatingTileIds = new Set([exitingTileId, crackingTileId, bumpingTileId].filter(Boolean));
 

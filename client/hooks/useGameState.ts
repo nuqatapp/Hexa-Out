@@ -1,3 +1,5 @@
+// ─── IMPORTS ─────────────────────────────────────────────────────────────────
+
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { GameState, LevelData } from "@/game/types";
 import {
@@ -17,6 +19,8 @@ import { getLevelById } from "@/game/levels";
 import * as Haptics from "expo-haptics";
 import { playTileMoveSound } from "@/utils/sound";
 
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+
 const START_LIVES = 3;
 const MAX_LIVES = 5;
 const EXIT_DURATION = 300;
@@ -24,6 +28,8 @@ const CRACK_DURATION = 400;
 const TIMER_INTERVAL = 1000;
 const BUMP_DURATION = 320;
 const ERROR_FLASH_DURATION = 1200;
+
+// ─── TYPES ───────────────────────────────────────────────────────────────────
 
 interface UseGameStateOptions {
   levelId: string;
@@ -66,6 +72,8 @@ interface UseGameStateReturn {
   addLife: () => void;
 }
 
+// ─── HOOK STATE ──────────────────────────────────────────────────────────────
+
 export function useGameState({
   levelId,
   onWin,
@@ -91,6 +99,9 @@ export function useGameState({
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const portalHighlightRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // ─── LEVEL LOADING EFFECT ────────────────────────────────────────────────
+  // Runs whenever levelId changes: generates the level, resets all state.
+
   useEffect(() => {
     const levelData = getLevelById(levelId);
     if (levelData) {
@@ -110,6 +121,9 @@ export function useGameState({
       setActiveBooster(null);
     }
   }, [levelId]);
+
+  // ─── COUNTDOWN TIMER EFFECT ──────────────────────────────────────────────
+  // Decrements active tile timers every second; locks tiles on expiry.
 
   useEffect(() => {
     if (timerRef.current) {
@@ -159,6 +173,9 @@ export function useGameState({
     };
   }, [gameState?.activeTimers.size, gameState?.isWon, isGameOver, hapticEnabled]);
 
+  // ─── FEEDBACK HELPERS ────────────────────────────────────────────────────
+  // Short-lived UI states: bump nudge, error flash, portal group highlight.
+
   const showBump = useCallback((tileId: string) => {
     if (bumpTimerRef.current) clearTimeout(bumpTimerRef.current);
     setBumpingTileId(tileId);
@@ -186,6 +203,10 @@ export function useGameState({
       portalHighlightRef.current = null;
     }, 1500);
   }, []);
+
+  // ─── TILE PRESS HANDLER ───────────────────────────────────────────────────
+  // Validates the move, applies feedback animations, deducts a life on a
+  // blocked tap, and sequences the exit/crack animation before updating state.
 
   const handleTilePress = useCallback(
     (tileId: string) => {
@@ -275,6 +296,8 @@ export function useGameState({
     [gameState, animMode, isGameOver, hapticEnabled, soundEnabled, onWin, lives, livesLostThisLevel, bumpingTileId, showBump, showError, highlightPortalGroup]
   );
 
+  // ─── UNDO / RESTART / HINT ────────────────────────────────────────────────
+
   const handleUndo = useCallback(() => {
     if (!gameState || isAnimating) return;
 
@@ -308,6 +331,10 @@ export function useGameState({
     const validMoves = getValidMoves(gameState);
     return validMoves.length > 0 ? validMoves[0] : null;
   }, [gameState]);
+
+  // ─── BOOSTER APPLICATION ──────────────────────────────────────────────────
+  // Applies drill (remove locked tile), hammer (tile + 2 neighbours),
+  // or bomb (BFS half of all tiles) when a booster is active.
 
   const applyBoosterToTile = useCallback((tileId: string): boolean => {
     if (!gameState || !activeBooster || isAnimating || isGameOver) return false;
@@ -360,9 +387,13 @@ export function useGameState({
     return true;
   }, [gameState, activeBooster, isAnimating, isGameOver, hapticEnabled, soundEnabled, onWin]);
 
+  // ─── LIFE MANAGEMENT ─────────────────────────────────────────────────────
+
   const addLife = useCallback(() => {
     setLives(prev => Math.min(prev + 1, MAX_LIVES));
   }, []);
+
+  // ─── DERIVED STATE & RETURN ───────────────────────────────────────────────
 
   const canUndo = gameState ? gameState.history.length > 0 : false;
   

@@ -3,6 +3,9 @@ import { hexKey, DIRECTIONS } from "./hexMath";
 
 const MAX_HISTORY = 50;
 
+// ─── INDEX BUILDERS ───────────────────────────────────────────────────────────
+// Fast lookup maps rebuilt after every state change.
+
 function buildCoordToId(tiles: Tile[]): Map<string, string> {
   const map = new Map<string, string>();
   for (const tile of tiles) {
@@ -34,6 +37,8 @@ function buildAdjacency(tiles: Tile[], coordToId: Map<string, string>): Map<stri
   }
   return adjacency;
 }
+
+// ─── LEVEL INITIALISATION ────────────────────────────────────────────────────
 
 export function initializeLevel(level: LevelData): GameState {
   const tiles: Tile[] = level.tiles.map((t, i) => ({
@@ -75,9 +80,14 @@ export function initializeLevel(level: LevelData): GameState {
   };
 }
 
+// ─── WIN CONDITION ────────────────────────────────────────────────────────────
+
 function checkWinCondition(tiles: Tile[]): boolean {
   return tiles.filter(t => !t.isLocked).length === 0;
 }
+
+// ─── MOVE VALIDATION ─────────────────────────────────────────────────────────
+// Check whether a tile's path is clear in its facing direction.
 
 function canTileExit(tile: Tile, coordToId: Map<string, string>, ignorePositions?: Set<string>): boolean {
   if (tile.isLocked) return false;
@@ -128,6 +138,9 @@ export function getMoveFailReason(state: GameState, tileId: string): MoveFailRea
   if (!canTileExit(tile, state.coordToId)) return "blocked";
   return null;
 }
+
+// ─── MOVE APPLICATION ─────────────────────────────────────────────────────────
+// Returns a new immutable GameState after a tile move, or null if invalid.
 
 export function applyMove(state: GameState, tileId: string): GameState | null {
   const tile = state.tilesById.get(tileId);
@@ -207,6 +220,9 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
   };
 }
 
+// ─── TIMED TILE EXPIRY ────────────────────────────────────────────────────────
+// Converts a timed tile to a locked tile when its countdown reaches zero.
+
 export function expireTimedTile(state: GameState, tileId: string): GameState {
   const tile = state.tilesById.get(tileId);
   if (!tile) return state;
@@ -229,6 +245,8 @@ export function expireTimedTile(state: GameState, tileId: string): GameState {
     activeTimers: newActiveTimers,
   };
 }
+
+// ─── UNDO & RESET ────────────────────────────────────────────────────────────
 
 export function undoMove(state: GameState): GameState | null {
   if (state.history.length === 0) {
@@ -256,6 +274,8 @@ export function undoMove(state: GameState): GameState | null {
 export function resetLevel(state: GameState, level: LevelData): GameState {
   return initializeLevel(level);
 }
+
+// ─── VALID MOVE ENUMERATION ───────────────────────────────────────────────────
 
 export function getValidMoves(state: GameState): string[] {
   const validIds: string[] = [];
@@ -323,6 +343,9 @@ export function isStuck(state: GameState): boolean {
   return true;
 }
 
+// ─── BOOSTER: FORCE REMOVE ───────────────────────────────────────────────────
+// Used by drill/hammer/bomb boosters to bypass normal move rules.
+
 export function forceRemoveTiles(state: GameState, tileIds: string[]): GameState {
   const removeSet = new Set(tileIds);
   const snapshot = createSnapshot(state);
@@ -352,6 +375,8 @@ export function forceRemoveTiles(state: GameState, tileIds: string[]): GameState
     activeTimers: newActiveTimers,
   };
 }
+
+// ─── NEIGHBOR & BFS HELPERS ───────────────────────────────────────────────────
 
 export function getNeighborTileIds(state: GameState, tileId: string): string[] {
   const tile = state.tilesById.get(tileId);
@@ -394,6 +419,9 @@ export function getHalfTilesBFS(state: GameState, startTileId: string): string[]
 
   return Array.from(visited);
 }
+
+// ─── STATE HASH ───────────────────────────────────────────────────────────────
+// Produces a compact string fingerprint of the board for BFS de-duplication.
 
 export function stateHash(state: GameState): string {
   const tileStates = state.tiles

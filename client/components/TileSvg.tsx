@@ -4,6 +4,8 @@ import { hexagonPath, directionAngle } from "@/game/hexMath";
 import { Tile } from "@/game/types";
 import { TileColors } from "@/constants/theme";
 
+// ─── TYPES ───────────────────────────────────────────────────────────────────
+
 interface TileSvgProps {
   tile: Tile;
   cx: number;
@@ -13,6 +15,8 @@ interface TileSvgProps {
   timerRemaining?: number;
   isPortalHighlighted?: boolean;
 }
+
+// ─── COLOUR HELPER ───────────────────────────────────────────────────────────
 
 function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean, isPortal: boolean, isTimed: boolean) {
   if (isLocked) {
@@ -31,6 +35,9 @@ function getTileColor(tileId: string, direction: number, isIce: boolean, isLocke
   const index = (parseInt(hash, 10) + direction) % TileColors.length;
   return TileColors[index];
 }
+
+// ─── SVG ICON HELPERS ────────────────────────────────────────────────────────
+// Each helper returns an SVG element drawn at (cx, cy) inside the board SVG.
 
 function getArrowIndicator(cx: number, cy: number, size: number, direction: number): React.ReactNode {
   const s = size * 0.65;
@@ -140,6 +147,8 @@ function getTimerBadge(cx: number, cy: number, size: number, remaining: number):
     </G>
   );
 }
+
+// ─── TILE RENDER ─────────────────────────────────────────────────────────────
 
 export function TileSvg({ tile, cx, cy, size, isHinted = false, timerRemaining, isPortalHighlighted = false }: TileSvgProps) {
   const isIce = tile.hits > 1;

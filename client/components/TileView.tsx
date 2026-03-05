@@ -14,6 +14,8 @@ import { Tile } from "@/game/types";
 import { useTheme } from "@/hooks/useTheme";
 import { GameSizes, TileColors } from "@/constants/theme";
 
+// ─── SVG PATH HELPERS ────────────────────────────────────────────────────────
+
 function getArrowPath(size: number): string {
   const s = size * 0.65;
   
@@ -57,6 +59,8 @@ interface TileViewProps {
   boardOffsetY: number;
 }
 
+// ─── COLOUR HELPER ───────────────────────────────────────────────────────────
+
 function getTileColor(tileId: string, direction: number, isIce: boolean, isLocked: boolean, isPortal: boolean, isTimed: boolean) {
   if (isLocked) {
     return { fill: "#4B5563", shadow: "#1F2937" };
@@ -79,6 +83,8 @@ const EXIT_DURATION = 300;
 const CRACK_DURATION = 400;
 
 const BUMP_DURATION = 320;
+
+// ─── ANIMATION EFFECTS ───────────────────────────────────────────────────────
 
 export function TileView({
   tile,
@@ -201,6 +207,8 @@ export function TileView({
     ],
     opacity: opacity.value * flashOpacity.value,
   }));
+
+  // ─── RENDER ──────────────────────────────────────────────────────────────
 
   const scaledHexSize = hexSize * boardScale;
   const tileSize = scaledHexSize * 1.0;

@@ -2,6 +2,8 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
 type Player = ReturnType<typeof createAudioPlayer>;
 
+// ─── STATE & AUDIO SOURCES ───────────────────────────────────────────────────
+
 const TILE_POOL_SIZE = 4;
 let tileMovePool: Player[] = [];
 let tilePoolIndex = 0;
@@ -14,6 +16,8 @@ const tileMoveSrc = require('../../assets/sounds/tile-move.mp3');
 const winSrc = require('../../assets/sounds/win.mp3');
 const loseSrc = require('../../assets/sounds/lose.mp3');
 const gameStartSrc = require('../../assets/sounds/game-start.mp3');
+
+// ─── INITIALISATION ──────────────────────────────────────────────────────────
 
 export async function loadSounds() {
   if (soundsLoaded) return;
@@ -31,6 +35,8 @@ export async function loadSounds() {
     soundsLoaded = true;
   } catch (_) {}
 }
+
+// ─── PLAYBACK FUNCTIONS ───────────────────────────────────────────────────────
 
 export function playTileMoveSound() {
   if (!soundsLoaded || tileMovePool.length === 0) return;

@@ -1,10 +1,15 @@
 import { LevelData, TileData, Direction } from "./types";
 import { hexKey, DIRECTIONS, NEIGHBORS } from "./hexMath";
 
+// ─── SEEDED RNG ───────────────────────────────────────────────────────────────
+
 function seededRandom(seed: number): number {
   const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
 }
+
+// ─── DIFFICULTY PARAMETERS ───────────────────────────────────────────────────
+// Maps a level number to tile count, lock/ice/portal/timer generation rates.
 
 function getDifficultyParams(levelNum: number) {
   const targetCount = Math.min(30 + Math.floor(levelNum / 2), 55);
@@ -24,6 +29,10 @@ function getDifficultyParams(levelNum: number) {
     return { targetCount, lockChance: 0.22, iceChance: 0.30, portalPairs, timedTileCount: 5 };
   }
 }
+
+// ─── SOLVABILITY CHECK (FOR GENERATION) ──────────────────────────────────────
+// Lightweight iterative check used during generation to ensure levels remain
+// solvable after adding locks, portals, and timed tiles.
 
 function canTileExitFromOccupied(tile: TileData, occupied: Set<string>): boolean {
   const direction = tile.direction ?? 0;
@@ -128,6 +137,10 @@ function isSolvable(tiles: TileData[]): boolean {
 
   return removedIndices.size === remaining.length;
 }
+
+// ─── PROCEDURAL LEVEL GENERATOR ──────────────────────────────────────────────
+// Grows a connected hex cluster from a seed, then applies difficulty features
+// (ice tiles, locks, portal pairs, timed tiles) while verifying solvability.
 
 function generateProceduralLevel(levelNum: number): LevelData {
   const params = getDifficultyParams(levelNum);
@@ -288,6 +301,8 @@ function generateProceduralLevel(levelNum: number): LevelData {
   };
 }
 
+// ─── LEVEL CACHE & LOOKUP ────────────────────────────────────────────────────
+
 const levelCache = new Map<string, LevelData>();
 
 export function getLevelById(levelId: string): LevelData | undefined {
@@ -319,6 +334,8 @@ export function getLevelIndex(levelId: string): number {
 export function getTotalLevelCount(): number {
   return 300;
 }
+
+// ─── LEVEL CATALOGUE & METADATA HELPERS ─────────────────────────────────────
 
 export const allLevels: LevelData[] = [];
 for (let i = 1; i <= 300; i++) {

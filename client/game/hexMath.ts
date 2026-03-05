@@ -1,5 +1,8 @@
 import { HexCoord, Direction } from "./types";
 
+// ─── DIRECTION CONSTANTS ─────────────────────────────────────────────────────
+// The six unit steps in axial hex coordinates, ordered 0-5 (E, NE, NW, W, SW, SE).
+
 export const DIRECTIONS: readonly HexCoord[] = [
   { q: 1, r: 0 },
   { q: 1, r: -1 },
@@ -13,6 +16,8 @@ export const NEIGHBORS = DIRECTIONS;
 
 export const DIRECTION_NAMES = ["E", "NE", "NW", "W", "SW", "SE"] as const;
 
+// ─── KEY UTILITIES ───────────────────────────────────────────────────────────
+
 export function hexKey(q: number, r: number): string {
   return `${q},${r}`;
 }
@@ -21,6 +26,8 @@ export function parseHexKey(key: string): HexCoord {
   const [q, r] = key.split(",").map(Number);
   return { q, r };
 }
+
+// ─── NEIGHBOR & DISTANCE FUNCTIONS ───────────────────────────────────────────
 
 export function hexNeighbor(q: number, r: number, dir: Direction): HexCoord {
   const d = DIRECTIONS[dir];
@@ -35,6 +42,8 @@ export function hexDistance(a: HexCoord, b: HexCoord): number {
     2
   );
 }
+
+// ─── PIXEL CONVERSION ────────────────────────────────────────────────────────
 
 export function axialToPixel(
   q: number,
@@ -71,6 +80,8 @@ export function hexRound(q: number, r: number): HexCoord {
 
   return { q: rq, r: rr };
 }
+
+// ─── BOARD & GEOMETRY HELPERS ────────────────────────────────────────────────
 
 export function generateHexBoard(radius: number): Set<string> {
   const cells = new Set<string>();

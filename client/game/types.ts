@@ -1,9 +1,13 @@
+// ─── COORDINATE TYPES ────────────────────────────────────────────────────────
+
 export interface HexCoord {
   q: number;
   r: number;
 }
 
 export type Direction = 0 | 1 | 2 | 3 | 4 | 5;
+
+// ─── TILE TYPES ───────────────────────────────────────────────────────────────
 
 export interface Tile {
   id: string;
@@ -28,6 +32,8 @@ export interface TileData {
   timerSeconds?: number;
 }
 
+// ─── LEVEL TYPES ─────────────────────────────────────────────────────────────
+
 export interface LevelData {
   id: string;
   name: string;
@@ -46,6 +52,8 @@ export interface LevelMetrics {
   avgBranch: number;
   forcedFraction: number;
 }
+
+// ─── GAME STATE TYPES ────────────────────────────────────────────────────────
 
 export interface HistorySnapshot {
   tiles: Tile[];
@@ -71,6 +79,8 @@ export interface MoveResult {
   success: boolean;
   affectedTiles?: string[];
 }
+
+// ─── PLAYER PROGRESS & CONFIG TYPES ─────────────────────────────────────────
 
 export interface PlayerProgress {
   completedLevelIds: string[];

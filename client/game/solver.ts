@@ -1,6 +1,8 @@
 import { GameState, LevelData, LevelMetrics } from "./types";
 import { initializeLevel, applyMove, getValidMoves, stateHash } from "./rules";
 
+// ─── SOLVER TYPES ─────────────────────────────────────────────────────────────
+
 interface SolverResult {
   solvable: boolean;
   shortestPath: string[] | null;
@@ -13,6 +15,10 @@ interface SolverNode {
   state: GameState;
   path: string[];
 }
+
+// ─── BFS SOLVER ───────────────────────────────────────────────────────────────
+// Breadth-first search over all reachable game states to find the shortest
+// solution. Returns early if the board is already solved or is unsolvable.
 
 export function solveLevel(
   level: LevelData,
@@ -89,6 +95,9 @@ export function solveLevel(
   };
 }
 
+// ─── METRICS COMPUTATION ─────────────────────────────────────────────────────
+// Replays the solution path and records branching factor and forced-move rate.
+
 function computeMetrics(
   level: LevelData,
   solutionPath: string[],
@@ -128,6 +137,8 @@ function computeMetrics(
     forcedFraction: Math.round(forcedFraction * 100) / 100,
   };
 }
+
+// ─── PUBLIC API ───────────────────────────────────────────────────────────────
 
 export function getHint(state: GameState, level: LevelData): string | null {
   const tempLevel: LevelData = {

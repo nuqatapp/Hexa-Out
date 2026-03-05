@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { PlayerProgress } from "@/game/types";
 
+// ─── CONSTANTS & DEFAULTS ────────────────────────────────────────────────────
+
 const STORAGE_KEY = "hexa_out_progress";
 
 const defaultProgress: PlayerProgress = {
@@ -12,6 +14,8 @@ const defaultProgress: PlayerProgress = {
   hapticEnabled: true,
   coins: 50,
 };
+
+// ─── VALIDATION ──────────────────────────────────────────────────────────────
 
 function isValidProgress(data: unknown): data is Partial<PlayerProgress> {
   if (typeof data !== "object" || data === null) return false;
@@ -25,6 +29,8 @@ function isValidProgress(data: unknown): data is Partial<PlayerProgress> {
   if ("coins" in d && typeof d.coins !== "number") return false;
   return true;
 }
+
+// ─── LOAD / SAVE ─────────────────────────────────────────────────────────────
 
 export async function loadProgress(): Promise<PlayerProgress> {
   try {
@@ -46,6 +52,8 @@ export async function saveProgress(progress: PlayerProgress): Promise<void> {
     await AsyncStorage.setItem(STORAGE_KEY, json);
   } catch (_) {}
 }
+
+// ─── LEVEL COMPLETION ────────────────────────────────────────────────────────
 
 export async function completeLevelWithReward(
   levelId: string,
@@ -77,6 +85,8 @@ export async function completeLevel(
   return completeLevelWithReward(levelId, moveCount, 0);
 }
 
+// ─── COIN OPERATIONS ─────────────────────────────────────────────────────────
+
 export async function addCoins(amount: number): Promise<PlayerProgress> {
   const progress = await loadProgress();
   progress.coins += amount;
@@ -88,6 +98,8 @@ export async function getCoins(): Promise<number> {
   const progress = await loadProgress();
   return progress.coins;
 }
+
+// ─── SETTINGS, HINTS & RESET ─────────────────────────────────────────────────
 
 export async function recordHintUsed(): Promise<void> {
   const progress = await loadProgress();

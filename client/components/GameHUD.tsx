@@ -27,6 +27,8 @@ interface GameHUDProps {
   onUseLife?: () => void;
 }
 
+// ─── CIRCLE BUTTON COMPONENT ─────────────────────────────────────────────────
+
 interface CircleButtonProps {
   icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
@@ -80,6 +82,8 @@ function CircleButton({ icon, onPress, disabled = false, active = false, color, 
     </Pressable>
   );
 }
+
+// ─── GAME HUD COMPONENT ───────────────────────────────────────────────────────
 
 export function GameHUD({
   canUndo,

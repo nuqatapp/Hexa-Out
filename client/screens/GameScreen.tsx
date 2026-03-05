@@ -24,6 +24,8 @@ import { HexaBannerAd } from "@/utils/ads";
 import { playWinSound, playLoseSound } from "@/utils/sound";
 
 
+// ─── TYPES ───────────────────────────────────────────────────────────────────
+
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, "Game">;
 
@@ -40,6 +42,10 @@ export default function GameScreen() {
   const [winMoveCount, setWinMoveCount] = useState(0);
 
   const { levelId } = route.params;
+
+  // ─── WIN HANDLER ─────────────────────────────────────────────────────────
+  // Calculates coin reward (base + no-life-lost bonus + par bonus),
+  // persists the result, and shows the win modal.
 
   const handleWin = useCallback(
     async (moveCount: number, livesLost: number, optimalMoves: number) => {
@@ -59,6 +65,8 @@ export default function GameScreen() {
     },
     [levelId, completeLevelWithReward, progress?.soundEnabled]
   );
+
+  // ─── GAME STATE HOOK ─────────────────────────────────────────────────────
 
   const {
     gameState,
@@ -94,11 +102,15 @@ export default function GameScreen() {
     soundEnabled: progress?.soundEnabled ?? true,
   });
 
+  // ─── SOUND EFFECTS ───────────────────────────────────────────────────────
+
   useEffect(() => {
     if (isGameOver && progress?.soundEnabled !== false) {
       playLoseSound();
     }
   }, [isGameOver, progress?.soundEnabled]);
+
+  // ─── BOOSTER & TILE PRESS HANDLERS ───────────────────────────────────────
 
   const handleTilePressOrBooster = useCallback(async (tileId: string) => {
     if (activeBooster) {
@@ -144,6 +156,8 @@ export default function GameScreen() {
     }
   }, [handleHint, inventory, useBooster]);
 
+  // ─── NAVIGATION & LEVEL TRANSITIONS ─────────────────────────────────────
+
   const handleNextLevel = useCallback(async () => {
     setShowWinModal(false);
     await refreshProgress();
@@ -177,6 +191,8 @@ export default function GameScreen() {
     setShowShopModal(false);
   }, []);
 
+  // ─── HEADER TITLE ────────────────────────────────────────────────────────
+
   useEffect(() => {
     if (level) {
       navigation.setOptions({
@@ -184,6 +200,8 @@ export default function GameScreen() {
       });
     }
   }, [level, navigation]);
+
+  // ─── RENDER ──────────────────────────────────────────────────────────────
 
   if (!gameState || !level) {
     return (

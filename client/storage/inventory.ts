@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BoosterInventory, DEFAULT_INVENTORY, BoosterType } from "@/constants/shop";
 
+// ─── CONSTANTS & VALIDATION ──────────────────────────────────────────────────
+
 const INVENTORY_KEY = "hexa_out_inventory";
 
 const BOOSTER_KEYS: BoosterType[] = ["hint", "plus1", "drill", "hammer", "bomb"];
@@ -13,6 +15,8 @@ function isValidInventory(data: unknown): data is Partial<BoosterInventory> {
   }
   return true;
 }
+
+// ─── LOAD / SAVE ─────────────────────────────────────────────────────────────
 
 export async function loadInventory(): Promise<BoosterInventory> {
   try {
@@ -33,6 +37,8 @@ export async function saveInventory(inventory: BoosterInventory): Promise<void> 
     await AsyncStorage.setItem(INVENTORY_KEY, JSON.stringify(inventory));
   } catch (_) {}
 }
+
+// ─── BOOSTER OPERATIONS ──────────────────────────────────────────────────────
 
 export async function addBooster(type: BoosterType): Promise<BoosterInventory> {
   const inventory = await loadInventory();
