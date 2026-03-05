@@ -109,7 +109,7 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - useInventory hook manages state and persistence
 - **Booster Activation System**: Purchased boosters appear as toolbar buttons during gameplay
   - +1 Life: Instantly adds 1 life (max 5), consumed immediately on tap
-  - Drill: Enter target mode → tap a tile → removes it + 1 adjacent locked (dark) tile
+  - Drill: Enter target mode → tap a dark/locked tile → removes it + 1 adjacent locked (dark) tile (2 dark tiles total)
   - Hammer: Enter target mode → tap a tile → removes it + 2 adjacent non-locked neighbors
   - Bomb: Enter target mode → tap a tile → removes half of all non-locked tiles (BFS from selected tile)
   - Active booster shows "Tap a tile to use [booster]" banner with Cancel option

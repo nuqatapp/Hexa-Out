@@ -34,7 +34,7 @@ export const BOOSTERS: BoosterInfo[] = [
   {
     id: "drill",
     name: "Drill",
-    description: "Remove tile + 1 dark tile nearby",
+    description: "Tap a dark tile to remove it + 1 more",
     price: BOOSTER_PRICES.drill,
     icon: "target",
   },

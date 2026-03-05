@@ -314,6 +314,8 @@ export function useGameState({
     const tile = gameState.tilesById.get(tileId);
     if (!tile) return false;
 
+    if (activeBooster === "drill" && !tile.isLocked) return false;
+
     if (hapticEnabled) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     }
@@ -335,7 +337,7 @@ export function useGameState({
       const neighborIds = getNeighborTileIds(gameState, tileId);
       const lockedNeighbors = neighborIds.filter(id => {
         const t = gameState.tilesById.get(id);
-        return t && t.isLocked;
+        return t && t.isLocked && id !== tileId;
       });
       tilesToRemove.push(...lockedNeighbors.slice(0, 1));
     } else if (activeBooster === "bomb") {

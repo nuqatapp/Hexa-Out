@@ -119,7 +119,7 @@ export function GameHUD({
       {activeBooster ? (
         <View style={styles.boosterBanner}>
           <ThemedText style={styles.boosterBannerText}>
-            Tap a tile to use {activeBooster}
+            {activeBooster === "drill" ? "Tap a dark tile to drill" : `Tap a tile to use ${activeBooster}`}
           </ThemedText>
           <Pressable onPress={() => onActivateBooster?.(activeBooster)}>
             <ThemedText style={styles.cancelText}>Cancel</ThemedText>
