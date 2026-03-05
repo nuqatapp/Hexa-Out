@@ -146,7 +146,7 @@ export default function SettingsScreen() {
             <ThemedText style={styles.privacyLink}>Privacy Policy</ThemedText>
           </Pressable>
           <ThemedText style={styles.footerText}>
-            Hexa Out v1.2.1
+            Hexa Out v1.3.0
           </ThemedText>
         </View>
       </View>

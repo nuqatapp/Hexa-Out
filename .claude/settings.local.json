@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add app.json package.json client/utils/ads.native.tsx client/hooks/useGameState.ts CODEMAP.md README.md AUDIT_REPORT.md && git status)",
+      "Bash(git commit -m \"$\\(cat <<'EOF'\nFix iOS submission issues and update documentation\n\n- Add NSUserTrackingUsageDescription to ios.infoPlist in app.json\n- Add userTrackingUsageDescription to react-native-google-mobile-ads plugin\n- Set separate iOS and Android AdMob App IDs in app.json\n- Use Platform.OS in ads.native.tsx for platform-specific ad unit IDs\n- Fix setLivesLostThisLevel stale closure \\(functional updater form\\)\n- Rename package.json name from \"my-app\" to \"hexa-out\"\n- Add AUDIT_REPORT.md with full iOS submission audit findings\n- Update CODEMAP.md with app.json, ads.native.tsx, and useGameState entries\n- Add \"Recent Fixes\" and \"Before You Build\" sections to README.md\n\nCo-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>\nEOF\n\\)\")"
+    ]
+  }
+}
