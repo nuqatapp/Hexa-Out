@@ -82,9 +82,17 @@ export function useProgress(): UseProgressReturn {
   );
 
   const resetProgressHandler = useCallback(async () => {
+    setProgress({
+      completedLevelIds: [],
+      currentLevelIndex: 0,
+      bestMovesByLevel: {},
+      hintsUsed: 0,
+      soundEnabled: true,
+      hapticEnabled: true,
+      coins: 50,
+    });
     await resetProgressStorage();
-    await refresh();
-  }, [refresh]);
+  }, []);
 
   const isLevelUnlocked = useCallback(
     (levelId: string): boolean => {
