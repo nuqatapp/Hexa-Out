@@ -114,7 +114,12 @@ The app uses a "Cyberpunk/Sci-Fi Cosmic" theme with:
   - Bomb: Enter target mode → tap a tile → removes half of all non-locked tiles (BFS from selected tile)
   - Active booster shows "Tap a tile to use [booster]" banner with Cancel option
   - Booster buttons show count badges and highlight when active
-  - `forceRemoveTiles()` and `getNeighborTileIds()` in rules.ts handle removal logic
+  - `forceRemoveTiles()`, `getNeighborTileIds()`, and `getHalfTilesBFS()` in rules.ts handle removal logic
+- **Board Rotation**: Every 5 moves the entire board visually rotates 60° clockwise
+  - Purely visual — tile data, arrows, and game logic are unchanged
+  - Animated with 500ms cubic ease-in-out transition
+  - Creates disorientation challenge as familiar directions shift
+  - Touch targets rotate with the board, so taps work correctly
 
 ### Game Rendering
 - **Board Cells**: Semi-transparent cyan hexagons with subtle glow, rendered as SVG Path elements

@@ -243,6 +243,7 @@ export default function GameScreen() {
             activeTimers={activeTimers}
             bumpingTileId={bumpingTileId}
             highlightedPortalIds={highlightedPortalIds}
+            moveCount={gameState.moveCount}
           />
           {errorFlash ? (
             <View style={styles.errorFlashContainer}>

@@ -1,6 +1,12 @@
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { View, StyleSheet, Dimensions, Pressable } from "react-native";
 import Svg from "react-native-svg";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  Easing,
+} from "react-native-reanimated";
 import { GameState, Tile } from "@/game/types";
 import { axialToPixel, hexKey } from "@/game/hexMath";
 import { TileSvg } from "./TileSvg";
@@ -16,6 +22,7 @@ interface HexBoardProps {
   activeTimers?: Map<string, number>;
   bumpingTileId?: string | null;
   highlightedPortalIds?: Set<string>;
+  moveCount?: number;
 }
 
 export function HexBoard({
@@ -27,6 +34,7 @@ export function HexBoard({
   activeTimers,
   bumpingTileId,
   highlightedPortalIds,
+  moveCount = 0,
 }: HexBoardProps) {
   const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
   const boardSize = Math.min(screenWidth - 16, screenHeight * 0.65);
@@ -79,6 +87,23 @@ export function HexBoard({
     return layout;
   }, [gameState.levelId, gameState.tiles.length === 0, baseHexSize, boardSize]);
 
+  const rotationDeg = useSharedValue(0);
+  const rotationStep = Math.floor(moveCount / 5);
+
+  useEffect(() => {
+    const targetDeg = rotationStep * 60;
+    if (rotationDeg.value !== targetDeg) {
+      rotationDeg.value = withTiming(targetDeg, {
+        duration: 500,
+        easing: Easing.inOut(Easing.cubic),
+      });
+    }
+  }, [rotationStep]);
+
+  const boardRotationStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${rotationDeg.value}deg` }],
+  }));
+
   const animatingTileIds = new Set([exitingTileId, crackingTileId, bumpingTileId].filter(Boolean));
 
   const timedTileIds = new Set(
@@ -89,6 +114,7 @@ export function HexBoard({
 
   return (
     <View style={[styles.container, { width: boardSize, height: boardSize }]}>
+    <Animated.View style={[styles.rotatingWrapper, { width: boardSize, height: boardSize }, boardRotationStyle]}>
       <Svg width={boardSize} height={boardSize}>
         {gameState.tiles.map((tile) => {
           if (animatingTileIds.has(tile.id)) return null;
@@ -199,12 +225,16 @@ export function HexBoard({
           onPress={() => onTilePress(bumpingTileId)}
         />
       ) : null}
+    </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    position: "relative",
+  },
+  rotatingWrapper: {
     position: "relative",
   },
   tilesLayer: {
