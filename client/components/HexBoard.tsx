@@ -88,21 +88,32 @@ export function HexBoard({
   }, [gameState.levelId, gameState.tiles.length === 0, baseHexSize, boardSize]);
 
   const rotationDeg = useSharedValue(0);
+  const prevRotationStep = useRef(0);
+  const prevLevelId = useRef(gameState.levelId);
   const rotationStep = Math.floor(moveCount / 5);
 
   useEffect(() => {
-    const targetDeg = rotationStep * 60;
-    if (rotationDeg.value !== targetDeg) {
-      rotationDeg.value = withTiming(targetDeg, {
+    if (prevLevelId.current !== gameState.levelId) {
+      prevLevelId.current = gameState.levelId;
+      prevRotationStep.current = 0;
+      rotationDeg.value = 0;
+      return;
+    }
+    if (rotationStep !== prevRotationStep.current) {
+      prevRotationStep.current = rotationStep;
+      rotationDeg.value = withTiming(rotationStep * 60, {
         duration: 500,
         easing: Easing.inOut(Easing.cubic),
       });
     }
-  }, [rotationStep]);
+  }, [rotationStep, gameState.levelId]);
 
-  const boardRotationStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotationDeg.value}deg` }],
-  }));
+  const boardRotationStyle = useAnimatedStyle(() => {
+    'worklet';
+    return {
+      transform: [{ rotate: `${rotationDeg.value}deg` }],
+    };
+  });
 
   const animatingTileIds = new Set([exitingTileId, crackingTileId, bumpingTileId].filter(Boolean));
 
