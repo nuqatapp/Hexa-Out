@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useCallback } from "react";
 import { View, StyleSheet, Switch, Alert, Pressable, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -22,16 +22,14 @@ export default function SettingsScreen() {
     }, [refresh])
   );
 
-  const [soundEnabled, setSoundEnabled] = useState(progress?.soundEnabled ?? true);
-  const [hapticEnabled, setHapticEnabled] = useState(progress?.hapticEnabled ?? true);
+  const soundEnabled = progress?.soundEnabled ?? true;
+  const hapticEnabled = progress?.hapticEnabled ?? true;
 
   const handleSoundToggle = async (value: boolean) => {
-    setSoundEnabled(value);
     await updateSettings({ soundEnabled: value });
   };
 
   const handleHapticToggle = async (value: boolean) => {
-    setHapticEnabled(value);
     await updateSettings({ hapticEnabled: value });
   };
 
@@ -46,8 +44,6 @@ export default function SettingsScreen() {
           style: "destructive",
           onPress: async () => {
             await resetProgress();
-            setSoundEnabled(true);
-            setHapticEnabled(true);
           },
         },
       ]
