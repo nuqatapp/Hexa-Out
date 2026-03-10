@@ -10,10 +10,10 @@ export interface BoosterInfo {
 
 export const BOOSTER_PRICES: Record<BoosterType, number> = {
   hint: 5,
-  plus1: 20,
-  drill: 60,
-  hammer: 80,
-  bomb: 120,
+  plus1: 10,
+  drill: 25,
+  hammer: 35,
+  bomb: 50,
 };
 
 export const BOOSTERS: BoosterInfo[] = [

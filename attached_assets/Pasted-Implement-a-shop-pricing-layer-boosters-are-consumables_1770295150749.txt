@@ -17,10 +17,10 @@ Persist in AsyncStorage:
 - "boosterInventory"
 
 Pricing
-- +1 life: 20 coins
-- Drill: 60 coins
-- Hammer: 80 coins
-- Bomb: 120 coins
+- +1 life: 10 coins
+- Drill: 25 coins
+- Hammer: 35 coins
+- Bomb: 50 coins
 Implement constants in one file.
 
 Purchase rules
