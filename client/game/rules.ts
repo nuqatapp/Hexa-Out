@@ -432,7 +432,7 @@ export function stateHash(state: GameState): string {
   return tileStates;
 }
 
-export function getRemainingCount(state: GameState): { remaining: number; total: number } {
+export function getRemainingCount(state: GameState, initialTotal?: number): { remaining: number; total: number } {
   const nonLocked = state.tiles.filter(t => !t.isLocked);
-  return { remaining: nonLocked.length, total: nonLocked.length };
+  return { remaining: nonLocked.length, total: initialTotal ?? nonLocked.length };
 }

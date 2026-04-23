@@ -42,8 +42,19 @@ export default function App() {
 
   useEffect(() => {
     onLayoutRootView();
-    initializeAds();
-    loadSounds().then(() => playGameStartSound());
+
+    (async () => {
+      try {
+        await initializeAds();
+      } catch (_) {}
+    })();
+
+    (async () => {
+      try {
+        await loadSounds();
+        playGameStartSound();
+      } catch (_) {}
+    })();
   }, [onLayoutRootView]);
 
   if (!fontsLoaded && !fontError) {
