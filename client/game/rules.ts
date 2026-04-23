@@ -426,7 +426,7 @@ export function getHalfTilesBFS(state: GameState, startTileId: string): string[]
 export function stateHash(state: GameState): string {
   const tileStates = state.tiles
     .filter((t) => !t.isLocked)
-    .map((t) => `${t.q},${t.r},${t.direction}`)
+    .map((t) => `${t.q},${t.r},${t.direction},${t.hits ?? 1}`)
     .sort()
     .join("|");
   return tileStates;
