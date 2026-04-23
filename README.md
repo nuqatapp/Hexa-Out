@@ -185,4 +185,219 @@ Pre-submission checklist for iOS App Store:
 
 ## Version
 
-**1.2.1**
+**1.3.0**
+
+---
+
+## Technical Architecture
+
+### Layer Overview
+
+The codebase is split into four clearly separated layers:
+
+```
+Screens (React)
+    │  tap events / UI state
+    ▼
+useGameState hook (React + Reanimated)
+    │  pure function calls
+    ▼
+Game Engine  (pure TypeScript — no React)
+    ├── hexMath.ts   coordinate math
+    ├── rules.ts     move logic, state transitions
+    └── levels.ts    procedural generation, level lookup
+```
+
+No layer may import from a layer above it. The game engine has zero React
+dependencies and can be unit-tested in isolation.
+
+---
+
+### `client/game/hexMath.ts` — Coordinate & Geometry
+
+Provides all mathematical primitives for the hex grid.
+
+| Export | Purpose |
+|--------|---------|
+| `DIRECTIONS` | Six unit vectors (axial q,r) indexed 0–5 (E, NE, NW, W, SW, SE) |
+| `hexKey(q, r)` | Returns `"q,r"` string used as Map/Set keys throughout |
+| `axialToPixel(q, r, size)` | Converts an axial cell to pixel (x, y) for rendering |
+| `hexagonPath(cx, cy, size)` | Returns an SVG path string for a pointy-top hex |
+| `hexDistance(a, b)` | Minimum step count between two cells |
+| `directionAngle(dir)` | Clockwise degrees for drawing directional arrows |
+
+**Relationship to other modules:** Every other engine file imports `hexKey` and
+`DIRECTIONS`. The rendering components use `axialToPixel` and `hexagonPath`.
+
+---
+
+### `client/game/rules.ts` — Move Engine
+
+All game state transitions live here. Functions are pure and always return a
+new state object; they never mutate their inputs.
+
+| Export | Purpose |
+|--------|---------|
+| `initializeLevel(level)` | Converts `LevelData` → `GameState`, seeds timers, builds indexes |
+| `applyMove(state, tileId)` | Validates and applies one tap; handles ice, portal, and normal tiles |
+| `getMoveFailReason(state, tileId)` | Diagnoses why a tap fails without mutating state |
+| `undoMove(state)` | Pops one entry off the history stack |
+| `expireTimedTile(state, tileId)` | Converts a timed tile to a permanent locked tile |
+| `getValidMoves(state)` | Returns all legal tile IDs in the current state |
+| `isStuck(state)` | Returns true if no legal moves remain |
+| `forceRemoveTiles(state, ids)` | Removes tiles unconditionally (booster use) |
+| `getNeighborTileIds(state, id)` | Returns adjacent tile IDs |
+| `getHalfTilesBFS(state, startId)` | BFS expansion for Bomb booster |
+| `stateHash(state)` | String fingerprint of the board for BFS deduplication |
+| `getRemainingCount(state, initialTotal?)` | Tile count for progress display |
+
+**Three internal lookup indexes** are rebuilt after every state change:
+- `coordToId` — `hexKey → tileId` for O(1) occupancy checks
+- `tilesById` — `tileId → Tile` for O(1) tile retrieval
+- `adjacency` — `tileId → neighbourIds[]` for booster logic
+
+---
+
+### `client/game/levels.ts` — Level Generation & Catalogue
+
+Levels are generated procedurally on first access and cached in memory.
+
+| Export | Purpose |
+|--------|---------|
+| `getLevelById(levelId)` | Returns `LevelData` for `"level_N"`, generating if not cached |
+| `allLevels` | Lightweight stub array (empty tiles) for list UI rendering |
+| `calculateStars(playerMoves, shortest)` | Maps move count to 1–3 stars |
+| `getLevelCategory(levelId)` | Returns difficulty label string |
+| `getNextLevel(levelId)` | Returns the following level, or undefined at level 300 |
+| `clearLevelCache()` | Empties the in-memory cache (testing / dev use) |
+
+**Generation pipeline** (inside `generateProceduralLevel`):
+1. Cluster growth — connected hex tiles placed via seeded random walk
+2. Lock placement — tiles locked with adjacency and solvability validation
+3. Portal pairing — tile pairs linked; each pair validated for solvability
+4. Timed tiles — countdown timers added to eligible tiles
+5. Final guard — locked tiles removed one-by-one if board is still unsolvable
+
+---
+
+### `client/hooks/useGameState.ts` — Gameplay Hook
+
+Bridges the pure game engine to React. Owns all mutable UI state and coordinates
+animations with state updates.
+
+| Piece | Purpose |
+|-------|---------|
+| `gameState` | The live `GameState` from the engine |
+| `initialTotal` | Non-locked tile count at level start (stable denominator for progress) |
+| `lives` / `isGameOver` | Lives system: 3 start, 5 max, 0 = game over |
+| `animMode` / `exitingTileId` / `crackingTileId` | Animation sequencing (exit 300ms, crack 400ms) |
+| `bumpingTileId` / `errorFlash` | Short-lived feedback state for blocked taps |
+| `activeBooster` | Currently selected booster ("drill" \| "hammer" \| "bomb" \| null) |
+| Timer `useEffect` | Decrements `activeTimers` every second; calls `expireTimedTile` on zero |
+
+**Key design rule:** The hook never calls engine functions in a render-phase
+expression. All engine calls happen inside `useCallback` handlers or `useEffect`
+hooks to avoid stale-closure bugs.
+
+---
+
+## Execution Flow
+
+### App Startup
+
+```
+index.js
+  └─ registerRootComponent(App)
+       ├─ useFonts() — loads Nunito font family
+       ├─ SplashScreen.hideAsync() — called once fonts resolve
+       ├─ initializeAds() — independent async, silent fail
+       └─ loadSounds() → playGameStartSound() — independent async, silent fail
+```
+
+### Navigating to a Level
+
+```
+HomeScreen  ──tap Play──►  LevelSelectScreen  ──tap level──►  GameScreen
+                                                                  │
+                                                          useGameState({ levelId })
+                                                                  │
+                                                          getLevelById(levelId)
+                                                                  │
+                                                     generateProceduralLevel(N)
+                                                      (or returns cached result)
+                                                                  │
+                                                          initializeLevel(level)
+                                                          → GameState in useState
+```
+
+### Player Taps a Tile
+
+```
+Pressable onPress(tileId)
+  │
+  useGameState.handleTilePress(tileId)
+  │
+  ├─ Guard checks: animating? game over? tile locked?
+  │
+  ├─ getValidMoves(gameState)
+  │    └─ canTileExit() for each non-locked tile
+  │
+  ├─ [INVALID] getMoveFailReason() → showBump + showError + deduct life
+  │
+  └─ [VALID]
+       ├─ Ice tile (hits > 1)
+       │    └─ setAnimMode("crack") → wait 400ms → applyMove() → state update
+       │
+       └─ Normal / portal tile
+            └─ setAnimMode("exit") → wait 300ms → applyMove() → state update
+                                                        │
+                                                  isWon? → onWin(moveCount)
+```
+
+### Win Condition
+
+```
+applyMove() returns newState where isWon === true
+  │
+  onWin(moveCount) callback (passed from GameScreen)
+  │
+  GameScreen.handleWin(moveCount, livesLost, optimalMoves)
+  │
+  ├─ Calculate reward: base(2) + noLifeLostBonus(1) + parBonus(1)
+  ├─ completeLevelWithReward(levelId, moveCount, reward)
+  │    └─ AsyncStorage write via progress.ts
+  └─ setShowWinModal(true) → WinModal renders with reward coins
+```
+
+### Timer Countdown
+
+```
+useEffect runs every 1000ms while activeTimers.size > 0 and !isWon and !isGameOver
+  │
+  For each (tileId, remaining) in activeTimers:
+  │   remaining - 1
+  │   if remaining <= 0 → expiredTileIds.push(tileId)
+  │
+  expireTimedTile(state, tileId) for each expired ID
+  └─ Tile becomes isLocked=true, removed from activeTimers
+     Haptic error feedback fires
+```
+
+### Booster Usage
+
+```
+User buys booster in ShopModal → useInventory.buyBooster(type)
+  └─ Deducts coins, increments inventory count (AsyncStorage)
+
+User taps booster button in toolbar → setActiveBooster("drill" | "hammer" | "bomb")
+  └─ Banner shows: "Tap a tile to use [Booster]"
+
+User taps a tile → handleTilePress → applyBoosterToTile(tileId) intercepts
+  │
+  ├─ drill:  target must be locked → remove target + 1 locked neighbour
+  ├─ hammer: target any tile → remove target + up to 2 non-locked neighbours
+  └─ bomb:   any tile → getHalfTilesBFS() → remove ~50% of board via BFS
+                                                        │
+                                               forceRemoveTiles(state, ids)
+                                               setActiveBooster(null)
+```

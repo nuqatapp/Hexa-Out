@@ -1,11 +1,17 @@
 import { GameState, Tile, LevelData, HistorySnapshot } from "./types";
 import { hexKey, DIRECTIONS } from "./hexMath";
 
+// Maximum number of moves stored in the undo history stack.
 const MAX_HISTORY = 50;
 
 // ─── INDEX BUILDERS ───────────────────────────────────────────────────────────
-// Fast lookup maps rebuilt after every state change.
+// These three maps are derived from the tile array and rebuilt after every
+// state mutation. They trade memory for O(1) lookup performance.
 
+/**
+ * Builds a Map from hexKey("q,r") → tile ID for fast coordinate lookups.
+ * Used to check whether a cell is occupied during path validation.
+ */
 function buildCoordToId(tiles: Tile[]): Map<string, string> {
   const map = new Map<string, string>();
   for (const tile of tiles) {
@@ -14,6 +20,9 @@ function buildCoordToId(tiles: Tile[]): Map<string, string> {
   return map;
 }
 
+/**
+ * Builds a Map from tile ID → Tile object for O(1) tile retrieval by ID.
+ */
 function buildTilesById(tiles: Tile[]): Map<string, Tile> {
   const map = new Map<string, Tile>();
   for (const tile of tiles) {
@@ -22,6 +31,11 @@ function buildTilesById(tiles: Tile[]): Map<string, Tile> {
   return map;
 }
 
+/**
+ * Builds a Map from tile ID → array of directly adjacent tile IDs.
+ * Only tiles that exist on the board are included as neighbours.
+ * Rebuilt after every state change so it always reflects the current board.
+ */
 function buildAdjacency(tiles: Tile[], coordToId: Map<string, string>): Map<string, string[]> {
   const adjacency = new Map<string, string[]>();
   for (const tile of tiles) {
@@ -40,6 +54,19 @@ function buildAdjacency(tiles: Tile[], coordToId: Map<string, string>): Map<stri
 
 // ─── LEVEL INITIALISATION ────────────────────────────────────────────────────
 
+/**
+ * Converts a LevelData definition into a live GameState ready for play.
+ *
+ * Responsibilities:
+ * - Assigns stable string IDs to every tile (tile_0, tile_1, …).
+ * - Applies defaults for optional tile fields (direction=0, hits=1, isLocked=false).
+ * - Builds the three lookup indexes (tilesById, coordToId, adjacency).
+ * - Populates activeTimers for any tiles that carry a countdown.
+ * - Runs an initial win check (always false for valid levels, but guards edge cases).
+ *
+ * @param level - The level definition from the level generator or catalogue.
+ * @returns A fully initialised GameState with an empty history and moveCount=0.
+ */
 export function initializeLevel(level: LevelData): GameState {
   const tiles: Tile[] = level.tiles.map((t, i) => ({
     id: `tile_${i}`,
@@ -58,6 +85,7 @@ export function initializeLevel(level: LevelData): GameState {
   const adjacency = buildAdjacency(tiles, coordToId);
   const isWon = checkWinCondition(tiles);
 
+  // Seed activeTimers from each timed tile's initial countdown value.
   const activeTimers = new Map<string, number>();
   for (const tile of tiles) {
     if (tile.isTimed && tile.timerSeconds) {
@@ -82,13 +110,29 @@ export function initializeLevel(level: LevelData): GameState {
 
 // ─── WIN CONDITION ────────────────────────────────────────────────────────────
 
+/**
+ * Returns true when every non-locked tile has been removed from the board.
+ * Locked tiles are permanent obstacles and are excluded from the win check.
+ */
 function checkWinCondition(tiles: Tile[]): boolean {
   return tiles.filter(t => !t.isLocked).length === 0;
 }
 
 // ─── MOVE VALIDATION ─────────────────────────────────────────────────────────
-// Check whether a tile's path is clear in its facing direction.
 
+/**
+ * Checks whether tile's exit path is clear in its facing direction.
+ *
+ * Walks up to 20 cells in the tile's direction; if any occupied cell is
+ * encountered the path is blocked. The optional `ignorePositions` set lets
+ * portal validation exclude the portal group's own cells from the check, so
+ * portal tiles don't block each other during a simultaneous exit.
+ *
+ * @param tile            - The tile attempting to exit.
+ * @param coordToId       - Current coordinate-to-ID map of the board.
+ * @param ignorePositions - Optional set of hexKeys to treat as empty (used for portals).
+ * @returns true if the path to the board edge is unobstructed.
+ */
 function canTileExit(tile: Tile, coordToId: Map<string, string>, ignorePositions?: Set<string>): boolean {
   if (tile.isLocked) return false;
   
@@ -108,6 +152,10 @@ function canTileExit(tile: Tile, coordToId: Map<string, string>, ignorePositions
   return true;
 }
 
+/**
+ * Captures a shallow snapshot of the current board for the undo stack.
+ * Tiles are shallow-copied so mutations to the live state don't corrupt history.
+ */
 function createSnapshot(state: GameState): HistorySnapshot {
   return {
     tiles: state.tiles.map(t => ({ ...t })),
@@ -116,8 +164,21 @@ function createSnapshot(state: GameState): HistorySnapshot {
   };
 }
 
+// ─── MOVE FAILURE REASON ─────────────────────────────────────────────────────
+
 export type MoveFailReason = "blocked" | "portal_partner_blocked" | null;
 
+/**
+ * Diagnoses why a move on `tileId` is invalid without mutating state.
+ * Used to produce specific error feedback in the UI (e.g. "Portal partner blocked!").
+ *
+ * @param state  - Current game state.
+ * @param tileId - ID of the tile the player tapped.
+ * @returns
+ *   - null                    – move is valid
+ *   - "blocked"               – tile's own path is blocked (or tile is locked)
+ *   - "portal_partner_blocked"– this tile could exit but its portal partner cannot
+ */
 export function getMoveFailReason(state: GameState, tileId: string): MoveFailReason {
   const tile = state.tilesById.get(tileId);
   if (!tile || tile.isLocked) return "blocked";
@@ -140,14 +201,37 @@ export function getMoveFailReason(state: GameState, tileId: string): MoveFailRea
 }
 
 // ─── MOVE APPLICATION ─────────────────────────────────────────────────────────
-// Returns a new immutable GameState after a tile move, or null if invalid.
 
+/**
+ * Applies a player tap to `tileId` and returns the resulting GameState.
+ * Returns null if the move is invalid (locked tile, blocked path, or blocked portal).
+ *
+ * Three possible outcomes:
+ *
+ * 1. **Ice tile (hits > 1):** Decrements `hits` by 1. The tile stays on the
+ *    board but is cracked. No removal occurs; move count increments.
+ *
+ * 2. **Portal tile (hits === 1, has portalId):** All non-locked tiles sharing
+ *    the same `portalId` must have clear exit paths simultaneously. If so,
+ *    the entire group is removed together.
+ *
+ * 3. **Normal tile (hits === 1, no portalId):** The tile is removed if its
+ *    path is unobstructed.
+ *
+ * After any removal the three lookup indexes are rebuilt, the win condition
+ * is checked, and removed tiles are cleared from activeTimers.
+ *
+ * @param state  - Immutable current game state.
+ * @param tileId - ID of the tile to act on.
+ * @returns New GameState on success, or null if the move is illegal.
+ */
 export function applyMove(state: GameState, tileId: string): GameState | null {
   const tile = state.tilesById.get(tileId);
   if (!tile || tile.isLocked) {
     return null;
   }
 
+  // ── Ice tile: absorb the hit, stay on board ──────────────────────────────
   if (tile.hits > 1) {
     const newTile = { ...tile, hits: tile.hits - 1 };
     const newTiles = state.tiles.map((t) =>
@@ -170,9 +254,11 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
     };
   }
 
+  // ── Determine which tiles to remove ─────────────────────────────────────
   let tilesToRemove: string[] = [];
 
   if (tile.portalId) {
+    // Portal: every tile sharing this portalId must exit simultaneously.
     const portalTiles = state.tiles.filter(
       t => t.portalId === tile.portalId && !t.isLocked
     );
@@ -183,12 +269,14 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
     }
     tilesToRemove = portalTiles.map(t => t.id);
   } else {
+    // Normal tile: exit individually if path is clear.
     if (!canTileExit(tile, state.coordToId)) {
       return null;
     }
     tilesToRemove = [tileId];
   }
 
+  // ── Apply removal and rebuild indexes ────────────────────────────────────
   const removeSet = new Set(tilesToRemove);
   const newTiles = state.tiles.filter(t => !removeSet.has(t.id));
   
@@ -221,8 +309,20 @@ export function applyMove(state: GameState, tileId: string): GameState | null {
 }
 
 // ─── TIMED TILE EXPIRY ────────────────────────────────────────────────────────
-// Converts a timed tile to a locked tile when its countdown reaches zero.
 
+/**
+ * Converts a timed tile into a permanent locked tile when its countdown
+ * reaches zero. Called by the timer interval in useGameState.
+ *
+ * The tile's `isLocked` flag is set to true, `isTimed` is cleared, and it is
+ * removed from `activeTimers`. All three lookup indexes are rebuilt because the
+ * tile's lock status affects path validation for neighbouring tiles.
+ *
+ * @param state  - Current game state.
+ * @param tileId - ID of the timed tile whose countdown has expired.
+ * @returns Updated GameState with the tile now locked. Returns the original
+ *          state unchanged if `tileId` is not found.
+ */
 export function expireTimedTile(state: GameState, tileId: string): GameState {
   const tile = state.tilesById.get(tileId);
   if (!tile) return state;
@@ -248,6 +348,17 @@ export function expireTimedTile(state: GameState, tileId: string): GameState {
 
 // ─── UNDO & RESET ────────────────────────────────────────────────────────────
 
+/**
+ * Rolls the game state back one move using the history stack.
+ *
+ * Pops the most recent HistorySnapshot and restores tiles, moveCount, and
+ * activeTimers from it. All three lookup indexes are rebuilt from the
+ * restored tile array. `isWon` is always reset to false (you can't undo
+ * into a won state).
+ *
+ * @param state - Current game state.
+ * @returns Previous GameState on success, or null if history is empty.
+ */
 export function undoMove(state: GameState): GameState | null {
   if (state.history.length === 0) {
     return null;
@@ -271,12 +382,32 @@ export function undoMove(state: GameState): GameState | null {
   };
 }
 
+/**
+ * Resets the level back to its initial state by re-initialising from the
+ * original LevelData. This is equivalent to calling initializeLevel() fresh.
+ *
+ * @param state - Current game state (unused; present for a consistent API).
+ * @param level - The original level definition to reinitialise from.
+ * @returns A brand-new GameState as if the level had just been loaded.
+ */
 export function resetLevel(state: GameState, level: LevelData): GameState {
   return initializeLevel(level);
 }
 
 // ─── VALID MOVE ENUMERATION ───────────────────────────────────────────────────
 
+/**
+ * Returns the IDs of all tiles that can legally move in the current state.
+ *
+ * For portal tiles: checks the entire group together — the group is only
+ * valid if every member has a clear exit path (portal tiles ignore each
+ * other's positions during this check). Each portal group is evaluated once.
+ *
+ * For normal tiles: checks path individually via canTileExit().
+ *
+ * @param state - Current game state.
+ * @returns Array of tile IDs that represent legal moves. May be empty if stuck.
+ */
 export function getValidMoves(state: GameState): string[] {
   const validIds: string[] = [];
   const checkedPortals = new Set<string>();
@@ -316,6 +447,13 @@ export function getValidMoves(state: GameState): string[] {
   return validIds;
 }
 
+/**
+ * Returns true when the board has no legal moves remaining and the level is
+ * not yet won — i.e. the player is stuck and must undo or restart.
+ *
+ * @param state - Current game state.
+ * @returns true if stuck (no valid moves and not won), false otherwise.
+ */
 export function isStuck(state: GameState): boolean {
   if (state.isWon) return false;
   
@@ -344,8 +482,21 @@ export function isStuck(state: GameState): boolean {
 }
 
 // ─── BOOSTER: FORCE REMOVE ───────────────────────────────────────────────────
-// Used by drill/hammer/bomb boosters to bypass normal move rules.
 
+/**
+ * Removes an arbitrary set of tiles from the board, bypassing all normal move
+ * rules. Used by the Drill, Hammer, and Bomb boosters.
+ *
+ * Unlike applyMove(), this function:
+ * - Accepts any combination of tile IDs including locked tiles.
+ * - Does NOT increment moveCount (booster use is not counted as a player move).
+ * - Still pushes a snapshot onto history so the action can be undone.
+ * - Still checks the win condition and clears activeTimers for removed tiles.
+ *
+ * @param state   - Current game state.
+ * @param tileIds - Array of tile IDs to forcibly remove.
+ * @returns New GameState with those tiles removed and indexes rebuilt.
+ */
 export function forceRemoveTiles(state: GameState, tileIds: string[]): GameState {
   const removeSet = new Set(tileIds);
   const snapshot = createSnapshot(state);
@@ -378,6 +529,14 @@ export function forceRemoveTiles(state: GameState, tileIds: string[]): GameState
 
 // ─── NEIGHBOR & BFS HELPERS ───────────────────────────────────────────────────
 
+/**
+ * Returns the IDs of all tiles directly adjacent to `tileId`.
+ * Only tiles currently present on the board are included.
+ *
+ * @param state  - Current game state.
+ * @param tileId - ID of the tile whose neighbours to find.
+ * @returns Array of adjacent tile IDs (0–6 entries). Empty if tile not found.
+ */
 export function getNeighborTileIds(state: GameState, tileId: string): string[] {
   const tile = state.tilesById.get(tileId);
   if (!tile) return [];
@@ -392,6 +551,17 @@ export function getNeighborTileIds(state: GameState, tileId: string): string[] {
   return ids;
 }
 
+/**
+ * Returns the IDs of approximately half the non-locked tiles on the board,
+ * selected by BFS expansion outward from `startTileId`.
+ *
+ * Used by the Bomb booster to remove a spatially coherent region rather than
+ * a random sample. Locked tiles are skipped during traversal.
+ *
+ * @param state       - Current game state.
+ * @param startTileId - Tile the player tapped to trigger the bomb.
+ * @returns Array of tile IDs to remove (ceil(nonLockedCount / 2) tiles).
+ */
 export function getHalfTilesBFS(state: GameState, startTileId: string): string[] {
   const nonLocked = state.tiles.filter(t => !t.isLocked);
   const halfCount = Math.ceil(nonLocked.length / 2);
@@ -421,8 +591,23 @@ export function getHalfTilesBFS(state: GameState, startTileId: string): string[]
 }
 
 // ─── STATE HASH ───────────────────────────────────────────────────────────────
-// Produces a compact string fingerprint of the board for BFS de-duplication.
 
+/**
+ * Produces a compact string fingerprint of the board for BFS de-duplication
+ * in the solver and solvability checker.
+ *
+ * Each non-locked tile contributes a "q,r,direction,hits" token. Tokens are
+ * sorted before joining so the hash is order-independent (tile array order
+ * does not matter). Locked tiles are excluded — they never change and do not
+ * affect reachability.
+ *
+ * Including `hits` is important for ice tiles: a board where an ice tile has
+ * 2 hits remaining is a genuinely different state from one where it has 1 hit,
+ * and the BFS must treat them as distinct to find correct solution paths.
+ *
+ * @param state - Current game state.
+ * @returns A deterministic string that uniquely identifies the board configuration.
+ */
 export function stateHash(state: GameState): string {
   const tileStates = state.tiles
     .filter((t) => !t.isLocked)
@@ -432,6 +617,18 @@ export function stateHash(state: GameState): string {
   return tileStates;
 }
 
+/**
+ * Returns the number of non-locked tiles still on the board, alongside an
+ * optional stable total for progress display.
+ *
+ * @param state        - Current game state.
+ * @param initialTotal - Optional: the non-locked tile count at level start,
+ *                       used to compute a stable denominator for progress bars.
+ *                       If omitted, `total` falls back to `remaining` (both
+ *                       reflect the current count, which shrinks as tiles exit).
+ * @returns { remaining, total } where `remaining` is always current and
+ *          `total` is stable when `initialTotal` is provided.
+ */
 export function getRemainingCount(state: GameState, initialTotal?: number): { remaining: number; total: number } {
   const nonLocked = state.tiles.filter(t => !t.isLocked);
   return { remaining: nonLocked.length, total: initialTotal ?? nonLocked.length };
