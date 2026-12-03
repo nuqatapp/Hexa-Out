@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Hexa Out",
-    "slug": "hexaout",
+    "slug": "hexa-out-game",
+    "owner": "nuqatapp",
     "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/app-icon.png",
@@ -57,7 +58,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "6b35f950-197d-4965-b591-447bb85dfd3a"
+        "projectId": "2194a8d1-3369-4047-bb90-f7428b1b2edf"
       }
     }
   }
